@@ -1178,7 +1178,7 @@ function profDiff(grad) {
 
   $('segD').querySelectorAll('button').forEach(knopf => knopf.classList.toggle('on', knopf.dataset.d === grad));
   $('bgP').src = schwierigkeit.img;
-  $('dEx').textContent = `${schwierigkeit.w}: ` + (grad === 'l' ? 'langsamere Ausbreitung, alle Geräte vorhanden, Beförderungen begrenzt.' : grad === 'm' ? 'Geräte kaufen, 250 € Startbudget, 1 € je 10 Punkte, Beförderungen begrenzt.' : 'drei Vermisste, kein Startbudget, 1 € je 20 Punkte.')
+  $('dEx').textContent = `${schwierigkeit.w}: ` + (grad === 'l' ? 'langsamere Ausbreitung, alle Geräte vorhanden, Beförderungen begrenzt.' : grad === 'm' ? 'Geräte kaufen, 400 € Startbudget, 1 € je 10 Punkte, Beförderungen begrenzt.' : 'drei Vermisste, 250 € Startbudget, 1 € je 20 Punkte.')
 }
 
 // Im Profil gewähltes Geschlecht (m/w/d)
