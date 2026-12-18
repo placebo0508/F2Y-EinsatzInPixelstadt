@@ -1,0 +1,150 @@
+/* =====================================================================
+   F2Y – Feuer in Pixelstadt · einsaetze/werkstatt.js
+   ---------------------------------------------------------------------
+   Einsatz „Kfz-Werkstatt“: hochformatig (passt gut aufs Handy).
+   Unten an der Straße die große Halle mit breitem Rolltor (Hauptzugang)
+   und kleiner Personaltür, darin Hebebühne, Autos, Werkbank, Reifen,
+   Ölfass und der Schweißwagen mit Gasflaschen.
+   Hinten (oben) über einen Gang: Büro mit Fenster, fensterloses
+   Ersatzteillager, fensterloser Sozialraum, Umkleide mit WC.
+   Die große Halle verteilt Rauch langsamer, das Rolltor ist ein großer
+   Abzug. Feldbeschreibung siehe Kopf von einsaetze/efh.js.
+   ===================================================================== */
+LEVELS.werkstatt = {
+  key: 'werkstatt',
+  name: 'Kfz-Werkstatt',
+  stich: 'F3Y – Brand Kfz-Werkstatt, Gasflaschen, Personen vermisst',
+  info: ['Schwarzer Rauch aus dem Rolltor', 'Knallgeräusche aus der Halle', 'Gasflaschen im Gebäude', 'Zwei Mitarbeiter nicht erreichbar', 'Brandmeldung durch Kunden'],
+  plan: [
+    "WWWWAWWWWWWWWW",
+    "W....W..W....W",
+    "B....o..o....W",
+    "W....W..W....W",
+    "WWWWWW..WWWWWW",
+    "W....W..W....W",
+    "W....o..o....W",
+    "W....W..W....W",
+    "WWWWWWWoWWWWWW",
+    "W............W",
+    "W............W",
+    "W............W",
+    "B............B",
+    "W............B",
+    "W............W",
+    "W............W",
+    "W............W",
+    "WWWWWRRRRWWHWW"
+  ],
+  raum: [
+    "              ",
+    " bbbb gg wwww ",
+    " bbbb gg wwww ",
+    " bbbb gg wwww ",
+    "      gg      ",
+    " ssss gg llll ",
+    " ssss gg llll ",
+    " ssss gg llll ",
+    "              ",
+    " hhhhhhhhhhhh ",
+    " hhhhhhhhhhhh ",
+    " hhhhhhhhhhhh ",
+    " hhhhhhhhhhhh ",
+    " hhhhhhhhhhhh ",
+    " hhhhhhhhhhhh ",
+    " hhhhhhhhhhhh ",
+    " hhhhhhhhhhhh ",
+    "              "
+  ],
+  rooms: {
+    h: ['halle', 'Werkstatthalle', 'in der Halle', 'zur Halle', 'halle'],
+    g: ['gang', 'Gang', 'im Gang', 'zum Gang', 'buero'],
+    b: ['buero', 'Büro', 'im Büro', 'zum Büro', 'buero'],
+    l: ['lager', 'Ersatzteillager', 'im Ersatzteillager', 'zum Ersatzteillager', 'beton'],
+    s: ['sozial', 'Sozialraum', 'im Sozialraum', 'zum Sozialraum', 'buero'],
+    w: ['wc', 'Umkleide mit WC', 'in der Umkleide', 'zur Umkleide', 'bad']
+  },
+  // Gelbe Fahrspur vom Rolltor nach hinten
+  boden: [
+    [4, 9, 4, 16, 'hallegelb'],
+    [9, 9, 9, 16, 'hallegelb']
+  ],
+  flure: ['gang'],
+  // Brandschutztür Halle–Gang sowie Lager- und Sozialraumtür sind zu Beginn geschlossen
+  zu: [
+    [7, 8],
+    [5, 6],
+    [8, 6]
+  ],
+  moebel: [
+    // Büro
+    ['aktenschrank', 1, 1],
+    ['schreibtisch', 2, 1],
+    ['stuhl', 2, 2],
+    ['aktenschrank', 1, 3],
+    ['pflanze', 4, 3],
+    // Umkleide mit WC
+    ['spind', 9, 1],
+    ['spind', 10, 1],
+    ['waschbecken', 11, 1],
+    ['wc', 12, 1],
+    ['spind', 12, 3],
+    // Ersatzteillager (fensterlos)
+    ['teileregal', 9, 5],
+    ['kartons', 11, 5],
+    ['kartons', 12, 5],
+    ['kartons', 12, 6],
+    ['teileregal', 11, 7],
+    // Sozialraum (fensterlos)
+    ['kaffeekueche', 1, 5],
+    ['kuehlschrank', 3, 5],
+    ['stuhl', 1, 6],
+    ['esstisch', 1, 7],
+    // Halle links: Hebebühne, Regal, Kundenauto, Ölfass
+    ['hebebuehne', 1, 9],
+    ['werkzeugwagen', 3, 11],
+    ['teileregal', 2, 12],
+    ['auto2', 1, 13],
+    ['reifen', 3, 15],
+    ['oelfass', 1, 16],
+    ['reifen', 2, 16],
+    // Halle rechts: Auto, Werkbank, Kompressor, Schweißwagen, Reifen
+    ['reifen', 10, 11],
+    ['auto3', 11, 9],
+    ['werkbank', 10, 14],
+    ['kompressor', 12, 14],
+    ['schweisswagen', 12, 15],
+    ['reifen', 10, 16],
+    ['reifen', 12, 16]
+  ],
+  truck: 3,
+  luefter: [6, 18],
+  plane: [
+    [9, 18],
+    [9, 19],
+    [13, 18],
+    [13, 19]
+  ],
+  start: [
+    [4, 18],
+    [4, 19]
+  ],
+  // Werkbank und Reifen rechts liegen höchstens 2 Felder vom Schweißwagen entfernt
+  feuer: [
+    ['halle', [[1, 14], [2, 14]], .35],
+    ['halle', [[10, 14], [11, 14]], .15],
+    ['halle', [[1, 10], [2, 10]], .25],
+    ['halle', [[1, 16], [2, 16]], .15],
+    ['halle', [[10, 16]], .05],
+    ['lager', [[12, 5], [12, 6]], .05]
+  ],
+  personen: [
+    {k: 'adult', look: 'mech', n: 'Mechaniker', at: [[10, 6], [11, 6], [9, 7], [2, 3]]},
+    {k: 'adult', look: 'azubi', n: 'Azubi', at: [[2, 6], [3, 6], [4, 7]], wach: .6},
+    {k: 'adult', look: 'gast', n: 'Kunde', at: [[6, 3], [7, 4], [6, 5], [3, 13], [8, 11]], schwer: true}
+  ],
+  lage: (m, wach) => `Lagemeldung: Brand ${RIN[m.fireRoom]}, Gasflaschen am Schweißwagen. ${m.persons.length > 2 ? 'Zwei Mitarbeiter und ein Kunde' : 'Zwei Mitarbeiter'} werden vermisst.${wach ? ' Einer hat per Handy angerufen und ist noch ansprechbar.' : ''}`,
+  zugang: 'über das Rolltor',
+  nbName: 'Werkstattmeister',
+  katze: [],
+  nb: '„Hinten sind noch zwei Kollegen – der Azubi ist bestimmt im Sozialraum! Und am Schweißwagen in der Halle stehen Gasflaschen!“'
+};

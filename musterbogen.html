@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>F2Y – Musterbogen neue Objekte</title>
+    <!-- Musterbogen: zeigt alle neuen Objekte, Böden und Personen zur Freigabe.
+         Nutzt dieselben Zeichenfunktionen wie das Spiel (sprites.js, objekte.js). -->
+    <style>
+      @font-face { font-family: Px; src: local('Silkscreen'); }
+      body { margin: 0; background: #1a1230; color: #f4ecd8; font: 15px/1.4 system-ui, sans-serif; padding: 16px; }
+      h1 { color: #ffd800; font-size: 26px; margin: 0 0 4px; }
+      h2 { color: #ffd800; font-size: 18px; margin: 22px 0 8px; border-bottom: 2px solid #3a2a5a; padding-bottom: 4px; }
+      p.sub { color: #b8b0c8; margin: 0 0 8px; }
+      .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+      .it { background: #2a2148; border: 3px solid #181018; border-radius: 10px; padding: 8px; display: grid; justify-items: center; gap: 4px; min-width: 96px; }
+      .it canvas { image-rendering: pixelated; }
+      .it small { color: #b8b0c8; font-size: 12px; text-align: center; max-width: 150px; }
+    </style>
+  </head>
+  <body>
+    <h1>Musterbogen: neue Objekte</h1>
+    <p class="sub">Alle Grafiken in 4-facher Größe, gezeichnet mit denselben Funktionen wie im Spiel. Ganz oben zum Vergleich vorhandene Möbel.</p>
+    <div id="out"></div>
+    <script src="js/sprites.js"></script>
+    <script src="js/objekte.js"></script>
+    <script>
+      // Gruppen des Musterbogens: [Überschrift, [[Typ, Schlüssel], …]]
+      const GR = [
+        ['Zum Vergleich: vorhandene Möbel', [['m', 'schrank'], ['m', 'sofa'], ['m', 'herd'], ['m', 'garderobe'], ['f', 'holz'], ['f', 'flur']]],
+        ['Mehrfamilienhaus', [['f', 'linoleum'], ['f', 'treppe'], ['m', 'briefkasten'], ['m', 'fussmatte'], ['m', 'schuhregal'], ['m', 'bank'], ['m', 'esstisch'], ['m', 'regal']]],
+        ['Keller', [['f', 'beton'], ['m', 'verschlag'], ['m', 'heizkessel'], ['m', 'oeltank'], ['m', 'waschmaschine'], ['m', 'trockner'], ['m', 'waeschestaender'], ['m', 'fahrrad'], ['m', 'kartons']]],
+        ['Kfz-Werkstatt', [['f', 'halle'], ['f', 'hallegelb'], ['f', 'buero'], ['m', 'hebebuehne'], ['m', 'auto'], ['m', 'auto2'], ['m', 'auto3'], ['m', 'auto4'], ['m', 'auto5'], ['m', 'auto6'], ['m', 'auto7'], ['m', 'auto8'], ['m', 'werkbank'], ['m', 'werkzeugwagen'], ['m', 'reifen'], ['m', 'oelfass'], ['m', 'schweisswagen'], ['m', 'gasflasche'], ['m', 'kompressor'], ['m', 'schreibtisch'], ['m', 'aktenschrank'], ['m', 'teileregal'], ['m', 'spind'], ['m', 'kaffeekueche']]],
+        ['Gaststätte', [['f', 'dielen'], ['f', 'gastro'], ['m', 'theke'], ['m', 'barhocker'], ['m', 'tisch2'], ['m', 'tisch4'], ['m', 'bank'], ['m', 'gastroherd'], ['m', 'edelstahl'], ['m', 'kuehlraum'], ['m', 'kisten'], ['m', 'gasflasche'], ['m', 'garderobe'], ['m', 'wckabine']]],
+        ['Personen (aufrecht · kauernd · liegend)', Object.keys(PERS).map(k => ['p', k])]
+      ];
+      const FN = { linoleum: 'Linoleum', treppe: 'Treppenstufen', beton: 'Beton', halle: 'Hallenboden', hallegelb: 'Hallenboden mit Markierung', buero: 'Bürofliesen', dielen: 'Holzdielen', gastro: 'Küchenfliesen (Gastro)', holz: 'Holzboden', flur: 'Flurfliesen' };
+      const Z = 4, out = $('out');
+      // Zeichnen, sobald das Autobild geladen ist
+      window.onAutos = () => {
+      out.innerHTML = '';
+      for (const [h, list] of GR) {
+        const s = document.createElement('section');
+        s.innerHTML = `<h2>${h}</h2><div class="grid"></div>`;
+        const grid = s.querySelector('.grid');
+        for (const [t, k] of list) {
+          let w = 1, hh = 1, name = '';
+          if (t === 'm') { w = M[k].w; hh = M[k].h; name = M[k].n }
+          if (t === 'f') { w = 2; hh = 2; name = FN[k] || k }
+          if (t === 'p') { w = 3; hh = 1; name = PERS[k].n }
+          const c = off(w * T, hh * T), g = c.getContext('2d');
+          if (t === 'm') { for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) FLOOR.buero(g, x, y); M[k].d(g, 0, 0) }
+          if (t === 'f') for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) FLOOR[k](g, x, y);
+          if (t === 'p') { for (let x = 0; x < 3; x++) FLOOR.holz(g, x, 0); g.drawImage(SP[k + 'U'], 0, 0); g.drawImage(SP[k + 'C'], 16, 0); g.drawImage(SP[k + 'L'], 32, 0) }
+          c.style.width = w * T * Z + 'px';
+          c.style.height = hh * T * Z + 'px';
+          const d = document.createElement('div');
+          d.className = 'it';
+          d.append(c);
+          d.insertAdjacentHTML('beforeend', `<small>${name}</small>`);
+          grid.append(d)
+        }
+        out.append(s)
+      }
+      };
+      if (AUTOIMG.complete) onAutos();
+    </script>
+  </body>
+</html>

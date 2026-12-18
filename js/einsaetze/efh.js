@@ -1,0 +1,147 @@
+/* =====================================================================
+   F2Y – Feuer in Pixelstadt · einsaetze/efh.js
+   ---------------------------------------------------------------------
+   Einsatz „Einfamilienhaus“. Jede Einsatzdatei trägt sich in LEVELS ein
+   (siehe sprites.js) und beschreibt nur Daten, keine Spiellogik.
+   Alle Angaben in Kachel-Koordinaten [x, y]; die zwei Reihen unter dem
+   Haus sind immer Straße (links das Löschfahrzeug).
+
+   plan    Grundriss je Reihe: W Wand · . Boden · A/B Fenster waagerecht/senkrecht
+           · H Zugang von draußen (Haustür, immer offen) · R Rolltor (Zugang, breit)
+           · andere Buchstaben Innentüren (Tür quer zwischen zwei Wänden)
+   raum    gleiche Größe wie plan: Buchstabe je Bodenkachel = Raum (Schlüssel in rooms)
+   rooms   je Buchstabe: id, Name, „im …“, „zum …“, Bodenbelag (FLOOR in sprites.js)
+   boden   Ausnahmen beim Bodenbelag: [x0, y0, x1, y1, Belag]
+   flure   Verkehrswege: kein Flashover, Fliesen brennen nur bei großer Hitze
+   moebel  [Art, x, y] – Art verweist auf M in sprites.js
+   truck   Kacheln der Straße bis zu dieser x-Spalte gehören zum Fahrzeug
+   luefter Platz des Überdrucklüfters vor der Haustür
+   plane   Wartepunkte auf der gelben Plane (Sicherheitstrupp, zusätzlicher Trupp)
+   start   Startplatz Truppführer und Truppmann
+   feuer   mögliche Brandausbrüche: [Raum, [Kacheln], Wahrscheinlichkeit]
+   leute   mögliche Plätze des Erwachsenen (und der älteren Person)
+   personen  (statt leute, freiwillig) eigene Personenliste, je Eintrag:
+           {k: 'adult'|'senior'|'child', look: Aussehen aus PERS in objekte.js
+            (mech, azubi, koch, gast, gast2, nachbar), n: Bezeichnung, at: [[x,y]…]
+            mögliche Plätze, wach: Anteil ansprechbar (0–1), flieht: rettet sich
+            selbst, wenn der Weg frei ist, schwer: nur auf Schwer}
+           Kinder (k 'child') verstecken sich in Möbeln aus VERSTECK (haus.js).
+   zu      (freiwillig) Innentüren [x, y], die immer geschlossen (nicht abgeschlossen) starten
+   lage    (freiwillig) (m, wach) => Text der Lagemeldung des Einsatzleiters
+   zugang  (freiwillig) z. B. 'über das Rolltor' – Auftrag des Fahrzeugführers
+   nbName  (freiwillig) wer den Satz nb sagt, sonst „Nachbarin“
+   Gasflaschen: Möbel gasflasche oder schweisswagen gelten automatisch als Gasflasche.
+   katze   Räume, in denen die Katze sein darf
+   stich   Einsatzstichwort auf dem Pager · info: mögliche Zusatzinfos
+   nb      Satz der Nachbarin in der Lagemeldung
+   ===================================================================== */
+LEVELS.efh = {
+  key: 'efh',
+  name: 'Einfamilienhaus',
+  stich: 'F2Y – Wohnhausbrand, Personen vermisst',
+  info: ['Rauch aus Fenster', 'Rauchmelder ausgelöst', 'Nachbar meldet Hilferufe', 'Feuerschein im Erdgeschoss', 'Rauch aus Dachbereich'],
+  plan: [
+    "WWAWWWWWWWWAWW",
+    "W....W..W....W",
+    "W....W..o....W",
+    "W....o..WWWWWW",
+    "W....W..W....W",
+    "W....W..W....W",
+    "WWWWWW..c....B",
+    "W....W..W....W",
+    "W....W..WWWWWW",
+    "B....W..W....W",
+    "W....W..c....B",
+    "W....o..W....W",
+    "W....W..W....W",
+    "WWAWWWHHWWWWWW"
+  ],
+  raum: [
+    "              ",
+    " kkkk ff bbbb ",
+    " kkkk ff bbbb ",
+    " kkkk ff      ",
+    " kkkk ff ssss ",
+    " kkkk ff ssss ",
+    "      ff ssss ",
+    " wwww ff ssss ",
+    " wwww ff      ",
+    " wwww ff cccc ",
+    " wwww ff cccc ",
+    " wwww ff cccc ",
+    " wwww ff cccc ",
+    "              "
+  ],
+  rooms: {
+    k: ['kueche', 'Küche', 'in der Küche', 'zur Küche', 'kueche'],
+    w: ['wohn', 'Wohnzimmer', 'im Wohnzimmer', 'zum Wohnzimmer', 'holz'],
+    f: ['flur', 'Flur', 'im Flur', 'zum Flur', 'flur'],
+    b: ['bad', 'Bad', 'im Bad', 'zum Bad', 'bad'],
+    s: ['schlaf', 'Schlafzimmer', 'im Schlafzimmer', 'zum Schlafzimmer', 'holz'],
+    c: ['kind', 'Kinderzimmer', 'im Kinderzimmer', 'zum Kinderzimmer', 'holz']
+  },
+  boden: [
+    [1, 9, 3, 11, 'teppich'],
+    [6, 4, 7, 10, 'laeufer']
+  ],
+  flure: ['flur'],
+  moebel: [
+    ['kuehlschrank', 1, 1],
+    ['herd', 2, 1],
+    ['spuele', 3, 1],
+    ['arbeitsplatte', 4, 1],
+    ['esstisch', 2, 3],
+    ['stuhl', 2, 4],
+    ['stuhl', 3, 4],
+    ['pflanze', 4, 5],
+    ['tv', 1, 7],
+    ['regal', 3, 7],
+    ['sessel', 4, 9],
+    ['couchtisch', 2, 10],
+    ['sofa', 1, 12],
+    ['pflanze', 4, 12],
+    ['garderobe', 7, 1],
+    ['waschbecken', 9, 1],
+    ['wc', 10, 1],
+    ['wanne', 11, 1],
+    ['kommode', 9, 5],
+    ['nachttisch', 10, 4],
+    ['doppelbett', 11, 4],
+    ['schrank', 9, 9],
+    ['spielkiste', 12, 9],
+    ['bett', 12, 10],
+    ['schreibtisch', 10, 12],
+    ['stuhl', 10, 11]
+  ],
+  truck: 5,
+  luefter: [9, 14],
+  plane: [
+    [11, 14],
+    [12, 14],
+    [8, 15],
+    [9, 15]
+  ],
+  start: [
+    [6, 14],
+    [6, 15]
+  ],
+  feuer: [
+    ['wohn', [[1, 12], [2, 12]], .4],
+    ['kueche', [[2, 1]], .25],
+    ['schlaf', [[9, 5]], .15],
+    ['kind', [[10, 12], [11, 12]], .1],
+    ['wohn', [[1, 7]], .1]
+  ],
+  leute: [
+    [11, 7],
+    [9, 7],
+    [10, 2],
+    [1, 5],
+    [4, 11],
+    [7, 4],
+    [9, 12],
+    [12, 12]
+  ],
+  katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
+  nb: '„Der Kleine versteckt sich immer, wenn er Angst hat. Bitte holen Sie ihn raus!“'
+};

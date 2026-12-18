@@ -1,0 +1,4 @@
+t-main/
+*.py
+.DS_Store
+Thumbs.db

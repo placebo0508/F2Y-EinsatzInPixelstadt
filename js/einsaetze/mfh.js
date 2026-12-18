@@ -1,0 +1,153 @@
+/* =====================================================================
+   F2Y – Feuer in Pixelstadt · einsaetze/mfh.js
+   ---------------------------------------------------------------------
+   Einsatz „Mehrfamilienhaus“: Wohnungsbrand im 2. Obergeschoss.
+   Rechts der schmale Treppenraum (Zugang H unten = Treppe hinunter zur
+   Haustür, dort steht der Lüfter), oben die Tür zur Nachbarwohnung,
+   links die Wohnungstür zur Brandwohnung. Vom Wohnungsflur gehen oben
+   Bad und Wohnzimmer, unten Schlafzimmer, Küche und Kinderzimmer ab.
+   Die Wohnungstür beginnt geschlossen – wer sie zu hält (oder den
+   Rauchvorhang setzt), hält den Treppenraum rauchfrei; dann kann sich
+   der Nachbar selbst retten.
+   Felder wie in einsaetze/efh.js beschrieben, zusätzlich:
+   zu      Innentüren, die immer geschlossen beginnen: [[x, y]]
+   ===================================================================== */
+LEVELS.mfh = {
+  key: 'mfh',
+  name: 'Mehrfamilienhaus',
+  stich: 'F2Y – Wohnungsbrand 2. OG, Personen vermisst',
+  info: ['Rauch aus Fenster 2. OG', 'Rauchmelder im Treppenraum', 'Kind ruft am Fenster', 'Nachbarn auf der Straße', 'Brandgeruch im Treppenhaus'],
+  plan: [
+    "WAWWWAWWAWWAWW",
+    "W..W......W..W",
+    "W..W......W..B",
+    "W..W......W..W",
+    "W..W......WWnW",
+    "WWbWWWWwWWW..W",
+    "W.........W..B",
+    "W.........e..W",
+    "WWWsWkWWcWW..W",
+    "W...W..W..W..W",
+    "B...W..W..W..B",
+    "W...W..W..W..W",
+    "WWAWWWAWWAWHHW"
+  ],
+  raum: [
+    "              ",
+    " bb wwwwww nn ",
+    " bb wwwwww nn ",
+    " bb wwwwww nn ",
+    " bb wwwwww    ",
+    "           tt ",
+    " fffffffff tt ",
+    " fffffffff tt ",
+    "           tt ",
+    " sss kk cc tt ",
+    " sss kk cc tt ",
+    " sss kk cc tt ",
+    "              "
+  ],
+  rooms: {
+    t: ['treppenraum', 'Treppenraum', 'im Treppenraum', 'zum Treppenraum', 'linoleum'],
+    n: ['nachbar', 'Nachbarwohnung', 'in der Nachbarwohnung', 'zur Nachbarwohnung', 'holz'],
+    f: ['flur', 'Wohnungsflur', 'im Wohnungsflur', 'zum Wohnungsflur', 'flur'],
+    w: ['wohn', 'Wohnzimmer', 'im Wohnzimmer', 'zum Wohnzimmer', 'holz'],
+    k: ['kueche', 'Küche', 'in der Küche', 'zur Küche', 'kueche'],
+    b: ['bad', 'Bad', 'im Bad', 'zum Bad', 'bad'],
+    s: ['schlaf', 'Schlafzimmer', 'im Schlafzimmer', 'zum Schlafzimmer', 'holz'],
+    c: ['kind', 'Kinderzimmer', 'im Kinderzimmer', 'zum Kinderzimmer', 'holz']
+  },
+  boden: [
+    // Treppe hinunter zur Haustür
+    [11, 10, 12, 11, 'treppe'],
+    // Läufer im Wohnungsflur, Teppich in der Sitzecke
+    [2, 7, 7, 7, 'laeufer'],
+    [7, 2, 9, 3, 'teppich']
+  ],
+  flure: ['flur', 'treppenraum'],
+  // Wohnungstür, Tür der Nachbarwohnung sowie Schlaf- und Kinderzimmer
+  // beginnen geschlossen
+  zu: [
+    [10, 7],
+    [12, 4],
+    [3, 8],
+    [8, 8]
+  ],
+  moebel: [
+    // Bad (Fenster oben)
+    ['wanne', 1, 1],
+    ['wc', 1, 3],
+    ['waschbecken', 1, 4],
+    // Wohnzimmer: Essecke links, Bücherregal oben, Sitzecke rechts
+    ['bank', 4, 1],
+    ['esstisch', 4, 2],
+    ['stuhl', 4, 3],
+    ['stuhl', 5, 3],
+    ['regal', 6, 1],
+    ['pflanze', 4, 4],
+    ['tv', 8, 1],
+    ['couchtisch', 8, 2],
+    ['sessel', 9, 2],
+    ['sofa', 8, 3],
+    // Wohnungsflur
+    ['kommode', 1, 6],
+    ['garderobe', 9, 6],
+    // Schlafzimmer
+    ['kommode', 1, 9],
+    ['doppelbett', 1, 10],
+    ['nachttisch', 3, 11],
+    // Küche (Küchenzeile an der Wand)
+    ['kuehlschrank', 6, 9],
+    ['herd', 6, 10],
+    ['spuele', 6, 11],
+    ['arbeitsplatte', 5, 11],
+    // Kinderzimmer
+    ['bett', 9, 9],
+    ['spielkiste', 9, 11],
+    // Treppenraum
+    ['schuhregal', 11, 5],
+    ['fussmatte', 11, 6],
+    // Nachbarwohnung (Diele)
+    ['kommode', 11, 1],
+    ['garderobe', 12, 1],
+    ['sessel', 11, 3]
+  ],
+  truck: 5,
+  luefter: [11, 13],
+  plane: [
+    [12, 13],
+    [13, 13],
+    [9, 14],
+    [10, 14]
+  ],
+  start: [
+    [7, 13],
+    [7, 14]
+  ],
+  feuer: [
+    ['wohn', [[8, 3], [9, 3]], .25],
+    ['kueche', [[6, 10]], .35],
+    ['wohn', [[8, 1]], .1],
+    ['schlaf', [[1, 10]], .15],
+    ['kind', [[9, 9]], .15]
+  ],
+  personen: [
+    {k: 'child', n: 'Kind'},
+    // Mutter: meist ansprechbar und nah am Wohnungsflur (Einsatz war für den Trupp sonst deutlich schwerer als die anderen)
+    {k: 'adult', n: 'Mutter', at: [[9, 4], [6, 3], [5, 6], [8, 6], [5, 10], [8, 10], [5, 4]], wach: .85},
+    {k: 'adult', look: 'nachbar', n: 'Nachbar', at: [[12, 8], [11, 9], [12, 6]], wach: .8, flieht: true},
+    {k: 'senior', n: 'Großmutter', at: [[8, 7], [6, 6], [6, 7], [9, 4]], wach: 0, schwer: true}
+  ],
+  lage: (m, wach) => {
+    const nb = m.persons.find(p => p.look === 'nachbar'),
+      mu = m.persons.find(p => p.n === 'Mutter'),
+      sen = m.persons.some(p => p.k === 'senior');
+    return `Lagemeldung: Wohnungsbrand im 2. OG, Brand vermutlich ${RIN[m.fireRoom]}. Vermisst: ein Kind und die Mutter${sen ? ', außerdem die Großmutter' : ''}.` +
+      (mu && mu.awake ? ' Die Mutter hat über Notruf angerufen und ist noch ansprechbar.' : '') +
+      (nb ? ` Ein Nachbar ist noch ${RIN[MAP[nb.i].room]}.` : '')
+  },
+  zugang: 'über den Treppenraum',
+  nbName: 'Nachbarin aus dem 1. OG',
+  katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
+  nb: '„Die Kleine aus dem zweiten Stock versteckt sich immer, wenn es laut wird. Und Herr Yilmaz von gegenüber war eben noch im Treppenhaus!“'
+};

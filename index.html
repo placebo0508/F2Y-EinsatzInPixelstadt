@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>F2Y – Feuer in Pixelstadt</title>
+    <meta name="claude:search" content="Innenangriff ist ein rundenbasiertes Feuerwehr-Strategiespiel in bunter 8-Bit-Pixeloptik. Man führt einen Atemschutztrupp durch ein brennendes Einfamilienhaus, sucht Vermisste, löscht den Brand und teilt Aktionspunkte und Atemluft ein. Am Ende gibt es einen Einsatzbericht und ein Dienstgradabzeichen der Feuerwehr. Ähnlich einem Taktik-Rollenspiel im Handheld-Stil, für Handy, Tablet und Computer.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
+    <!-- Aussehen aller Bildschirme -->
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body>
+    <!-- Aufbau: Bildschirme prof (Profil), title, pack (Gerätehaus), game, report; dazu Hilfe und Pager.
+        Die Spiellogik liegt in js/, Bilder in img/. -->
+
+    <section id="title" class="scr">
+      <img class="bgi" id="bgT" src="img/titel.webp" alt="">
+      <div class="card">
+        <h1>F2Y</h1>
+        <p class="h1s">Feuer in Pixelstadt</p>
+        <p class="sub">Feuerwehr-Taktik in Runden. Personen retten, Feuer löschen, Rauch eindämmen – und dabei die Atemluft im Blick behalten.</p>
+        <div class="trank">
+          <canvas id="tbadge"></canvas>
+          <div>
+            <small>Dein Dienstgrad</small>
+            <b id="trk"></b>
+            <p class="who" id="who"></p>
+            <span id="tlives"></span>
+            <small id="tdiff"></small>
+          </div>
+        </div>
+        <button class="b pri" id="bStart"><span>Zum Dienst</span><small id="bestTxt"></small></button>
+        <div class="row">
+          <button class="b" id="bHelp1" style="flex:1"><span>So wird gespielt</span><small>Regeln</small></button>
+          <button class="b" id="bProf" style="flex:1"><span>Profil</span><small>Name, Wehr</small></button>
+        </div>
+        <button class="b bonusb" id="bBonus">Bonus</button>
+      </div>
+    </section>
+
+    <section id="prof" class="scr" style="align-items:flex-start;justify-content:center;overflow:auto">
+      <img class="bgi" id="bgP" src="img/titel.webp" alt="" style="filter:brightness(.55)">
+      <div class="card" style="margin:auto">
+        <h2 style="color:var(--yel);font-size:clamp(30px,7vw,44px)">Dienstantritt</h2>
+        <p class="sub">Bevor es losgeht: Wer geht hier unter Atemschutz vor?</p>
+        <div class="fld">
+          <label for="inName">Name</label>
+          <input id="inName" maxlength="24" autocomplete="off" placeholder="z. B. Alex Brandt">
+        </div>
+        <div class="fld">
+          <label>Geschlecht (für die Dienstgradbezeichnung)</label>
+          <div class="seg" id="seg">
+            <button class="b" data-g="m">männlich</button>
+            <button class="b" data-g="w">weiblich</button>
+            <button class="b" data-g="d">divers</button>
+          </div>
+          <small style="color:var(--mut)" id="gEx"></small>
+        </div>
+        <div class="fld">
+          <label for="inFF">Feuerwehr</label>
+          <input id="inFF" maxlength="40" autocomplete="off" placeholder="z. B. Freiwillige Feuerwehr Musterstadt">
+        </div>
+        <div class="fld">
+          <label>Schwierigkeitsgrad</label>
+          <div class="seg" id="segD">
+            <button class="b" data-d="l">Leicht</button>
+            <button class="b" data-d="m">Mittel</button>
+            <button class="b" data-d="s">Schwer</button>
+          </div>
+          <small style="color:var(--mut)" id="dEx"></small>
+        </div>
+        <div class="fld">
+          <label>Bestwerte je Einsatz</label>
+          <div class="bestl" id="bestList"></div>
+        </div>
+        <button class="b pri c" id="bProfOk">Zum Dienst melden</button>
+        <button class="b c" id="bNew" style="display:none">Neues Spiel</button>
+      </div>
+    </section>
+
+    <section id="pack" class="scr blk">
+      <div class="wrap">
+        <h2 id="packH">Gerätehaus</h2>
+        <div class="alz" id="alz"></div>
+        <div class="kasse" id="kasse"></div>
+        <h3>Ausrüstung packen</h3>
+        <div class="packg">
+          <div class="trw">
+            <img src="img/trupp.webp" alt="Atemschutzgeräteträger">
+            <div>
+              <div class="wl">
+                <span id="wtTxt"></span>
+                <span>max. 32 kg</span>
+              </div>
+              <div class="wt" id="wt">
+                <i></i>
+              </div>
+            </div>
+          </div>
+          <div id="items" style="display:grid;gap:8px"></div>
+        </div>
+        <div class="row">
+          <button class="b" id="bBack">Zurück</button>
+          <button class="b pri" id="bGo" style="flex:1"><span>Ausrücken</span><small>zum Einsatzort</small></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="game" class="scr">
+      <div id="stage">
+        <!-- vp: verschiebbarer Ausschnitt; bg: Umgebung ums Haus (Garten, Gehweg, Straße) -->
+        <div id="vp">
+          <canvas id="bg" aria-hidden="true"></canvas>
+          <canvas id="cv" width="224" height="256" aria-label="Spielfeld"></canvas>
+        </div>
+        <div class="zoomb">
+          <button class="b" id="bZin" aria-label="Hineinzoomen">+</button>
+          <button class="b" id="bZout" aria-label="Herauszoomen">−</button>
+        </div>
+        <div class="topb">
+          <button class="b" id="bPager">Pager</button>
+          <button class="b" id="bMute">Ton an</button>
+          <button class="b" id="bHelp2">?</button>
+        </div>
+        <!-- Funksprüche und Meldungen als Overlay oben auf dem Spielfeld; Antippen schließt -->
+        <div class="radio" id="radio"></div>
+      </div>
+      <aside id="side">
+        <div id="watchbar">
+          <button class="b" id="wSpd">Tempo 1×</button>
+          <button class="b" id="wPause">Pause</button>
+          <button class="b" id="wStop">Beenden</button>
+        </div>
+        <div id="stat">
+          <canvas id="gauge" width="176" height="176"></canvas>
+          <div class="kv" id="kv"></div>
+        </div>
+        <div class="aprow">
+          <span>AP</span>
+          <div class="pips" id="pips"></div>
+          <b id="apn" style="color:var(--yel)"></b>
+        </div>
+        <div id="info"></div>
+        <div id="acts"></div>
+        <div class="lbl" id="glbl">Trupp</div>
+        <div id="glob"></div>
+      </aside>
+    </section>
+
+    <div id="pgr" class="pgr" role="dialog" aria-label="Alarmierung">
+      <div class="pdev">
+        <canvas id="pdc" width="240" height="150" role="img" aria-label="Pager"></canvas>
+        <button class="phit" id="pUp" aria-label="hoch" style="left:8.33%;top:28.00%;width:13.33%;height:18.67%"></button>
+        <button class="phit" id="pDn" aria-label="runter" style="left:8.33%;top:54.67%;width:13.33%;height:18.67%"></button>
+        <button class="phit" id="pBack" aria-label="Zurück" style="left:82.92%;top:24.00%;width:11.67%;height:10.00%"></button>
+        <button class="phit" id="pAcc" aria-label="Akzeptieren" style="left:82.92%;top:40.67%;width:11.67%;height:18.67%"></button>
+        <button class="phit" id="pOpt" aria-label="Option" style="left:82.92%;top:67.33%;width:11.67%;height:10.00%"></button>
+        <div class="sr" id="pTx" aria-live="polite"></div>
+      </div>
+      <button class="b pri" id="pGo">Akzeptieren</button>
+    </div>
+
+    <section id="report" class="scr blk">
+      <div class="wrap rep">
+        <div class="paper" id="paper"></div>
+        <div class="award" id="award">
+          <h3 id="awh">Dienstgrad verliehen</h3>
+          <canvas id="bcv" width="160" height="120"></canvas>
+          <div class="rk" id="rk"></div>
+          <div id="nb"></div>
+          <div class="lbl" id="collLbl" style="margin-top:6px">Alle Abzeichen</div>
+          <div class="coll" id="coll"></div>
+          <div class="row" style="justify-content:center">
+            <button class="b pri" id="bAgain">Nochmal</button>
+            <button class="b" id="bHome">Zum Start</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="bonus">
+      <div class="card">
+        <h2 style="color:var(--yel)">Bonus</h2>
+        <button class="b" id="bWatch"><span>Zuschauen</span><small>Ein Computer-Trupp spielt einen Einsatz</small></button>
+        <button class="b" id="bSim"><span>Brandverlauf</span><small>Feuer ohne Feuerwehr beobachten – Türen, Fenster und Lüfter selbst bedienen</small></button>
+        <!-- Einsatzwahl für den Brandverlauf, erscheint nach Tipp auf „Brandverlauf“ -->
+        <div id="simPick" class="simpick"></div>
+        <button class="b c" id="bBonusX">Schließen</button>
+      </div>
+    </div>
+
+    <!-- Einweisung beim Einsatzbeginn: deckt Spielfeld und Manometer ab, bis man bestätigt -->
+    <div id="intro">
+      <div class="card">
+        <h2 style="color:var(--yel)">Einsatzbeginn</h2>
+        <div class="lgm">
+          <img src="img/el.webp" alt="Einsatzleiter">
+          <div class="bub" id="introEL"></div>
+        </div>
+        <div class="lgm r">
+          <img src="img/ff.webp" alt="Fahrzeugführer">
+          <div class="bub" id="introFF"></div>
+        </div>
+        <button class="b pri" id="bIntro"><span>Verstanden</span><small>Trupp geht vor</small></button>
+      </div>
+    </div>
+
+    <div id="help">
+      <div class="card">
+        <h2 style="color:var(--yel)">So wird gespielt</h2>
+        <ul>
+          <li><b>Alarm:</b> Jeder Einsatz beginnt mit dem Pager. „Akzeptieren“ meldet der Leitstelle, dass ihr kommt. Im Einsatz zeigt „Pager“ oben die Meldung noch einmal.</li>
+          <li><b>Ziel:</b> Vermisste nach draußen bringen und das Feuer löschen. Draußen „Einsatz beenden“ drücken. Manchmal wartet im Haus noch eine Überraschung.</li>
+          <li><b>Bewegen:</b> Feld antippen, Weg und Kosten erscheinen. Nochmal tippen oder „Hierhin gehen“. Am Computer gehen auch die Pfeiltasten.</li>
+          <li><b>Handeln:</b> Türen, Fenster, Möbel, Personen oder Feuer antippen. Die Knöpfe zeigen AP und Luft.</li>
+          <li><b>Runden:</b> 6 AP pro Runde, bis zu 3 übrige AP wandern mit. Wer mit 3 oder mehr AP beendet, verschnauft und atmet weniger.</li>
+          <li><b>Rauch:</b> Im leichten Rauch geht man normal, im dichten Rauch wird gekrochen (2 AP pro Feld) und man sieht wenig. Geschlossene Türen bremsen Rauch, ein Rauchvorhang hält leichten Rauch auf, dichter sickert langsam durch.</li>
+          <li><b>Türen:</b> Erst prüfen! Wer eine heiße Tür ohne Sprühstoß öffnet, riskiert eine Rauchgasexplosion: Feuer schlägt bis vor die Tür, der Trupp wird zurückgeworfen und verliert ein Leben.</li>
+          <li><b>Flashover:</b> Brennt ein Raum mit offener Tür oder offenem Fenster lange genug, wird er immer heißer. Erst züngeln Flammen durch die Rauchschicht (Rollover), dann zündet der ganze Raum auf einmal durch. Sprühstöße kühlen und verhindern das. Wer dabei im Raum steht, verliert ein Leben.</li>
+          <li><b>Schlauch:</b> Er liegt hinter dir und zeigt den Rückweg. Ohne Strahlrohr höchstens 4 Felder vom abgelegten Strahlrohr oder der Leine entfernen. Wer eine Person trägt oder führt, bleibt am Schlauch oder an der Leine. Sonst −100 Punkte je Runde.</li>
+          <li><b>Leben:</b> Der Trupp hat 3 Leben. Eine Rauchgasexplosion oder eine leere Luftflasche kostet je eins. Sind alle weg, ist der Dienst beendet und das Spiel beginnt von vorn.</li>
+          <li><b>Drucklüfter:</b> Er drückt Rauch durch ein offenes Fenster hinaus, wenn der Weg von der Haustür frei ist. Mehrere offene Fenster teilen sich die Kraft. Ohne Abluft drückt er den Rauch durch geschlossene Türen – das kostet Punkte und Geld.</li>
+          <li><b>Zusätzlicher Trupp:</b> Steht neben der Haustür in Bereitschaft, wenn er gekauft ist. Einmal pro Einsatz per Funk anfordern: Er folgt Schlauch und Leine zu einer Person und trägt sie hinaus.</li>
+          <li><b>Fenster:</b> Steht ein Möbelstück davor, erreichst du es auch schräg daneben oder über das Möbel hinweg.</li>
+          <li><b>Bonus:</b> Unter „Bonus“ auf dem Startbildschirm gibt es „Zuschauen“ und den „Brandverlauf“: ein Feuer ohne Feuerwehr, bei dem du Türen, Fenster und Lüfter selbst bedienst.</li>
+          <li><b>Schwierigkeit:</b> Leicht hat langsameren Rauch und alle Geräte. Auf Mittel und Schwer kaufst du Geräte aus dem Brandschutzbudget, Punkte werden in Euro getauscht.</li>
+          <li><b>Schäden kosten Geld:</b> Öffnest du eine Tür aus dem Rauch in einen rauchfreien Raum, wird er verraucht (leichter Rauch zählt nicht) – Tür wieder schließen! Unnötiges Wasser und aufgebrochene Türen kommen auch auf die Rechnung.</li>
+          <li><b>Luft:</b> Jede Aktion kostet Luft, schwere mehr. Die gelbe Marke am Manometer zeigt, wann du umkehren solltest.</li>
+        </ul>
+        <button class="b c pri" id="bHelpX">Verstanden</button>
+      </div>
+    </div>
+
+    <!-- Skripte: Reihenfolge nicht ändern – spätere Dateien bauen auf früheren auf.
+        sprites     Grafiken und Grundhelfer      haus         Grundriss, Räume, Möbel
+        dienstgrade Abzeichen und Schwellen      ton          Geräusche
+        daten       Spielstand, Einsatz erzeugen regeln       Feuer, Rauch, Sicht, Wege, Luft
+        aktionen    Handlungen und Runden        oberflaeche  Anzeige, Zeichnen, Bericht, Pager
+        computer    Zuschauen-Modus              brandverlauf Bonus: Feuer ohne Feuerwehr
+        start       Knöpfe, Eingaben, Spielstart -->
+    <script src="js/sprites.js"></script>
+    <script src="js/objekte.js"></script>
+    <script src="js/einsaetze/efh.js"></script>
+    <script src="js/einsaetze/mfh.js"></script>
+    <script src="js/einsaetze/werkstatt.js"></script>
+    <script src="js/einsaetze/keller.js"></script>
+    <script src="js/einsaetze/gaststaette.js"></script>
+    <script src="js/haus.js"></script>
+    <script src="js/dienstgrade.js"></script>
+    <script src="js/ton.js"></script>
+    <script src="js/daten.js"></script>
+    <script src="js/regeln.js"></script>
+    <script src="js/aktionen.js"></script>
+    <script src="js/oberflaeche.js"></script>
+    <script src="js/computer.js"></script>
+    <script src="js/brandverlauf.js"></script>
+    <script src="js/start.js"></script>
+  </body>
+</html>
