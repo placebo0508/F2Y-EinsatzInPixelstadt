@@ -2,3 +2,4 @@ t-main/
 *.py
 .DS_Store
 Thumbs.db
+!app/app-bauen.py
