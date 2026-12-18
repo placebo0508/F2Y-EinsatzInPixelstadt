@@ -141,13 +141,16 @@ LEVELS.mfh = {
     {k: 'adult', look: 'nachbar', n: 'Nachbar', at: [[12, 8], [11, 9], [12, 6]], wach: .8, flieht: true},
     {k: 'senior', n: 'Großmutter', at: [[8, 7], [6, 6], [6, 7], [9, 4]], wach: 0, schwer: true}
   ],
-  lage: (m, wach) => {
-    const nb = m.persons.find(p => p.look === 'nachbar'),
-      mu = m.persons.find(p => p.n === 'Mutter'),
-      sen = m.persons.some(p => p.k === 'senior');
-    return `Lagemeldung: Wohnungsbrand im 2. OG, Brand vermutlich ${RIN[m.fireRoom]}. Vermisst: ein Kind und die Mutter${sen ? ', außerdem die Großmutter' : ''}.` +
-      (mu && mu.awake ? ' Die Mutter hat über Notruf angerufen und ist noch ansprechbar.' : '') +
-      (nb ? ` Ein Nachbar ist noch ${RIN[MAP[nb.i].room]}.` : '')
+  // Liefert den Text der Lagemeldung des Einsatzleiters für diesen Einsatz.
+  // Sucht Nachbar, Mutter und Großmutter unter den Personen und setzt die passenden Sätze zusammen.
+  lage: (einsatz, wach) => {
+    const nachbar = einsatz.persons.find(person => person.look === 'nachbar'),
+      mutter = einsatz.persons.find(person => person.n === 'Mutter'),
+      mitGrossmutter = einsatz.persons.some(person => person.k === 'senior');
+
+    return `Lagemeldung: Wohnungsbrand im 2. OG, Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}. Vermisst: ein Kind und die Mutter${mitGrossmutter ? ', außerdem die Großmutter' : ''}.` +
+      (mutter && mutter.awake ? ' Die Mutter hat über Notruf angerufen und ist noch ansprechbar.' : '') +
+      (nachbar ? ` Ein Nachbar ist noch ${RAUM_NAME_IN[MAP[nachbar.i].room]}.` : '')
   },
   zugang: 'über den Treppenraum',
   geschoss: '2. OG',

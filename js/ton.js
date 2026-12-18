@@ -3,58 +3,71 @@
    ---------------------------------------------------------------------
    Geräusche im 8-Bit-Stil, live erzeugt mit der Web-Audio-Schnittstelle.
    Es gibt keine Tondateien: tone() spielt einen Ton, noise() ein Rauschen.
-   SND enthält die fertigen Geräusche (Pager, Schritte, Zischen, Katze …).
+   GERAEUSCHE enthält die fertigen Geräusche (Pager, Schritte, Zischen, Katze …).
    ===================================================================== */
 // Audio-Kontext; wird erst beim ersten Ton angelegt (Browser verlangen vorher eine Eingabe)
-let AC = null;
+let AUDIO_KONTEXT = null;
 
-// Liefert den Audio-Kontext oder null, wenn der Ton ausgeschaltet ist
-function ac() {
-  if (S.mute) return null;
+// Liefert den Audio-Kontext oder null, wenn der Ton ausgeschaltet ist.
+// Legt den Kontext beim ersten Aufruf an und weckt ihn auf, falls der Browser ihn angehalten hat.
+function audioKontext() {
+  if (ZUSTAND.mute) return null;
+
   try {
-    AC = AC || new(window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === 'suspended') AC.resume()
-  } catch (e) {
-    AC = null
+    AUDIO_KONTEXT = AUDIO_KONTEXT || new(window.AudioContext || window.webkitAudioContext)();
+    if (AUDIO_KONTEXT.state === 'suspended') AUDIO_KONTEXT.resume()
+  } catch (fehler) {
+    AUDIO_KONTEXT = null
   }
-  return AC
+
+  return AUDIO_KONTEXT
 }
 
-// Ton mit Frequenz f (Hz), Dauer d (s), Wellenform, Lautstärke v und Verzögerung t0
-function tone(f, d, type = 'square', v = .05, t0 = 0) {
-  const a = ac();
-  if (!a) return;
-  const o = a.createOscillator(),
-    g = a.createGain(),
-    t = a.currentTime + t0;
-  o.type = type;
-  o.frequency.value = f;
-  g.gain.setValueAtTime(v, t);
-  g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g);
-  g.connect(a.destination);
-  o.start(t);
-  o.stop(t + d + .03)
+// Spielt einen kurzen Ton mit Frequenz (Hz), Dauer (s), Wellenform, Lautstärke und Verzögerung.
+// Erzeugt dazu einen Oszillator, dessen Lautstärke über einen Verstärker exponentiell ausklingt.
+function tone(frequenz, dauer, wellenform = 'square', lautstaerke = .05, verzoegerung = 0) {
+  const audio = audioKontext();
+  if (!audio) return;
+
+  const oszillator = audio.createOscillator(),
+    verstaerker = audio.createGain(),
+    startZeit = audio.currentTime + verzoegerung;
+
+  oszillator.type = wellenform;
+  oszillator.frequency.value = frequenz;
+  verstaerker.gain.setValueAtTime(lautstaerke, startZeit);
+  verstaerker.gain.exponentialRampToValueAtTime(.0001, startZeit + dauer);
+
+  oszillator.connect(verstaerker);
+  verstaerker.connect(audio.destination);
+  oszillator.start(startZeit);
+  oszillator.stop(startZeit + dauer + .03)
 }
 
-// Rauschen der Dauer d (Zischen beim Löschen, Explosion)
-function noise(d, v = .03) {
-  const a = ac();
-  if (!a) return;
-  const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate),
-    x = b.getChannelData(0);
-  for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length);
-  const s = a.createBufferSource(),
-    g = a.createGain();
-  g.gain.value = v;
-  s.buffer = b;
-  s.connect(g);
-  g.connect(a.destination);
-  s.start()
+// Spielt ein Rauschen der angegebenen Dauer (Zischen beim Löschen, Explosion).
+// Füllt einen Audiopuffer mit leiser werdendem Zufallsrauschen und spielt ihn einmal ab.
+function noise(dauer, lautstaerke = .03) {
+  const audio = audioKontext();
+  if (!audio) return;
+
+  const puffer = audio.createBuffer(1, audio.sampleRate * dauer, audio.sampleRate),
+    kanal = puffer.getChannelData(0);
+  for (let i = 0; i < kanal.length; i++) kanal[i] = (Math.random() * 2 - 1) * (1 - i / kanal.length);
+
+  const quelle = audio.createBufferSource(),
+    verstaerker = audio.createGain();
+  verstaerker.gain.value = lautstaerke;
+  quelle.buffer = puffer;
+
+  quelle.connect(verstaerker);
+  verstaerker.connect(audio.destination);
+  quelle.start()
 }
 
 // Alle Geräusche des Spiels
-const SND = {
+const GERAEUSCHE = {
+  // Pager-Alarm beim Einsatzbeginn.
+  // Spielt dreimal hintereinander die Tonfolge hoch-tief-hoch.
   pager() {
     for (let i = 0; i < 3; i++) {
       tone(2400, .11, 'square', .05, i * .55);
@@ -62,29 +75,53 @@ const SND = {
       tone(2400, .11, 'square', .05, i * .55 + .28)
     }
   },
+
+  // Warnsignal bei Gefahr.
+  // Spielt drei gleiche kurze Pieptöne im Abstand von 0,28 s.
   warn() {
-    [0, .28, .56].forEach(t => tone(1900, .18, 'square', .045, t))
+    [0, .28, .56].forEach(zeit => tone(1900, .18, 'square', .045, zeit))
   },
+
+  // Erfolgsmelodie beim Einfangen der Katze.
+  // Spielt vier aufsteigende Töne kurz nacheinander.
   cat() {
-    [784, 988, 1175, 1568].forEach((f, k) => tone(f, .13, 'square', .04, k * .09))
+    [784, 988, 1175, 1568].forEach((frequenz, nummer) => tone(frequenz, .13, 'square', .04, nummer * .09))
   },
+
+  // Bestätigungsmelodie bei Erfolg.
+  // Spielt einen aufsteigenden Dur-Dreiklang mit Oktave als Dreieckston.
   ok() {
-    [523, 659, 784, 1047].forEach((f, k) => tone(f, .12, 'triangle', .08, k * .08))
+    [523, 659, 784, 1047].forEach((frequenz, nummer) => tone(frequenz, .12, 'triangle', .08, nummer * .08))
   },
+
+  // Funkgeräusch bei Funksprüchen.
+  // Kurzes Rauschen, gefolgt von einem leisen Piep.
   radio() {
     noise(.12, .025);
     tone(1200, .05, 'square', .02, .12)
   },
+
+  // Explosionsgeräusch (z. B. Durchzündung).
+  // Lautes Rauschen zusammen mit einem tiefen Sägezahnton.
   boom() {
     noise(.6, .12);
     tone(70, .5, 'sawtooth', .1)
   },
+
+  // Schrittgeräusch beim Gehen.
+  // Ein sehr kurzer, tiefer Dreieckston.
   step() {
     tone(180, .03, 'triangle', .03)
   },
+
+  // Zischen beim Löschen.
+  // Ein kurzes Rauschen mittlerer Lautstärke.
   hiss() {
     noise(.25, .04)
   },
+
+  // Signal für eine neue Runde.
+  // Zwei aufsteigende Dreiecktöne nacheinander.
   round() {
     tone(392, .08, 'triangle', .06);
     tone(523, .1, 'triangle', .06, .08)

@@ -135,7 +135,9 @@ LEVELS.gaststaette = {
     {k: 'adult', look: 'gast', n: 'Gast', at: [[1, 12], [2, 12], [3, 11], [3, 13]], wach: .5, flieht: true},
     {k: 'adult', look: 'gast2', n: 'Gast', at: [[4, 8], [1, 4], [6, 8], [4, 4]], wach: .3, flieht: true, schwer: true}
   ],
-  lage: (m, wach) => `Lagemeldung: Brand ${RIN[m.fireRoom]} der Gaststätte, Gäste und Personal noch im Gebäude – ${m.persons.length} Personen vermisst.${wach ? ' Einige Gäste sind noch ansprechbar und versuchen, sich selbst zu retten.' : ''}`,
+  // Liefert den Text der Lagemeldung des Einsatzleiters für diesen Einsatz.
+  // Setzt Brandraum, Zahl der Vermissten und – falls jemand wach ist – einen Zusatzsatz in eine Vorlage ein.
+  lage: (einsatz, wach) => `Lagemeldung: Brand ${RAUM_NAME_IN[einsatz.fireRoom]} der Gaststätte, Gäste und Personal noch im Gebäude – ${einsatz.persons.length} Personen vermisst.${wach ? ' Einige Gäste sind noch ansprechbar und versuchen, sich selbst zu retten.' : ''}`,
   zugang: 'über den Haupteingang',
   nbName: 'Wirtin',
   katze: [],

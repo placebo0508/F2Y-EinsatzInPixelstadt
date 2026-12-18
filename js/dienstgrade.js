@@ -3,108 +3,118 @@
    ---------------------------------------------------------------------
    Dienstgrade und ihre Abzeichen (nach der Dienstgradverordnung Hessen).
 
-   RANKS: [Name, Anzahl Balken bzw. 'wf'/'sbi' für Sterne, Balkenfarbe, Litzenfarbe, Beschreibung]
-   TH:    Mindestprozent der Einsatzwertung je Dienstgrad (gleiche Reihenfolge)
+   DIENSTGRADE: [Name, Anzahl Balken bzw. 'wf'/'sbi' für Sterne, Balkenfarbe, Litzenfarbe, Beschreibung]
+   DIENSTGRAD_SCHWELLEN: Mindestprozent der Einsatzwertung je Dienstgrad (gleiche Reihenfolge)
    Wie weit man je Schwierigkeitsgrad aufsteigen kann, steht in DIFF (daten.js, cap).
    ===================================================================== */
-// Farben der Abzeichen: Karmesinrot (BRED), Silber (BSIL) jeweils mit hell/dunkel; BK = Umriss
-const BRED = {
+// Farben der Abzeichen: Karmesinrot (FARBE_KARMESIN), Silber (FARBE_SILBER) jeweils mit hell/dunkel; FARBE_UMRISS = Umriss
+const FARBE_KARMESIN = {
     b: '#d9576a',
     h: '#f59aa6',
     l: '#a3324a'
   },
-  BSIL = {
+  FARBE_SILBER = {
     b: '#b9c1ca',
     h: '#f2f5f8',
     l: '#7b8590'
   },
-  BK = '#0e0a18';
+  FARBE_UMRISS = '#0e0a18';
 
 // Alle Dienstgrade vom Anwärter bis zum Stadtbrandinspektor
-const RANKS = [
-  ['Feuerwehrmann-Anwärter', 0, BRED, BRED, 'Nur die Litze in Karmesinrot, noch ohne Balken'],
-  ['Feuerwehrmann', 1, BRED, BRED, 'Ein Balken und Litze in Karmesinrot'],
-  ['Oberfeuerwehrmann', 2, BRED, BRED, 'Zwei Balken und Litze in Karmesinrot'],
-  ['Hauptfeuerwehrmann', 3, BRED, BRED, 'Drei Balken und Litze in Karmesinrot'],
-  ['Löschmeister', 1, BRED, BSIL, 'Ein Balken in Karmesinrot, Litze silberfarben'],
-  ['Oberlöschmeister', 2, BRED, BSIL, 'Zwei Balken in Karmesinrot, Litze silberfarben'],
-  ['Hauptlöschmeister', 3, BRED, BSIL, 'Drei Balken in Karmesinrot, Litze silberfarben'],
-  ['Brandmeister', 1, BSIL, BSIL, 'Ein Balken und Litze silberfarben'],
-  ['Oberbrandmeister', 2, BSIL, BSIL, 'Zwei Balken und Litze silberfarben'],
-  ['Hauptbrandmeister', 3, BSIL, BSIL, 'Drei Balken und Litze silberfarben'],
-  ['Wehrführer', 'wf', null, BSIL, 'Funktionsabzeichen: ein Stern, Litze silberfarben'],
-  ['Stadtbrandinspektor', 'sbi', null, BSIL, 'Funktionsabzeichen: zwei Sterne, Litze silberfarben – der perfekte Einsatz']
+const DIENSTGRADE = [
+  ['Feuerwehrmann-Anwärter', 0, FARBE_KARMESIN, FARBE_KARMESIN, 'Nur die Litze in Karmesinrot, noch ohne Balken'],
+  ['Feuerwehrmann', 1, FARBE_KARMESIN, FARBE_KARMESIN, 'Ein Balken und Litze in Karmesinrot'],
+  ['Oberfeuerwehrmann', 2, FARBE_KARMESIN, FARBE_KARMESIN, 'Zwei Balken und Litze in Karmesinrot'],
+  ['Hauptfeuerwehrmann', 3, FARBE_KARMESIN, FARBE_KARMESIN, 'Drei Balken und Litze in Karmesinrot'],
+  ['Löschmeister', 1, FARBE_KARMESIN, FARBE_SILBER, 'Ein Balken in Karmesinrot, Litze silberfarben'],
+  ['Oberlöschmeister', 2, FARBE_KARMESIN, FARBE_SILBER, 'Zwei Balken in Karmesinrot, Litze silberfarben'],
+  ['Hauptlöschmeister', 3, FARBE_KARMESIN, FARBE_SILBER, 'Drei Balken in Karmesinrot, Litze silberfarben'],
+  ['Brandmeister', 1, FARBE_SILBER, FARBE_SILBER, 'Ein Balken und Litze silberfarben'],
+  ['Oberbrandmeister', 2, FARBE_SILBER, FARBE_SILBER, 'Zwei Balken und Litze silberfarben'],
+  ['Hauptbrandmeister', 3, FARBE_SILBER, FARBE_SILBER, 'Drei Balken und Litze silberfarben'],
+  ['Wehrführer', 'wf', null, FARBE_SILBER, 'Funktionsabzeichen: ein Stern, Litze silberfarben'],
+  ['Stadtbrandinspektor', 'sbi', null, FARBE_SILBER, 'Funktionsabzeichen: zwei Sterne, Litze silberfarben – der perfekte Einsatz']
 ];
 
-// Weibliche Formen (RW) und Formen für „divers“ (RD) in derselben Reihenfolge
-const RW = ['Feuerwehrfrau-Anwärterin', 'Feuerwehrfrau', 'Oberfeuerwehrfrau', 'Hauptfeuerwehrfrau', 'Löschmeisterin', 'Oberlöschmeisterin', 'Hauptlöschmeisterin', 'Brandmeisterin', 'Oberbrandmeisterin', 'Hauptbrandmeisterin', 'Wehrführerin', 'Stadtbrandinspektorin'];
-const RD = ['Feuerwehr-Anwärter:in', 'Feuerwehrmann/-frau', 'Oberfeuerwehrmann/-frau', 'Hauptfeuerwehrmann/-frau', 'Löschmeister:in', 'Oberlöschmeister:in', 'Hauptlöschmeister:in', 'Brandmeister:in', 'Oberbrandmeister:in', 'Hauptbrandmeister:in', 'Wehrführer:in', 'Stadtbrandinspektor:in'];
+// Weibliche Formen (DIENSTGRADE_W) und Formen für „divers“ (DIENSTGRADE_D) in derselben Reihenfolge
+const DIENSTGRADE_W = ['Feuerwehrfrau-Anwärterin', 'Feuerwehrfrau', 'Oberfeuerwehrfrau', 'Hauptfeuerwehrfrau', 'Löschmeisterin', 'Oberlöschmeisterin', 'Hauptlöschmeisterin', 'Brandmeisterin', 'Oberbrandmeisterin', 'Hauptbrandmeisterin', 'Wehrführerin', 'Stadtbrandinspektorin'];
+const DIENSTGRADE_D = ['Feuerwehr-Anwärter:in', 'Feuerwehrmann/-frau', 'Oberfeuerwehrmann/-frau', 'Hauptfeuerwehrmann/-frau', 'Löschmeister:in', 'Oberlöschmeister:in', 'Hauptlöschmeister:in', 'Brandmeister:in', 'Oberbrandmeister:in', 'Hauptbrandmeister:in', 'Wehrführer:in', 'Stadtbrandinspektor:in'];
 
 // Index des höchsten Dienstgrads
-const TOP = RANKS.length - 1;
+const HOECHSTER_DIENSTGRAD = DIENSTGRADE.length - 1;
 
-// Schwellen in Prozent der Höchstpunktzahl: ab TH[k] wird Dienstgrad k erreicht
-const TH = [0, 20, 30, 40, 47, 53, 59, 65, 70, 75, 81, 88];
+// Schwellen in Prozent der Höchstpunktzahl: ab DIENSTGRAD_SCHWELLEN[k] wird Dienstgrad k erreicht
+const DIENSTGRAD_SCHWELLEN = [0, 20, 30, 40, 47, 53, 59, 65, 70, 75, 81, 88];
 
-// Name des Dienstgrads k passend zum Geschlecht im Profil (m/w/d)
-const rankName = (k, g) => {
-  g = g || STORE.prof.g;
-  return g === 'w' ? RW[k] : g === 'd' ? RD[k] : RANKS[k][0]
+// Liefert den Namen eines Dienstgrads passend zum Geschlecht im Profil (m/w/d).
+// Nimmt ohne Angabe das Geschlecht aus dem gespeicherten Profil und wählt die passende Namensliste.
+const rankName = (stufe, geschlecht) => {
+  geschlecht = geschlecht || SPIELSTAND.prof.g;
+  return geschlecht === 'w' ? DIENSTGRADE_W[stufe] : geschlecht === 'd' ? DIENSTGRADE_D[stufe] : DIENSTGRADE[stufe][0]
 };
 
-// Zeichnet das Abzeichen für Dienstgrad k: Schulterstück mit Litze und Balken oder Sternen
-function badge(k) {
-  const [, n, bar, litze] = RANKS[k];
-  const star = n === 'wf' || n === 'sbi';
-  const h = star ? 15 : [19, 19, 26, 32][n],
-    w = 46;
-  const c = off(w + 2, h + 3),
-    g = c.getContext('2d');
-  const r = (x, y, ww, hh, col) => {
-    g.fillStyle = col;
-    g.fillRect(x, y, ww, hh)
+// Zeichnet das Abzeichen für einen Dienstgrad als kleines Bild (Schulterstück mit Litze und Balken oder Sternen).
+// Malt Pixel für Pixel Hintergrund, Litze und dann je nach Dienstgrad Sterne oder Balken auf eine Leinwand.
+function zeichneAbzeichen(stufe) {
+  const [, balken, balkenFarbe, litze] = DIENSTGRADE[stufe];
+  const mitSternen = balken === 'wf' || balken === 'sbi';
+  const hoehe = mitSternen ? 15 : [19, 19, 26, 32][balken],
+    breite = 46;
+  const leinwand = leinwandNeu(breite + 2, hoehe + 3),
+    kontext = leinwand.getContext('2d');
+
+  // Füllt ein Rechteck in der angegebenen Farbe.
+  // Setzt die Füllfarbe und malt das Rechteck auf den Kontext.
+  const rechteck = (x, y, rechteckBreite, rechteckHoehe, farbe) => {
+    kontext.fillStyle = farbe;
+    kontext.fillRect(x, y, rechteckBreite, rechteckHoehe)
   };
-  r(2, 2, w, h + 1, 'rgba(0,0,0,.35)');
-  r(0, 0, w, h, BK);
-  r(1, 1, w - 2, h - 2, '#1c2b5c');
-  for (let y = 1; y < h - 1; y++)
-    for (let x = 1; x < w - 1; x++)
-      if ((x + y * 2) % 5 === 0) r(x, y, 1, 1, '#22346c');
-  r(1, 1, w - 2, 1, '#2d4386');
-  r(1, h - 2, w - 2, 1, '#141f45');
-  const L = 3;
-  r(L, L, w - 2 * L, 1, litze.h);
-  r(L, h - L - 1, w - 2 * L, 1, litze.l);
-  r(L, L, 1, h - 2 * L, litze.b);
-  r(w - L - 1, L, 1, h - 2 * L, litze.l);
-  for (let x = L + 2; x < w - L; x += 4) r(x, L, 1, 1, litze.b);
-  if (star) {
-    const S = ["...k...", "..kwk..", ".kkwkk.", "kwwlbbk", ".kkbkk.", "..kbk..", "...k..."];
-    for (const cx of (n === 'wf' ? [22] : [15, 30])) {
-      S.forEach((row, j) => [...row].forEach((ch, i) => {
-        const col = {
-          k: BK,
+
+  rechteck(2, 2, breite, hoehe + 1, 'rgba(0,0,0,.35)');
+  rechteck(0, 0, breite, hoehe, FARBE_UMRISS);
+  rechteck(1, 1, breite - 2, hoehe - 2, '#1c2b5c');
+  for (let y = 1; y < hoehe - 1; y++)
+    for (let x = 1; x < breite - 1; x++)
+      if ((x + y * 2) % 5 === 0) rechteck(x, y, 1, 1, '#22346c');
+  rechteck(1, 1, breite - 2, 1, '#2d4386');
+  rechteck(1, hoehe - 2, breite - 2, 1, '#141f45');
+
+  const rand = 3;
+  rechteck(rand, rand, breite - 2 * rand, 1, litze.h);
+  rechteck(rand, hoehe - rand - 1, breite - 2 * rand, 1, litze.l);
+  rechteck(rand, rand, 1, hoehe - 2 * rand, litze.b);
+  rechteck(breite - rand - 1, rand, 1, hoehe - 2 * rand, litze.l);
+  for (let x = rand + 2; x < breite - rand; x += 4) rechteck(x, rand, 1, 1, litze.b);
+
+  if (mitSternen) {
+    const stern = ["...k...", "..kwk..", ".kkwkk.", "kwwlbbk", ".kkbkk.", "..kbk..", "...k..."];
+    for (const sternX of (balken === 'wf' ? [22] : [15, 30])) {
+      stern.forEach((zeile, zeilenNr) => [...zeile].forEach((zeichen, spalte) => {
+        const farbe = {
+          k: FARBE_UMRISS,
           w: litze.h,
           b: litze.b,
           l: litze.l
-        } [ch];
-        if (col) r(cx - 3 + i, 4 + j, 1, 1, col)
+        } [zeichen];
+        if (farbe) rechteck(sternX - 3 + spalte, 4 + zeilenNr, 1, 1, farbe)
       }))
     }
-    return c
+    return leinwand
   }
-  const bh = 4,
-    gap = 3,
-    tot = n * bh + (n - 1) * gap;
-  let y = Math.round((h - tot) / 2);
-  for (let i = 0; i < n; i++) {
+
+  const balkenHoehe = 4,
+    abstand = 3,
+    gesamtHoehe = balken * balkenHoehe + (balken - 1) * abstand;
+  let y = Math.round((hoehe - gesamtHoehe) / 2);
+  for (let i = 0; i < balken; i++) {
     const x = 8;
-    r(x - 1, y - 1, 32, bh + 2, BK);
-    r(x, y, 30, bh, bar.b);
-    r(x, y, 30, 1, bar.h);
-    r(x, y + bh - 1, 30, 1, bar.l);
-    for (let q = x + 3; q < x + 30; q += 6) r(q, y + 1, 1, 2, bar.h);
-    y += bh + gap
+    rechteck(x - 1, y - 1, 32, balkenHoehe + 2, FARBE_UMRISS);
+    rechteck(x, y, 30, balkenHoehe, balkenFarbe.b);
+    rechteck(x, y, 30, 1, balkenFarbe.h);
+    rechteck(x, y + balkenHoehe - 1, 30, 1, balkenFarbe.l);
+    for (let streifenX = x + 3; streifenX < x + 30; streifenX += 6) rechteck(streifenX, y + 1, 1, 2, balkenFarbe.h);
+    y += balkenHoehe + abstand
   }
-  return c
+
+  return leinwand
 }

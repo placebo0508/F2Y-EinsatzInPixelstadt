@@ -145,7 +145,9 @@ LEVELS.werkstatt = {
     {k: 'adult', look: 'azubi', n: 'Azubi', at: [[2, 6], [3, 6], [4, 7]], wach: .6},
     {k: 'adult', look: 'gast', n: 'Kunde', at: [[6, 3], [7, 4], [6, 5], [3, 13], [8, 11]], schwer: true}
   ],
-  lage: (m, wach) => `Lagemeldung: Brand ${RIN[m.fireRoom]}, Gasflaschen am Schweißwagen. ${m.persons.length > 2 ? 'Zwei Mitarbeiter und ein Kunde' : 'Zwei Mitarbeiter'} werden vermisst.${wach ? ' Einer hat per Handy angerufen und ist noch ansprechbar.' : ''}`,
+  // Liefert den Text der Lagemeldung des Einsatzleiters für diesen Einsatz.
+  // Setzt Brandraum, Zahl der Vermissten und – falls jemand wach ist – einen Zusatzsatz in eine Vorlage ein.
+  lage: (einsatz, wach) => `Lagemeldung: Brand ${RAUM_NAME_IN[einsatz.fireRoom]}, Gasflaschen am Schweißwagen. ${einsatz.persons.length > 2 ? 'Zwei Mitarbeiter und ein Kunde' : 'Zwei Mitarbeiter'} werden vermisst.${wach ? ' Einer hat per Handy angerufen und ist noch ansprechbar.' : ''}`,
   zugang: 'über das Rolltor',
   nbName: 'Werkstattmeister',
   katze: [],

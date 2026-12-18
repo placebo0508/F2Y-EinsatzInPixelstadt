@@ -4,7 +4,7 @@
    Die Spielregeln: Begehbarkeit, Kosten der Schritte, Ausbreitung von
    Feuer, Hitze und Rauch, Sicht, Wegsuche und Atemluft.
 
-   Der laufende Einsatz liegt in S.m. Wichtige Felder:
+   Der laufende Einsatz liegt in ZUSTAND.m. Wichtige Felder:
      tf / tm          Kachel von Truppführer und Truppmann
      ap, air          Aktionspunkte der Runde, Luft in bar
      fire[], smoke[]  Feuer (0/1) und Rauchstufe (0–3) je Kachel
@@ -13,65 +13,86 @@
      seen[], vis[]    bereits gesehene und gerade sichtbare Kacheln
    ===================================================================== */
 /* ---------- Regeln: Hilfsfunktionen ---------- */
-// Ist die Tür passierbar (offen, aufgebrochen, verbrannt oder Haustür)?
-const doorOpen = i => {
-  const d = S.m.doors[i];
-  return !!d && (d.st === 'open' || d.st === 'kaputt' || d.st === 'burnt' || d.st === 'haus')
+// Prüft, ob die Tür auf dieser Kachel passierbar ist (offen, aufgebrochen, verbrannt oder Haustür).
+// Holt das Tür-Objekt aus dem Einsatz und vergleicht seinen Zustand mit den passierbaren Zuständen.
+const doorOpen = kachel => {
+  const tuer = ZUSTAND.m.doors[kachel];
+
+  return !!tuer && (tuer.st === 'open' || tuer.st === 'kaputt' || tuer.st === 'burnt' || tuer.st === 'haus')
 };
 
-// Kann man diese Kachel betreten? (Boden ohne Möbel, offene Tür, Straße außer der Plane)
-function walkable(i) {
-  const q = MAP[i],
-    m = S.m;
-  if (q.t === 'out') return !PLSET.has(i);
-  if (q.t === 'floor') return q.f < 0 && !m.fire[i];
-  if (q.t === 'door') return doorOpen(i) && !m.fire[i];
+// Entscheidet, ob man diese Kachel betreten kann (Boden ohne Möbel, offene Tür, Straße außer der Plane).
+// Unterscheidet nach Kachelart und prüft jeweils Plane, Möbel, Türzustand und Feuer.
+function walkable(kachel) {
+  const feld = MAP[kachel],
+    einsatz = ZUSTAND.m;
+
+  if (feld.t === 'out') return !PLANE_SET.has(kachel);
+  if (feld.t === 'floor') return feld.f < 0 && !einsatz.fire[kachel];
+  if (feld.t === 'door') return doorOpen(kachel) && !einsatz.fire[kachel];
+
   return false
 }
 
-// Liegt hier eine bewusstlose Person?
-const lyingAt = i => S.m.persons.some(p => p.st === 'lying' && p.i === i);
+// Prüft, ob auf dieser Kachel eine bewusstlose Person liegt.
+// Durchsucht alle Personen des Einsatzes nach Zustand „lying“ und passender Kachel.
+const lyingAt = kachel => ZUSTAND.m.persons.some(person => person.st === 'lying' && person.i === kachel);
 
-// Person (liegend, folgend oder kauernd) auf dieser Kachel
-const personAt = i => S.m.persons.find(p => (p.st === 'lying' || p.st === 'follow' || p.st === 'crouch') && p.i === i);
+// Liefert die Person (liegend, folgend oder kauernd), die auf dieser Kachel ist.
+// Sucht in der Personenliste den ersten Treffer mit passendem Zustand und passender Kachel.
+const personAt = kachel => ZUSTAND.m.persons.find(person => (person.st === 'lying' || person.st === 'follow' || person.st === 'crouch') && person.i === kachel);
 
-// Begehbar, schon gesehen (oder draußen) und keine liegende Person im Weg
-const canWalk = i => walkable(i) && (S.m.seen[i] || isOut(i)) && !lyingAt(i);
+// Entscheidet, ob der Trupp diese Kachel für die Wegsuche nutzen darf.
+// Verlangt begehbar, schon gesehen (oder draußen) und keine liegende Person im Weg.
+const canWalk = kachel => walkable(kachel) && (ZUSTAND.m.seen[kachel] || isOut(kachel)) && !lyingAt(kachel);
 
-// Kann sich Rauch auf dieser Kachel ausbreiten?
-const smokeSpace = i => {
-  const q = MAP[i];
-  if (q.t === 'floor' || q.t === 'out') return true;
-  if (q.t === 'door') return doorOpen(i) && !S.m.doors[i].v;
+// Prüft, ob sich Rauch auf dieser Kachel ausbreiten kann.
+// Boden und Straße immer, Türen nur offen und ohne Rauchvorhang, alles andere nie.
+const smokeSpace = kachel => {
+  const feld = MAP[kachel];
+
+  if (feld.t === 'floor' || feld.t === 'out') return true;
+  if (feld.t === 'door') return doorOpen(kachel) && !ZUSTAND.m.doors[kachel].v;
+
   return false
 };
 
-// Kann sich Feuer auf dieser Kachel ausbreiten?
-const fireSpace = i => {
-  const q = MAP[i];
-  return q.t === 'floor' || (q.t === 'door' && !q.haus && doorOpen(i))
+// Prüft, ob sich Feuer auf dieser Kachel ausbreiten kann.
+// Erlaubt Boden sowie offene Innentüren (keine Haustür).
+const fireSpace = kachel => {
+  const feld = MAP[kachel];
+
+  return feld.t === 'floor' || (feld.t === 'door' && !feld.haus && doorOpen(kachel))
 };
 
-// Wie schwer fängt die Kachel Feuer? (Möbel und Teppich schneller, Verbranntes gar nicht mehr)
-function need(i) {
-  const q = MAP[i],
-    m = S.m;
-  if (m.burnt[i]) return 99;
-  if (q.t === 'door') return 2;
-  if (q.f >= 0 || q.fl === 'teppich' || q.fl === 'laeufer') return 1;
-  if (q.fl === 'holz') return 2;
-  // Fliesen in Fluren und Treppenräumen (CORR): erst bei großer Hitze fängt die Brandlast an Decke und Wänden Feuer
-  if (CORR.has(q.room) && m.heat[q.room] >= thr().flz) return 3;
+// Bestimmt, wie schwer die Kachel Feuer fängt (Möbel und Teppich schneller, Verbranntes gar nicht mehr).
+// Gibt je nach Brandlast, Bodenbelag und Raumhitze eine Schwelle zurück (99 = fängt nie Feuer).
+function zuendSchwelle(kachel) {
+  const feld = MAP[kachel],
+    einsatz = ZUSTAND.m;
+
+  if (einsatz.burnt[kachel]) return 99;
+  if (feld.t === 'door') return 2;
+  if (feld.f >= 0 || feld.fl === 'teppich' || feld.fl === 'laeufer') return 1;
+  if (feld.fl === 'holz') return 2;
+
+  // Fliesen in Fluren und Treppenräumen (VERKEHRSWEGE): erst bei großer Hitze fängt die Brandlast an Decke und Wänden Feuer
+  if (VERKEHRSWEGE.has(feld.room) && einsatz.heat[feld.room] >= einsatzSchwellen().flz) return 3;
+
   return 99
 }
 
-// Ist der Raum ganz geschlossen (alle Türen und Fenster zu)?
-const closedRoom = r => RDOORS[r].every(i => {
-  const s = S.m.doors[i].st;
-  return s === 'closed' || s === 'locked'
-}) && RWINS[r].every(w => S.m.wins[w] === 'zu');
+// Prüft, ob der Raum ganz geschlossen ist (alle Türen und Fenster zu).
+// Geht alle Türen und Fenster des Raums durch und verlangt jeweils den geschlossenen Zustand.
+const closedRoom = raum => RAUM_TUEREN[raum].every(tuerKachel => {
+  const zustand = ZUSTAND.m.doors[tuerKachel].st;
 
-/** Überdrucklüfter: Luftstrom von der Haustür zu den offenen Fenstern.
+  return zustand === 'closed' || zustand === 'locked'
+}) && RAUM_FENSTER[raum].every(fenster => ZUSTAND.m.wins[fenster] === 'zu');
+
+/** Berechnet den Luftstrom des Überdrucklüfters von der Haustür zu den offenen Fenstern.
+ *  Breitensuche ab der Haustür, dann Räume auf dem Weg zu offenen Fenstern markieren und
+ *  per zweiter Breitensuche ab den Fenstern die Strömungsrichtung je Kachel bestimmen.
  *  null = Lüfter aus. { press } = keine Abluftöffnung, Stauung (press = Abstand zur Haustür).
  *  Sonst { path, nx, k }:
  *    path – 1 für jede Kachel im Luftstrom: alle Räume, durch die die Luft von der Haustür
@@ -79,377 +100,442 @@ const closedRoom = r => RDOORS[r].every(i => {
  *    nx   – je Kachel die Nachbarkachel, zu der die Luft strömt (Richtung Fenster), sonst -1
  *    k    – Zahl der offenen Fenster; die Kraft des Lüfters teilt sich auf. */
 function fanFlow() {
-  const m = S.m;
-  if (!m.fan) return null;
-  const dist = Array(N).fill(-1),
-    prev = Array(N).fill(-1),
-    q = [...FAN];
-  q.forEach(i => dist[i] = 0);
-  for (let h = 0; h < q.length; h++) {
-    const u = q[h];
-    for (const n of nb4(u))
-      if (dist[n] < 0 && !isOut(n) && smokeSpace(n)) {
-        dist[n] = dist[u] + 1;
-        prev[n] = u;
-        q.push(n)
+  const einsatz = ZUSTAND.m;
+  if (!einsatz.fan) return null;
+
+  const abstandHaustuer = Array(KACHEL_ANZAHL).fill(-1),
+    vorgaenger = Array(KACHEL_ANZAHL).fill(-1),
+    warteschlange = [...LUEFTER_ZUGAENGE];
+  warteschlange.forEach(kachel => abstandHaustuer[kachel] = 0);
+  for (let position = 0; position < warteschlange.length; position++) {
+    const aktuell = warteschlange[position];
+    for (const nachbar of nachbarKacheln(aktuell))
+      if (abstandHaustuer[nachbar] < 0 && !isOut(nachbar) && smokeSpace(nachbar)) {
+        abstandHaustuer[nachbar] = abstandHaustuer[aktuell] + 1;
+        vorgaenger[nachbar] = aktuell;
+        warteschlange.push(nachbar)
       }
   }
-  const open = WINS.filter(w => m.wins[w] !== 'zu' && dist[MAP[w].ins] >= 0);
-  if (!open.length) return {
-    press: dist
+
+  const offeneFenster = WINS.filter(fenster => einsatz.wins[fenster] !== 'zu' && abstandHaustuer[MAP[fenster].ins] >= 0);
+  if (!offeneFenster.length) return {
+    press: abstandHaustuer
   };
+
   // Räume auf den Wegen Haustür → Fenster; der Luftstrom füllt jeweils den ganzen Raum
-  const rooms = new Set(),
-    path = Array(N).fill(0);
-  for (const w of open) {
-    rooms.add(MAP[w].wroom);
-    for (let v = MAP[w].ins; v >= 0; v = prev[v]) {
-      path[v] = 1;
-      if (MAP[v].room) rooms.add(MAP[v].room)
+  const raeume = new Set(),
+    luftstrom = Array(KACHEL_ANZAHL).fill(0);
+  for (const fenster of offeneFenster) {
+    raeume.add(MAP[fenster].wroom);
+    for (let kachel = MAP[fenster].ins; kachel >= 0; kachel = vorgaenger[kachel]) {
+      luftstrom[kachel] = 1;
+      if (MAP[kachel].room) raeume.add(MAP[kachel].room)
     }
   }
-  for (let i = 0; i < N; i++)
-    if (dist[i] >= 0 && rooms.has(MAP[i].room)) path[i] = 1;
+  for (let i = 0; i < KACHEL_ANZAHL; i++)
+    if (abstandHaustuer[i] >= 0 && raeume.has(MAP[i].room)) luftstrom[i] = 1;
+
   // Abstand zum nächsten offenen Fenster innerhalb des Luftstroms → Strömungsrichtung
-  const wd = Array(N).fill(-1),
-    nx = Array(N).fill(-1),
-    q2 = [];
-  for (const w of open) {
-    const i = MAP[w].ins;
-    if (wd[i] < 0) {
-      wd[i] = 0;
-      q2.push(i)
+  const abstandFenster = Array(KACHEL_ANZAHL).fill(-1),
+    richtung = Array(KACHEL_ANZAHL).fill(-1),
+    fensterSchlange = [];
+  for (const fenster of offeneFenster) {
+    const innen = MAP[fenster].ins;
+    if (abstandFenster[innen] < 0) {
+      abstandFenster[innen] = 0;
+      fensterSchlange.push(innen)
     }
   }
-  for (let h = 0; h < q2.length; h++) {
-    const u = q2[h];
-    for (const n of nb4(u))
-      if (path[n] && wd[n] < 0) {
-        wd[n] = wd[u] + 1;
-        nx[n] = u;
-        q2.push(n)
+  for (let position = 0; position < fensterSchlange.length; position++) {
+    const aktuell = fensterSchlange[position];
+    for (const nachbar of nachbarKacheln(aktuell))
+      if (luftstrom[nachbar] && abstandFenster[nachbar] < 0) {
+        abstandFenster[nachbar] = abstandFenster[aktuell] + 1;
+        richtung[nachbar] = aktuell;
+        fensterSchlange.push(nachbar)
       }
   }
+
   return {
-    path,
-    nx,
-    k: open.length
+    path: luftstrom,
+    nx: richtung,
+    k: offeneFenster.length
   }
 }
 
-/** Rauchtransport durch den Lüfter: Jede Kachel im Luftstrom übernimmt den Rauch der Kacheln,
- *  die in sie hineinströmen. Kacheln ohne Zustrom (an der Haustür) bekommen Frischluft,
- *  am Fenster tritt der Rauch aus. Gibt die Räume zurück, die dabei neu Rauch bekommen haben. */
-function fanPush(FF) {
-  const sm = S.m.smoke,
-    old = sm.slice(),
-    inflow = Array(N).fill(0),
-    hasIn = Array(N).fill(false);
-  for (let i = 0; i < N; i++) {
-    const t = FF.nx[i];
-    if (t < 0) continue;
-    hasIn[t] = true;
-    inflow[t] = Math.max(inflow[t], old[i])
+/** Transportiert den Rauch einen Schritt mit dem Luftstrom des Lüfters.
+ *  Jede Kachel im Luftstrom übernimmt den stärksten Rauch der Kacheln, die in sie hineinströmen;
+ *  Kacheln ohne Zustrom (an der Haustür) bekommen Frischluft, am Fenster tritt der Rauch aus.
+ *  Gibt die Räume zurück, die dabei neu Rauch bekommen haben. */
+function fanPush(stroemung) {
+  const rauch = ZUSTAND.m.smoke,
+    rauchAlt = rauch.slice(),
+    zustrom = Array(KACHEL_ANZAHL).fill(0),
+    hatZustrom = Array(KACHEL_ANZAHL).fill(false);
+
+  for (let i = 0; i < KACHEL_ANZAHL; i++) {
+    const ziel = stroemung.nx[i];
+    if (ziel < 0) continue;
+    hatZustrom[ziel] = true;
+    zustrom[ziel] = Math.max(zustrom[ziel], rauchAlt[i])
   }
-  const got = new Set();
-  for (let i = 0; i < N; i++) {
-    if (!FF.path[i]) continue;
-    sm[i] = hasIn[i] ? inflow[i] : 0;
-    if (sm[i] && !old[i] && MAP[i].room) got.add(MAP[i].room)
+
+  const neuVerraucht = new Set();
+  for (let i = 0; i < KACHEL_ANZAHL; i++) {
+    if (!stroemung.path[i]) continue;
+    rauch[i] = hatZustrom[i] ? zustrom[i] : 0;
+    if (rauch[i] && !rauchAlt[i] && MAP[i].room) neuVerraucht.add(MAP[i].room)
   }
-  return got
+
+  return neuVerraucht
 }
 
-// Rollover: Brennt es im Raum, ist er belüftet und heiß genug, züngeln Flammen durch die Rauchschicht.
-// Nicht in Fluren (CORR): dort wandert das Feuer Kachel für Kachel weiter (kein Flashover).
-const rollover = r => !CORR.has(r) && S.m.heat[r] >= ROLL && !closedRoom(r) && ROOMT[r].some(i => S.m.fire[i]) && !S.m.fo[r];
+// Prüft auf Rollover: Brennt es im Raum, ist er belüftet und heiß genug, züngeln Flammen durch die Rauchschicht.
+// Verknüpft Hitze, offene Öffnungen, Feuer im Raum und noch keinen Flashover; nicht in Fluren (VERKEHRSWEGE), dort wandert das Feuer Kachel für Kachel weiter.
+const rollover = raum => !VERKEHRSWEGE.has(raum) && ZUSTAND.m.heat[raum] >= ROLLOVER_HITZE && !closedRoom(raum) && RAUM_KACHELN[raum].some(kachel => ZUSTAND.m.fire[kachel]) && !ZUSTAND.m.fo[raum];
 
-// Hat der Raum Abluft (offenes Fenster oder liegt am Lüfterweg)?
-const ventRoom = (r, FR) => RWINS[r].some(w => S.m.wins[w] !== 'zu') || (FR && ROOMT[r].some(i => FR[i]));
+// Prüft, ob der Raum Abluft hat (offenes Fenster oder liegt am Lüfterweg).
+// Sucht ein nicht geschlossenes Fenster des Raums oder eine Raumkachel im Luftstrom.
+const ventRoom = (raum, luftstrom) => RAUM_FENSTER[raum].some(fenster => ZUSTAND.m.wins[fenster] !== 'zu') || (luftstrom && RAUM_KACHELN[raum].some(kachel => luftstrom[kachel]));
 
-// Ausgelegte Schlauchlänge in Kacheln
-const hoseLen = () => S.m.hose.length - 1;
+// Liefert die ausgelegte Schlauchlänge in Kacheln.
+// Zählt die Kacheln des Schlauchwegs ohne die Startkachel.
+const hoseLen = () => ZUSTAND.m.hose.length - 1;
 
-// Grund-Luftverbrauch durchs Gewicht: je volle 12,5 kg 1 bar mehr pro Runde
-const breathBase = () => Math.floor(weight(S.m.kit) / 12.5);
+// Liefert den Grund-Luftverbrauch durchs Gewicht der Ausrüstung.
+// Je volle 12,5 kg kommt 1 bar pro Runde dazu.
+const breathBase = () => Math.floor(weight(ZUSTAND.m.kit) / 12.5);
 
-// Zahl als bar-Angabe mit Komma
-const bar = n => String(Math.round(n * 10) / 10).replace('.', ',');
+// Formatiert eine Zahl als bar-Angabe mit Komma.
+// Rundet auf eine Nachkommastelle und ersetzt den Punkt durch ein Komma.
+const barText = zahl => String(Math.round(zahl * 10) / 10).replace('.', ',');
 
-// Kosten eines Schritts auf Kachel n: [Aktionspunkte, Luft]. Tragen und dichter Rauch kosten mehr.
-function stepCost(n) {
-  const m = S.m;
-  if (m.carry >= 0) return [m.kit.tuch ? 2 : 3, 3];
-  if (!isOut(n) && m.smoke[n] >= 2) return [2, 2];
+// Liefert die Kosten eines Schritts auf die Zielkachel als [Aktionspunkte, Luft].
+// Tragen einer Person und dichter Rauch machen den Schritt teurer.
+function stepCost(ziel) {
+  const einsatz = ZUSTAND.m;
+
+  if (einsatz.carry >= 0) return [einsatz.kit.tuch ? 2 : 3, 3];
+  if (!isOut(ziel) && einsatz.smoke[ziel] >= 2) return [2, 2];
+
   return [1, 1]
 }
 
-// Raum auf der anderen Seite der Tür s (vom Truppführer aus gesehen)
-function otherRoom(s) {
-  const q = MAP[s],
-    m = S.m;
-  if (!q.sides) return null;
-  const here = MAP[m.tf].room;
-  const [a, b] = q.sides.map(i => MAP[i].room);
-  if (here && a === here) return b;
-  if (here && b === here) return a;
-  return md(q.sides[0], m.tf) <= md(q.sides[1], m.tf) ? b : a
+// Bestimmt den Raum auf der anderen Seite der Tür (vom Truppführer aus gesehen).
+// Vergleicht den Raum des Truppführers mit beiden Türseiten, sonst entscheidet der Abstand.
+function otherRoom(tuerKachel) {
+  const feld = MAP[tuerKachel],
+    einsatz = ZUSTAND.m;
+  if (!feld.sides) return null;
+
+  const hier = MAP[einsatz.tf].room;
+  const [raumA, raumB] = feld.sides.map(seite => MAP[seite].room);
+
+  if (hier && raumA === hier) return raumB;
+  if (hier && raumB === hier) return raumA;
+
+  return kachelAbstand(feld.sides[0], einsatz.tf) <= kachelAbstand(feld.sides[1], einsatz.tf) ? raumB : raumA
 }
 
-// Funkrufname des Trupps: „Angriffstrupp <Name>“ (Computer-Trupp im Zuschauen-Modus)
-const truppName = () => S.watch ? 'Computer-Trupp' : 'Angriffstrupp' + (STORE.prof.name ? ' ' + STORE.prof.name : '');
+// Liefert den Funkrufnamen des Trupps: „Angriffstrupp <Name>“ (Computer-Trupp im Zuschauen-Modus).
+// Setzt den Namen aus dem Profil an, wenn einer gespeichert ist.
+const truppName = () => ZUSTAND.watch ? 'Computer-Trupp' : 'Angriffstrupp' + (SPIELSTAND.prof.name ? ' ' + SPIELSTAND.prof.name : '');
 
-// Funkspruch oder Meldung. t: tf = Trupp, ff = Fahrzeugführer, zf = Zugführer, el = Einsatzleiter, asu = Atemschutzüberwachung, warn = Warnung, nb = Nachbar
-function say(t, x) {
-  const m = S.m;
-  if (!m) return;
-  if (S.sim && t !== 'warn') t = 'sim';
-  if (typeof AUTO !== 'undefined' && AUTO && (t !== 'tf' || /gefunden|Katze|Kind|ruft|weint|maunzt|nicht genug|reicht/i.test(x))) AUTO.stop = true;
-  m.msgs.push({
-    t,
-    x,
-    r: m.round,
-    b: m.batch | 0
+// Schreibt einen Funkspruch oder eine Meldung ins Funkprotokoll.
+// Hängt die Nachricht mit Runde an, kürzt die Liste auf 40, stoppt ggf. den Automatik-Lauf und spielt den passenden Ton.
+// art: tf = Trupp, ff = Fahrzeugführer, zf = Zugführer, el = Einsatzleiter, asu = Atemschutzüberwachung, warn = Warnung, nb = Nachbar
+function say(art, text) {
+  const einsatz = ZUSTAND.m;
+  if (!einsatz) return;
+
+  if (ZUSTAND.sim && art !== 'warn') art = 'sim';
+  if (typeof AUTO_LAUF !== 'undefined' && AUTO_LAUF && (art !== 'tf' || /gefunden|Katze|Kind|ruft|weint|maunzt|nicht genug|reicht/i.test(text))) AUTO_LAUF.stop = true;
+
+  einsatz.msgs.push({
+    t: art,
+    x: text,
+    r: einsatz.round,
+    b: einsatz.batch | 0
   });
-  if (m.msgs.length > 40) m.msgs.shift();
-  radioShow = true;
-  if (t === 'el' || t === 'ff' || t === 'zf' || t === 'asu') SND.radio();
-  if (t === 'warn') SND.warn()
+  if (einsatz.msgs.length > 40) einsatz.msgs.shift();
+  funkSichtbar = true;
+
+  if (art === 'el' || art === 'ff' || art === 'zf' || art === 'asu') GERAEUSCHE.radio();
+  if (art === 'warn') GERAEUSCHE.warn()
 }
 
-// Zeichen-Version erhöhen: das Spielfeld wird beim nächsten Bild neu aufgebaut
-const bump = () => S.m.ver++;
+// Markiert das Spielfeld als geändert, damit es beim nächsten Bild neu aufgebaut wird.
+// Erhöht dazu die Zeichen-Version des Einsatzes.
+const neuZeichnen = () => ZUSTAND.m.ver++;
 
 /* ---------- Welt: Feuer, Hitze, Rauch ---------- */
-/** Eine Runde der Welt: Feuer breitet sich aus, Räume heizen auf oder kühlen ab,
+/** Rechnet eine Runde der Welt: Feuer breitet sich aus, Räume heizen auf oder kühlen ab,
  *  Rauch zieht durch offene Türen, über den Lüfter und aus Fenstern, Fenster platzen
  *  bei großer Hitze, Personen verlieren im Rauch Zustand.
+ *  Arbeitet die Schritte nacheinander ab: Feuer, Türen, Hitze, Rauch, Lüfter, Fenster, Personen, Katze.
  *  silent = true beim Vorbrennen vor Einsatzbeginn (keine Meldungen). */
-function world(silent) {
-  const m = S.m,
-    sm = m.smoke,
-    FF = fanFlow(),
-    FR = FF && FF.path || null,
-    easy = m.diff === 'l',
-    // Gegen den Luftstrom des Lüfters breitet sich Rauch nicht aus (n strömt in i hinein)
-    against = (i, n) => FF && FF.nx && FF.nx[n] === i;
-  m.tick = (m.tick | 0) + 1;
-  m.puffs = [];
-  const fires = [];
-  if (!easy || m.tick % 2 === 0)
-    for (let i = 0; i < N; i++)
-      if (m.fire[i]) fires.push(i);
-  const hit = new Set(),
-    nf = [];
-  for (const f of fires)
-    for (const n of nb4(f)) {
-      const q = MAP[n];
-      if (q.t === 'door' && !q.haus && !doorOpen(n)) {
-        hit.add(n);
+function weltRunde(silent) {
+  const einsatz = ZUSTAND.m,
+    rauch = einsatz.smoke,
+    stroemung = fanFlow(),
+    luftstrom = stroemung && stroemung.path || null,
+    leicht = einsatz.diff === 'l',
+    // Gegen den Luftstrom des Lüfters breitet sich Rauch nicht aus (quelle strömt in ziel hinein)
+    gegenStrom = (ziel, quelle) => stroemung && stroemung.nx && stroemung.nx[quelle] === ziel;
+  einsatz.tick = (einsatz.tick | 0) + 1;
+  einsatz.puffs = [];
+
+  // Feuer: brennende Kacheln sammeln (auf Leicht nur jede zweite Runde)
+  const brennendeKacheln = [];
+  if (!leicht || einsatz.tick % 2 === 0)
+    for (let i = 0; i < KACHEL_ANZAHL; i++)
+      if (einsatz.fire[i]) brennendeKacheln.push(i);
+
+  const getroffeneTueren = new Set(),
+    neuesFeuer = [];
+  for (const feuerKachel of brennendeKacheln)
+    for (const nachbar of nachbarKacheln(feuerKachel)) {
+      const feld = MAP[nachbar];
+      if (feld.t === 'door' && !feld.haus && !doorOpen(nachbar)) {
+        getroffeneTueren.add(nachbar);
         continue
       }
-      if (!fireSpace(n) || m.fire[n] || m.burnt[n] || n === m.tf || n === m.tm) continue;
-      m.expo[n]++;
-      const r = q.room || MAP[f].room;
-      let nd = need(n);
-      if (r && closedRoom(r)) nd++;
-      if (r && ventRoom(r, FR)) nd--;
+      if (!fireSpace(nachbar) || einsatz.fire[nachbar] || einsatz.burnt[nachbar] || nachbar === einsatz.tf || nachbar === einsatz.tm) continue;
+
+      einsatz.expo[nachbar]++;
+      const raum = feld.room || MAP[feuerKachel].room;
+      let schwelle = zuendSchwelle(nachbar);
+      if (raum && closedRoom(raum)) schwelle++;
+      if (raum && ventRoom(raum, luftstrom)) schwelle--;
+
       // Der Lüfter treibt das Feuer zur Abluftöffnung hin und drückt es von der Haustür weg
-      if (FF && FF.nx) {
-        if (FF.nx[f] === n) nd--;
-        else if (FF.nx[n] === f) nd++
+      if (stroemung && stroemung.nx) {
+        if (stroemung.nx[feuerKachel] === nachbar) schwelle--;
+        else if (stroemung.nx[nachbar] === feuerKachel) schwelle++
       }
-      if (m.expo[n] >= Math.max(1, nd)) nf.push(n)
+
+      if (einsatz.expo[nachbar] >= Math.max(1, schwelle)) neuesFeuer.push(nachbar)
     }
-  hit.forEach(n => {
-    const d = m.doors[n];
-    d.burn++;
-    if (d.burn >= 7) {
-      d.st = 'burnt';
-      d.v = false;
-      bump();
+
+  // Geschlossene Türen am Feuer brennen nach 7 Treffern durch
+  getroffeneTueren.forEach(tuerKachel => {
+    const tuer = einsatz.doors[tuerKachel];
+    tuer.burn++;
+    if (tuer.burn >= 7) {
+      tuer.st = 'burnt';
+      tuer.v = false;
+      neuZeichnen();
       if (!silent) say('ff', 'Achtung: Eine Tür ist durchgebrannt! Das Feuer frisst sich weiter.')
     }
   });
-  nf.forEach(n => m.fire[n] = 1);
+  neuesFeuer.forEach(kachel => einsatz.fire[kachel] = 1);
+
   // Hitze zieht durch offene Türen in kühlere Nachbarräume (meist in den Flur)
-  const h0 = Object.assign({}, m.heat),
-    hin = {};
-  for (const i of DOORS) {
-    const q = MAP[i];
-    if (q.haus || !doorOpen(i)) continue;
-    const [a, b] = q.sides.map(s => MAP[s].room);
-    if (!a || !b || a === b) continue;
-    const [hot, cold] = h0[a] >= h0[b] ? [a, b] : [b, a];
-    hin[cold] = Math.max(hin[cold] || 0, (h0[hot] - h0[cold]) * .35)
+  const hitzeAlt = Object.assign({}, einsatz.heat),
+    hitzeZufluss = {};
+  for (const tuerKachel of DOORS) {
+    const feld = MAP[tuerKachel];
+    if (feld.haus || !doorOpen(tuerKachel)) continue;
+    const [raumA, raumB] = feld.sides.map(seite => MAP[seite].room);
+    if (!raumA || !raumB || raumA === raumB) continue;
+    const [heiss, kalt] = hitzeAlt[raumA] >= hitzeAlt[raumB] ? [raumA, raumB] : [raumB, raumA];
+    hitzeZufluss[kalt] = Math.max(hitzeZufluss[kalt] || 0, (hitzeAlt[heiss] - hitzeAlt[kalt]) * .35)
   }
-  for (const r in RN) {
-    const n = ROOMT[r].filter(i => m.fire[i]).length,
-      cl = closedRoom(r);
-    if (hin[r]) m.heat[r] = Math.min(12, m.heat[r] + hin[r]);
-    m.heat[r] = Math.max(0, Math.min(12, m.heat[r] + (n ? thr().hf * (cl ? 1 : .5) * Math.min(3, 1 + n / 3) : -1)));
-    if (m.cool[r] > 0) m.cool[r]--;
+
+  // Hitze je Raum: aufheizen bei Feuer, sonst abkühlen; Rollover, Flashover und platzende Fenster
+  for (const raum in RAUM_NAME) {
+    const feuerZahl = RAUM_KACHELN[raum].filter(kachel => einsatz.fire[kachel]).length,
+      geschlossen = closedRoom(raum);
+    if (hitzeZufluss[raum]) einsatz.heat[raum] = Math.min(12, einsatz.heat[raum] + hitzeZufluss[raum]);
+    einsatz.heat[raum] = Math.max(0, Math.min(12, einsatz.heat[raum] + (feuerZahl ? einsatzSchwellen().hf * (geschlossen ? 1 : .5) * Math.min(3, 1 + feuerZahl / 3) : -1)));
+    if (einsatz.cool[raum] > 0) einsatz.cool[raum]--;
+
     // Flashover erst, wenn der Rollover schon mindestens zwei ganze Runden sichtbar war (Vorwarnung)
-    if (rollover(r)) {
-      if (m.rollAt[r] == null) m.rollAt[r] = m.tick
-    } else if (!n || cl) delete m.rollAt[r];
-    if (m.heat[r] >= thr().fo && !CORR.has(r) && !m.fo[r] && !cl && n && m.rollAt[r] != null && m.tick - m.rollAt[r] >= 3) flashoverRoom(r, silent);
-    if (m.heat[r] >= 9) RWINS[r].forEach(w => {
-      if (m.wins[w] === 'zu') {
-        m.wins[w] = 'geplatzt';
-        bump();
+    if (rollover(raum)) {
+      if (einsatz.rollAt[raum] == null) einsatz.rollAt[raum] = einsatz.tick
+    } else if (!feuerZahl || geschlossen) delete einsatz.rollAt[raum];
+    if (einsatz.heat[raum] >= einsatzSchwellen().fo && !VERKEHRSWEGE.has(raum) && !einsatz.fo[raum] && !geschlossen && feuerZahl && einsatz.rollAt[raum] != null && einsatz.tick - einsatz.rollAt[raum] >= 3) flashoverRoom(raum, silent);
+
+    if (einsatz.heat[raum] >= 9) RAUM_FENSTER[raum].forEach(fenster => {
+      if (einsatz.wins[fenster] === 'zu') {
+        einsatz.wins[fenster] = 'geplatzt';
+        neuZeichnen();
         if (!silent) {
-          say('ff', `Fenster ${RIN[r]} ist geplatzt! Das Feuer bekommt frische Luft.`);
-          SND.boom()
+          say('ff', `Fenster ${RAUM_NAME_IN[raum]} ist geplatzt! Das Feuer bekommt frische Luft.`);
+          GERAEUSCHE.boom()
         }
       }
     })
   }
-  const fr = new Set();
-  let any = false;
-  for (let i = 0; i < N; i++)
-    if (m.fire[i]) {
-      any = true;
-      if (MAP[i].room) fr.add(MAP[i].room)
+
+  // Rauch: Brandräume merken, Feuer und Nachbarkacheln voll verrauchen
+  const brandRaeume = new Set();
+  let brenntIrgendwo = false;
+  for (let i = 0; i < KACHEL_ANZAHL; i++)
+    if (einsatz.fire[i]) {
+      brenntIrgendwo = true;
+      if (MAP[i].room) brandRaeume.add(MAP[i].room)
     }
-  for (let i = 0; i < N; i++)
-    if (m.fire[i]) {
-      sm[i] = 3;
-      for (const n of nb4(i))
-        if (smokeSpace(n) && !isOut(n)) sm[n] = 3
+  for (let i = 0; i < KACHEL_ANZAHL; i++)
+    if (einsatz.fire[i]) {
+      rauch[i] = 3;
+      for (const nachbar of nachbarKacheln(i))
+        if (smokeSpace(nachbar) && !isOut(nachbar)) rauch[nachbar] = 3
     }
-  // Rauch wandert je Runde höchstens smk Felder, aus dem Brandraum hinaus nur smk − 1
-  const smk = thr().smk;
-  for (let s = 0; s < smk; s++) {
-    const add = [];
-    for (let i = 0; i < N; i++)
-      if (sm[i] > 0 && smokeSpace(i))
-        for (const n of nb4(i))
-          if (sm[n] === 0 && !isOut(n) && smokeSpace(n) && !against(i, n) && (s < smk - 1 || (fr.has(MAP[i].room) && MAP[n].room === MAP[i].room))) add.push(n);
-    add.forEach(n => sm[n] = fr.has(MAP[n].room) ? 2 : 1)
+
+  // Rauch wandert je Runde höchstens rauchSchritte Felder, aus dem Brandraum hinaus nur rauchSchritte − 1
+  const rauchSchritte = einsatzSchwellen().smk;
+  for (let schritt = 0; schritt < rauchSchritte; schritt++) {
+    const neuerRauch = [];
+    for (let i = 0; i < KACHEL_ANZAHL; i++)
+      if (rauch[i] > 0 && smokeSpace(i))
+        for (const nachbar of nachbarKacheln(i))
+          if (rauch[nachbar] === 0 && !isOut(nachbar) && smokeSpace(nachbar) && !gegenStrom(i, nachbar) && (schritt < rauchSchritte - 1 || (brandRaeume.has(MAP[i].room) && MAP[nachbar].room === MAP[i].room))) neuerRauch.push(nachbar);
+    neuerRauch.forEach(kachel => rauch[kachel] = brandRaeume.has(MAP[kachel].room) ? 2 : 1)
   }
-  if (any) {
-    const old = sm.slice();
-    for (let i = 0; i < N; i++) {
-      if (!old[i] || isOut(i)) continue;
-      const r = MAP[i].room;
-      if (r && fr.has(r)) {
-        sm[i] = Math.min(3, old[i] + thr().smg);
+
+  // Rauch verdichtet sich: im Brandraum stark, sonst angeglichen an dichtere Nachbarn
+  if (brenntIrgendwo) {
+    const rauchAlt = rauch.slice();
+    for (let i = 0; i < KACHEL_ANZAHL; i++) {
+      if (!rauchAlt[i] || isOut(i)) continue;
+      const raum = MAP[i].room;
+      if (raum && brandRaeume.has(raum)) {
+        rauch[i] = Math.min(3, rauchAlt[i] + einsatzSchwellen().smg);
         continue
       }
-      let mx = 0;
-      for (const n of nb4(i))
-        if (smokeSpace(n) && !against(n, i)) mx = Math.max(mx, old[n]);
-      if (mx > old[i]) sm[i] = Math.min(3, old[i] + 1)
+      let maxNachbar = 0;
+      for (const nachbar of nachbarKacheln(i))
+        if (smokeSpace(nachbar) && !gegenStrom(nachbar, i)) maxNachbar = Math.max(maxNachbar, rauchAlt[nachbar]);
+      if (maxNachbar > rauchAlt[i]) rauch[i] = Math.min(3, rauchAlt[i] + 1)
     }
   }
-  for (const i of DOORS) {
-    const q = MAP[i];
-    if (q.haus) continue;
-    const d = m.doors[i];
-    if (doorOpen(i) && !d.v) continue;
+
+  // Rauch drückt durch geschlossene Türen (Türritzen), auf Leicht langsamer
+  for (const tuerKachel of DOORS) {
+    const feld = MAP[tuerKachel];
+    if (feld.haus) continue;
+    const tuer = einsatz.doors[tuerKachel];
+    if (doorOpen(tuerKachel) && !tuer.v) continue;
     [
       [0, 1],
       [1, 0]
-    ].forEach(([a, b]) => {
-      const p = q.sides[a],
-        t = q.sides[b];
-      if (isOut(t)) return;
-      if (sm[p] >= 2) {
-        d.sp[a]++;
-        if (d.sp[a] >= (easy ? 3 : 2)) {
-          d.sp[a] = 0;
-          sm[t] = Math.min(3, sm[t] + 1)
+    ].forEach(([von, nach]) => {
+      const quelle = feld.sides[von],
+        ziel = feld.sides[nach];
+      if (isOut(ziel)) return;
+      if (rauch[quelle] >= 2) {
+        tuer.sp[von]++;
+        if (tuer.sp[von] >= (leicht ? 3 : 2)) {
+          tuer.sp[von] = 0;
+          rauch[ziel] = Math.min(3, rauch[ziel] + 1)
         }
       }
     })
   }
-  if (FF && FF.press) {
-    const D = FF.press;
-    for (const i of DOORS) {
-      const q = MAP[i];
-      if (q.haus) continue;
-      const d = m.doors[i];
-      if (doorOpen(i) && !d.v) continue;
-      q.sides.forEach((p, a) => {
-        const t = q.sides[1 - a];
-        if (isOut(t) || D[p] < 0 || D[t] >= 0 || !sm[p]) return;
-        const r = MAP[t].room;
-        if (r && r !== m.fireRoom && ROOMT[r].every(j => !sm[j])) {
-          m.opened[r] = 1;
-          if (!m.fanBad[r]) {
-            m.fanBad[r] = 1;
-            if (!silent) say(S.sim ? 'sim' : 'ff', S.sim ? `Keine Abluftöffnung – der Lüfter drückt Rauch durch die Türritzen. Jetzt ist es auch ${RIN[r]} verraucht.` : `Rauch ${RIN[r]}! Ohne Abluft drückt der Lüfter ihn durch die Türen – falsche Taktik.`)
+
+  // Lüfter ohne Abluftöffnung: Überdruck drückt Rauch durch geschlossene Türen in saubere Räume
+  if (stroemung && stroemung.press) {
+    const druckAbstand = stroemung.press;
+    for (const tuerKachel of DOORS) {
+      const feld = MAP[tuerKachel];
+      if (feld.haus) continue;
+      const tuer = einsatz.doors[tuerKachel];
+      if (doorOpen(tuerKachel) && !tuer.v) continue;
+      feld.sides.forEach((quelle, seite) => {
+        const ziel = feld.sides[1 - seite];
+        if (isOut(ziel) || druckAbstand[quelle] < 0 || druckAbstand[ziel] >= 0 || !rauch[quelle]) return;
+        const raum = MAP[ziel].room;
+        if (raum && raum !== einsatz.fireRoom && RAUM_KACHELN[raum].every(kachel => !rauch[kachel])) {
+          einsatz.opened[raum] = 1;
+          if (!einsatz.fanBad[raum]) {
+            einsatz.fanBad[raum] = 1;
+            if (!silent) say(ZUSTAND.sim ? 'sim' : 'ff', ZUSTAND.sim ? `Keine Abluftöffnung – der Lüfter drückt Rauch durch die Türritzen. Jetzt ist es auch ${RAUM_NAME_IN[raum]} verraucht.` : `Rauch ${RAUM_NAME_IN[raum]}! Ohne Abluft drückt der Lüfter ihn durch die Türen – falsche Taktik.`)
           }
         }
-        sm[t] = Math.min(3, sm[t] + 1);
-        m.puffs.push([i, t])
+        rauch[ziel] = Math.min(3, rauch[ziel] + 1);
+        einsatz.puffs.push([tuerKachel, ziel])
       })
     }
   }
-  const pre = sm.slice();
-  WINS.forEach(w => {
-    if (m.wins[w] === 'zu') return;
-    const ins = MAP[w].ins;
-    for (const i of ROOMT[MAP[w].wroom])
-      if (md(i, ins) <= 2 && sm[i]) sm[i]--
+
+  // Offene Fenster lassen Rauch in ihrer Nähe abziehen
+  const rauchVorher = rauch.slice();
+  WINS.forEach(fenster => {
+    if (einsatz.wins[fenster] === 'zu') return;
+    const innen = MAP[fenster].ins;
+    for (const kachel of RAUM_KACHELN[MAP[fenster].wroom])
+      if (kachelAbstand(kachel, innen) <= 2 && rauch[kachel]) rauch[kachel]--
   });
-  if (FR) {
+
+  if (luftstrom) {
     // Kraft des Lüfters: 2 Felder pro Runde, geteilt durch die Zahl der offenen Fenster
-    m.fanAcc = (m.fanAcc || 0) + 2 / FF.k;
-    const clean = {};
-    for (const r in RN) clean[r] = ROOMT[r].every(i => !sm[i]);
-    while (m.fanAcc >= 1) {
-      m.fanAcc--;
-      for (const r of fanPush(FF)) {
-        if (!clean[r] || r === m.fireRoom || m.fanThru[r]) continue;
-        m.fanThru[r] = 1;
-        m.opened[r] = 1;
-        if (!silent) say('ff', S.sim ? `Der Lüfter zieht den Rauch ${RIN[r]} zum Fenster hinaus – dort ist es jetzt auch verraucht.` : `Rauch ${RIN[r]}! Der Lüfter zieht ihn auf dem Weg zum offenen Fenster dort hindurch.`)
+    einsatz.fanAcc = (einsatz.fanAcc || 0) + 2 / stroemung.k;
+    const rauchfrei = {};
+    for (const raum in RAUM_NAME) rauchfrei[raum] = RAUM_KACHELN[raum].every(kachel => !rauch[kachel]);
+    while (einsatz.fanAcc >= 1) {
+      einsatz.fanAcc--;
+      for (const raum of fanPush(stroemung)) {
+        if (!rauchfrei[raum] || raum === einsatz.fireRoom || einsatz.fanThru[raum]) continue;
+        einsatz.fanThru[raum] = 1;
+        einsatz.opened[raum] = 1;
+        if (!silent) say('ff', ZUSTAND.sim ? `Der Lüfter zieht den Rauch ${RAUM_NAME_IN[raum]} zum Fenster hinaus – dort ist es jetzt auch verraucht.` : `Rauch ${RAUM_NAME_IN[raum]}! Der Lüfter zieht ihn auf dem Weg zum offenen Fenster dort hindurch.`)
       }
     }
   }
-  for (const i of HAUS)
-    if (sm[i]) sm[i]--;
-  if (!any) {
-    m.clear++;
-    if (m.clear % 5 === 0)
-      for (let i = 0; i < N; i++)
-        if (sm[i]) sm[i]--
+
+  // Rauch baut sich ab: an der Haustür jede Runde, ohne Feuer alle 5 Runden überall
+  for (const kachel of HAUS_ZUGAENGE)
+    if (rauch[kachel]) rauch[kachel]--;
+  if (!brenntIrgendwo) {
+    einsatz.clear++;
+    if (einsatz.clear % 5 === 0)
+      for (let i = 0; i < KACHEL_ANZAHL; i++)
+        if (rauch[i]) rauch[i]--
   }
+
   // Keller (LEVEL.zaeh): Rauch zieht nur jede zweite Runde ab
-  if (LEVEL.zaeh && m.tick % 2)
-    for (let i = 0; i < N; i++)
-      if (sm[i] < pre[i]) sm[i] = pre[i];
-  for (let i = 0; i < N; i++)
-    if (isOut(i) || !smokeSpace(i)) sm[i] = 0;
+  if (LEVEL.zaeh && einsatz.tick % 2)
+    for (let i = 0; i < KACHEL_ANZAHL; i++)
+      if (rauch[i] < rauchVorher[i]) rauch[i] = rauchVorher[i];
+  for (let i = 0; i < KACHEL_ANZAHL; i++)
+    if (isOut(i) || !smokeSpace(i)) rauch[i] = 0;
+
+  // Rauchschaden in geöffneten Räumen merken
   if (!silent)
-    for (const r in m.opened)
-      for (const i of ROOMT[r])
-        if (sm[i] >= 2) m.dmg[i] = 1;
-  m.persons.forEach(p => {
-    if (p.st === 'out' || p.hood) return;
-    const at = p.st === 'carried' ? m.tf : p.st === 'hidden' ? furnTile(p.furn) : p.i;
-    if (at == null) return;
+    for (const raum in einsatz.opened)
+      for (const kachel of RAUM_KACHELN[raum])
+        if (rauch[kachel] >= 2) einsatz.dmg[kachel] = 1;
+
+  // Personen verlieren im Rauch und am Feuer Gesundheit, Gehende brechen ggf. zusammen
+  einsatz.persons.forEach(person => {
+    if (person.st === 'out' || person.hood) return;
+    const ort = person.st === 'carried' ? einsatz.tf : person.st === 'hidden' ? ersteMoebelKachel(person.furn) : person.i;
+    if (ort == null) return;
+
     // Im Rauch verlieren Personen je nach Schwierigkeit schneller Gesundheit (hpf)
-    let d = ([0, 5, 20, 35][sm[at]] || 0) * thr().hpf;
-    if (m.fire[at] || nb4(at).some(n => m.fire[n])) d += 40;
-    p.hp = Math.max(0, p.hp - d);
-    if (!silent && (p.st === 'crouch' || (p.st === 'follow' && p.k !== 'child')) && p.hp < 250) {
-      const k = m.persons.indexOf(p);
-      m.fol = m.fol.filter(x => x !== k);
-      p.st = 'lying';
-      if (p.found) say('warn', 'Die Person bricht zusammen! Jetzt muss sie getragen werden.')
+    let schaden = ([0, 5, 20, 35][rauch[ort]] || 0) * einsatzSchwellen().hpf;
+    if (einsatz.fire[ort] || nachbarKacheln(ort).some(nachbar => einsatz.fire[nachbar])) schaden += 40;
+    person.hp = Math.max(0, person.hp - schaden);
+
+    if (!silent && (person.st === 'crouch' || (person.st === 'follow' && person.k !== 'child')) && person.hp < 250) {
+      const personNr = einsatz.persons.indexOf(person);
+      einsatz.fol = einsatz.fol.filter(nr => nr !== personNr);
+      person.st = 'lying';
+      if (person.found) say('warn', 'Die Person bricht zusammen! Jetzt muss sie getragen werden.')
     }
   });
+
   if (!silent) {
     gasCheck();
     selfRescue()
   }
-  const c = m.cat;
-  if (c && c.st === 'free' && (m.fire[c.i] || (!m.vis[c.i] && rnd() < .12))) {
-    const cs = ROOMT[MAP[c.i].room].filter(i => walkable(i) && !personAt(i) && !m.fire[i]);
-    if (cs.length) c.i = pick(cs)
+
+  // Die Katze flieht vor Feuer oder wechselt unbeobachtet manchmal den Platz
+  const katze = einsatz.cat;
+  if (katze && katze.st === 'free' && (einsatz.fire[katze.i] || (!einsatz.vis[katze.i] && zufallsZahl() < .12))) {
+    const ziele = RAUM_KACHELN[MAP[katze.i].room].filter(kachel => walkable(kachel) && !personAt(kachel) && !einsatz.fire[kachel]);
+    if (ziele.length) katze.i = zufallsElement(ziele)
   }
 }
 
@@ -458,396 +544,472 @@ function world(silent) {
    Leicht/Mittel: der Truppmann warnt. Kühlen (Sprühstoß) setzt h zurück und schützt
    3 Runden, Hinaustragen entfernt sie. Explosion ab h 6 (Mittel) bzw. 4 (Schwer),
    auf Leicht nie: Feuer ringsum, wer daneben steht, verliert ein Leben. */
-const GASMAX = {
+const GAS_MAX_HITZE = {
   l: 99,
   m: 6,
   s: 4
 };
-const gasTile = n => furnTile(n);
-const gasHot = n => {
-  const m = S.m,
-    t = gasTile(n);
-  for (let i = 0; i < N; i++)
-    if (m.fire[i] && Math.max(Math.abs(tx(i) - tx(t)), Math.abs(ty(i) - ty(t))) <= 2) return true;
+
+// Liefert die Kachel, auf der die Gasflasche (Möbelstück) steht.
+// Reicht die Anfrage an ersteMoebelKachel weiter.
+const gasTile = moebel => ersteMoebelKachel(moebel);
+
+// Prüft, ob Feuer höchstens 2 Felder neben der Gasflasche brennt.
+// Geht alle Kacheln durch und misst den größeren Achsenabstand zur Flasche.
+const gasHot = moebel => {
+  const einsatz = ZUSTAND.m,
+    flaschenKachel = gasTile(moebel);
+
+  for (let i = 0; i < KACHEL_ANZAHL; i++)
+    if (einsatz.fire[i] && Math.max(Math.abs(kachelSpalte(i) - kachelSpalte(flaschenKachel)), Math.abs(kachelZeile(i) - kachelZeile(flaschenKachel))) <= 2) return true;
+
   return false
 };
+
+// Lässt alle Gasflaschen je Runde aufheizen oder abkühlen und löst ggf. die Explosion aus.
+// Zählt Kühlschutz herunter, erhöht die Hitze bei Feuer in der Nähe, warnt einmal und vergleicht mit GAS_MAX_HITZE.
 function gasCheck() {
-  const m = S.m;
-  if (!m.gas) return;
-  for (const n of GAS) {
-    const G0 = m.gas[n];
-    if (!G0 || G0.st !== 'ok') continue;
-    if (G0.cool > 0) {
-      G0.cool--;
-      G0.h = 0;
+  const einsatz = ZUSTAND.m;
+  if (!einsatz.gas) return;
+
+  for (const moebel of GASFLASCHEN) {
+    const flasche = einsatz.gas[moebel];
+    if (!flasche || flasche.st !== 'ok') continue;
+    if (flasche.cool > 0) {
+      flasche.cool--;
+      flasche.h = 0;
       continue
     }
-    if (gasHot(n)) G0.h++;
-    else G0.h = Math.max(0, G0.h - 1);
-    if (G0.h && !G0.warn && m.diff !== 's') {
-      G0.warn = 1;
-      say(S.sim ? 'sim' : 'tm', S.sim ? `${GASK[FURN[n][0]]} im Brandbereich – sie heizt sich auf.` : `Gasflasche im Brandbereich! ${GASK[FURN[n][0]]} heizt sich auf!`)
+
+    if (gasHot(moebel)) flasche.h++;
+    else flasche.h = Math.max(0, flasche.h - 1);
+
+    if (flasche.h && !flasche.warn && einsatz.diff !== 's') {
+      flasche.warn = 1;
+      say(ZUSTAND.sim ? 'sim' : 'tm', ZUSTAND.sim ? `${GASFLASCHEN_ARTEN[MOEBEL_LISTE[moebel][0]]} im Brandbereich – sie heizt sich auf.` : `Gasflasche im Brandbereich! ${GASFLASCHEN_ARTEN[MOEBEL_LISTE[moebel][0]]} heizt sich auf!`)
     }
-    if (G0.h >= GASMAX[m.diff]) gasBoom(n)
+    if (flasche.h >= GAS_MAX_HITZE[einsatz.diff]) gasBoom(moebel)
   }
 }
-function gasBoom(n) {
-  const m = S.m,
-    t = gasTile(n),
-    near = i => Math.max(Math.abs(tx(i) - tx(t)), Math.abs(ty(i) - ty(t)));
-  m.gas[n].st = 'boom';
-  for (let i = 0; i < N; i++)
-    if (near(i) <= 2 && !isOut(i)) {
-      if (fireSpace(i) && !m.burnt[i] && i !== m.tf && i !== m.tm) m.fire[i] = 1;
-      if (smokeSpace(i)) m.smoke[i] = 3
+
+// Lässt eine Gasflasche explodieren.
+// Setzt ringsum Feuer und dichten Rauch, verletzt Personen daneben, meldet es und kostet ggf. ein Leben.
+function gasBoom(moebel) {
+  const einsatz = ZUSTAND.m,
+    flaschenKachel = gasTile(moebel),
+    abstand = kachel => Math.max(Math.abs(kachelSpalte(kachel) - kachelSpalte(flaschenKachel)), Math.abs(kachelZeile(kachel) - kachelZeile(flaschenKachel)));
+  einsatz.gas[moebel].st = 'boom';
+
+  for (let i = 0; i < KACHEL_ANZAHL; i++)
+    if (abstand(i) <= 2 && !isOut(i)) {
+      if (fireSpace(i) && !einsatz.burnt[i] && i !== einsatz.tf && i !== einsatz.tm) einsatz.fire[i] = 1;
+      if (smokeSpace(i)) einsatz.smoke[i] = 3
     }
-  m.persons.forEach(p => {
-    if ((p.st === 'lying' || p.st === 'crouch' || p.st === 'follow') && near(p.i) <= 1) p.hp = Math.max(0, p.hp - 300)
+  einsatz.persons.forEach(person => {
+    if ((person.st === 'lying' || person.st === 'crouch' || person.st === 'follow') && abstand(person.i) <= 1) person.hp = Math.max(0, person.hp - 300)
   });
-  say('warn', `Gasflasche explodiert (${GASK[FURN[n][0]]})! Das Feuer breitet sich schlagartig aus.`);
-  if (typeof SND !== 'undefined' && SND.boom) SND.boom();
-  if (!S.sim && (near(m.tf) <= 1 || near(m.tm) <= 1)) loseLife();
-  bump()
+
+  say('warn', `Gasflasche explodiert (${GASFLASCHEN_ARTEN[MOEBEL_LISTE[moebel][0]]})! Das Feuer breitet sich schlagartig aus.`);
+  if (typeof GERAEUSCHE !== 'undefined' && GERAEUSCHE.boom) GERAEUSCHE.boom();
+  if (!ZUSTAND.sim && (abstand(einsatz.tf) <= 1 || abstand(einsatz.tm) <= 1)) loseLife();
+  neuZeichnen()
 }
 
 /* ---------- Selbstrettung ----------
    Personen mit p.flee (z. B. Gäste) gehen selbst hinaus, solange sie ansprechbar
    sind und ein Weg ohne Feuer und ohne sehr dichten Rauch frei ist: 2 Felder pro Runde. */
+// Lässt fluchtfähige Personen selbstständig ins Freie gehen.
+// Sucht je Person per Breitensuche einen sicheren Weg nach draußen und setzt sie einen Schritt weiter.
 function selfRescue() {
-  const m = S.m;
-  m.persons.forEach((p, k) => {
-    if (!p.flee || p.st !== 'crouch' || p.hp < 250 || m.fol.includes(k)) return;
-    const ok = i => (isOut(i) || walkable(i)) && !m.fire[i] && (isOut(i) || m.smoke[i] < 3) && i !== m.tf && i !== m.tm && !personAt(i) && !(m.cat && m.cat.i === i && m.cat.st === 'free');
-    const path = bfs(p.i, i => isOut(i), ok);
-    if (!path || !path.length) return;
-    p.i = path[Math.min(1, path.length - 1)];
-    if (isOut(p.i)) {
-      p.st = 'out';
-      p.self = 1;
-      say('ff', `${p.n || 'Eine Person'} hat sich selbst ins Freie gerettet.`)
+  const einsatz = ZUSTAND.m;
+
+  einsatz.persons.forEach((person, personNr) => {
+    if (!person.flee || person.st !== 'crouch' || person.hp < 250 || einsatz.fol.includes(personNr)) return;
+
+    const frei = kachel => (isOut(kachel) || walkable(kachel)) && !einsatz.fire[kachel] && (isOut(kachel) || einsatz.smoke[kachel] < 3) && kachel !== einsatz.tf && kachel !== einsatz.tm && !personAt(kachel) && !(einsatz.cat && einsatz.cat.i === kachel && einsatz.cat.st === 'free');
+    const weg = breitensuche(person.i, kachel => isOut(kachel), frei);
+    if (!weg || !weg.length) return;
+
+    person.i = weg[Math.min(1, weg.length - 1)];
+    if (isOut(person.i)) {
+      person.st = 'out';
+      person.self = 1;
+      say('ff', `${person.n || 'Eine Person'} hat sich selbst ins Freie gerettet.`)
     }
   })
 }
 
 /* ---------- Sicht ---------- */
-// Versperrt die Kachel die Sicht? (Wände, geschlossene Türen, Fahrzeug)
-function blocksSight(i) {
-  const q = MAP[i];
-  if (q.t === 'wall' || q.t === 'win' || q.t === 'truck') return true;
-  if (q.t === 'door') return !doorOpen(i) || !!S.m.doors[i].v;
-  if (q.f >= 0 && TALL[FURN[q.f][0]]) return true;
+// Prüft, ob die Kachel die Sicht versperrt (Wände, geschlossene Türen, Fahrzeug, hohe Möbel).
+// Unterscheidet nach Kachelart, Türzustand bzw. Rauchvorhang und Möbelhöhe.
+function blocksSight(kachel) {
+  const feld = MAP[kachel];
+
+  if (feld.t === 'wall' || feld.t === 'win' || feld.t === 'truck') return true;
+  if (feld.t === 'door') return !doorOpen(kachel) || !!ZUSTAND.m.doors[kachel].v;
+  if (feld.f >= 0 && HOHE_MOEBEL[MOEBEL_LISTE[feld.f][0]]) return true;
+
   return false
 }
 
-// Sichtkosten: Rauch begrenzt die Sichtweite; mit Wärmebildkamera sieht man durch Rauch
-function sCost(n) {
-  const m = S.m;
-  if (isOut(n)) return 0;
-  if (m.wbk && m.bat > 0) return 0;
-  const lv = m.smoke[n];
-  return [0, m.kit.lampe ? .3 : .6, 4.5, 7][lv]
+// Liefert die Sichtkosten einer Kachel: Rauch begrenzt die Sichtweite.
+// Draußen und mit eingeschalteter Wärmebildkamera kostenlos, sonst je nach Rauchstufe (Lampe hilft bei leichtem Rauch).
+function sichtKosten(kachel) {
+  const einsatz = ZUSTAND.m;
+
+  if (isOut(kachel)) return 0;
+  if (einsatz.wbk && einsatz.bat > 0) return 0;
+
+  const stufe = einsatz.smoke[kachel];
+
+  return [0, einsatz.kit.lampe ? .3 : .6, 4.5, 7][stufe]
 }
 
-// Sicht berechnen: welche Kacheln sieht der Trupp gerade (vis), welche hat er schon gesehen (seen)?
+// Berechnet, welche Kacheln der Trupp gerade sieht (vis) und schon gesehen hat (seen).
+// Kürzeste Wege mit Sichtkosten bis 6,5 ab dem Truppführer, dazu Nachbar- und Diagonalkacheln, nahe Flammen und das Freie; findet dabei Personen.
 function calcVis() {
-  if (S.sim) {
-    S.m.vis = Array(N).fill(1);
-    S.m.seen = Array(N).fill(1);
+  if (ZUSTAND.sim) {
+    ZUSTAND.m.vis = Array(KACHEL_ANZAHL).fill(1);
+    ZUSTAND.m.seen = Array(KACHEL_ANZAHL).fill(1);
     return
   }
-  const m = S.m,
-    v = Array(N).fill(0),
-    dist = Array(N).fill(99),
-    open = [m.tf];
-  dist[m.tf] = 0;
-  while (open.length) {
-    let bi = 0;
-    for (let k = 1; k < open.length; k++)
-      if (dist[open[k]] < dist[open[bi]]) bi = k;
-    const u = open.splice(bi, 1)[0];
-    if (v[u]) continue;
-    v[u] = 1;
-    if (u !== m.tf && blocksSight(u)) continue;
-    for (const n of nb4(u)) {
-      const nd = dist[u] + 1 + sCost(n);
-      if (nd <= 6.5 && nd < dist[n]) {
-        dist[n] = nd;
-        open.push(n)
+
+  const einsatz = ZUSTAND.m,
+    sicht = Array(KACHEL_ANZAHL).fill(0),
+    abstand = Array(KACHEL_ANZAHL).fill(99),
+    kandidaten = [einsatz.tf];
+  abstand[einsatz.tf] = 0;
+
+  while (kandidaten.length) {
+    let besterIndex = 0;
+    for (let j = 1; j < kandidaten.length; j++)
+      if (abstand[kandidaten[j]] < abstand[kandidaten[besterIndex]]) besterIndex = j;
+    const aktuell = kandidaten.splice(besterIndex, 1)[0];
+    if (sicht[aktuell]) continue;
+    sicht[aktuell] = 1;
+    if (aktuell !== einsatz.tf && blocksSight(aktuell)) continue;
+    for (const nachbar of nachbarKacheln(aktuell)) {
+      const neuerAbstand = abstand[aktuell] + 1 + sichtKosten(nachbar);
+      if (neuerAbstand <= 6.5 && neuerAbstand < abstand[nachbar]) {
+        abstand[nachbar] = neuerAbstand;
+        kandidaten.push(nachbar)
       }
     }
   }
-  for (const n of nb4(m.tf)) v[n] = 1;
+
+  // Direkte Nachbarn immer, Diagonalen nur, wenn nicht beide Seiten versperrt sind
+  for (const nachbar of nachbarKacheln(einsatz.tf)) sicht[nachbar] = 1;
   {
-    const x = tx(m.tf),
-      y = ty(m.tf);
+    const x = kachelSpalte(einsatz.tf),
+      y = kachelZeile(einsatz.tf);
     for (const [dx, dy] of [
         [1, 1],
         [1, -1],
         [-1, 1],
         [-1, -1]
       ]) {
-      if (!inb(x + dx, y + dy)) continue;
-      const a = id(x + dx, y),
-        b = id(x, y + dy);
-      if (!blocksSight(a) || !blocksSight(b)) v[id(x + dx, y + dy)] = 1
+      if (!imSpielfeld(x + dx, y + dy)) continue;
+      const nebenX = kachelNr(x + dx, y),
+        nebenY = kachelNr(x, y + dy);
+      if (!blocksSight(nebenX) || !blocksSight(nebenY)) sicht[kachelNr(x + dx, y + dy)] = 1
     }
   } {
-    const d2 = Array(N).fill(99),
-      q = [m.tf];
-    d2[m.tf] = 0;
-    while (q.length) {
-      const u = q.shift();
-      if (u !== m.tf && blocksSight(u)) continue;
-      for (const n of nb4(u))
-        if (d2[n] > d2[u] + 1 && d2[u] < 4) {
-          d2[n] = d2[u] + 1;
-          q.push(n)
+    // Flammen sieht man auch durch Rauch, wenn sie höchstens 4 Schritte entfernt sind
+    const schritte = Array(KACHEL_ANZAHL).fill(99),
+      warteschlange = [einsatz.tf];
+    schritte[einsatz.tf] = 0;
+    while (warteschlange.length) {
+      const aktuell = warteschlange.shift();
+      if (aktuell !== einsatz.tf && blocksSight(aktuell)) continue;
+      for (const nachbar of nachbarKacheln(aktuell))
+        if (schritte[nachbar] > schritte[aktuell] + 1 && schritte[aktuell] < 4) {
+          schritte[nachbar] = schritte[aktuell] + 1;
+          warteschlange.push(nachbar)
         }
     }
-    for (let i = 0; i < N; i++)
-      if (m.fire[i] && d2[i] <= 4) v[i] = 1
+    for (let i = 0; i < KACHEL_ANZAHL; i++)
+      if (einsatz.fire[i] && schritte[i] <= 4) sicht[i] = 1
   }
-  for (let i = 0; i < N; i++) {
-    if (isOut(i)) v[i] = 1;
-    if (v[i]) m.seen[i] = 1
+
+  for (let i = 0; i < KACHEL_ANZAHL; i++) {
+    if (isOut(i)) sicht[i] = 1;
+    if (sicht[i]) einsatz.seen[i] = 1
   }
-  m.vis = v;
-  m.persons.forEach(p => {
-    if ((p.st === 'lying' || p.st === 'crouch') && v[p.i] && !p.found) {
-      p.found = true;
-      say('tf', p.st === 'crouch' ? 'Person gefunden! Sie kauert in der Ecke und ist ansprechbar – nehmt sie mit.' : 'Person gefunden! Bewusstlos – sie muss getragen werden.');
-      SND.ok()
+  einsatz.vis = sicht;
+
+  einsatz.persons.forEach(person => {
+    if ((person.st === 'lying' || person.st === 'crouch') && sicht[person.i] && !person.found) {
+      person.found = true;
+      say('tf', person.st === 'crouch' ? 'Person gefunden! Sie kauert in der Ecke und ist ansprechbar – nehmt sie mit.' : 'Person gefunden! Bewusstlos – sie muss getragen werden.');
+      GERAEUSCHE.ok()
     }
   })
 }
 
-// Wird die Katze sichtbar, erschrickt sie und läuft einmal weg
+// Lässt die Katze erschrecken und einmal weglaufen, sobald sie sichtbar wird.
+// Beim ersten Sichten springt sie auf eine ungesehene Kachel in einem anderen Katzenraum, beim zweiten gibt es nur eine Meldung.
 function catCheck() {
-  const m = S.m,
-    c = m.cat;
-  if (!c || c.st !== 'free' || !m.vis[c.i]) return;
-  if (!c.ran) {
-    c.ran = true;
-    const cs = [];
-    for (const r of LEVEL.katze)
-      if (r !== MAP[c.i].room)
-        for (const i of ROOMT[r])
-          if (walkable(i) && !m.vis[i] && !m.fire[i] && !personAt(i)) cs.push(i);
-    if (cs.length) {
-      c.i = pick(cs);
+  const einsatz = ZUSTAND.m,
+    katze = einsatz.cat;
+  if (!katze || katze.st !== 'free' || !einsatz.vis[katze.i]) return;
+
+  if (!katze.ran) {
+    katze.ran = true;
+    const ziele = [];
+    for (const raum of LEVEL.katze)
+      if (raum !== MAP[katze.i].room)
+        for (const kachel of RAUM_KACHELN[raum])
+          if (walkable(kachel) && !einsatz.vis[kachel] && !einsatz.fire[kachel] && !personAt(kachel)) ziele.push(kachel);
+    if (ziele.length) {
+      katze.i = zufallsElement(ziele);
       say('tf', 'Nanu – eine Katze! Sie flitzt mit einem Fauchen davon …');
-      SND.cat()
+      GERAEUSCHE.cat()
     }
-  } else if (!c.seen2) {
-    c.seen2 = true;
+  } else if (!katze.seen2) {
+    katze.seen2 = true;
     say('tf', 'Da sitzt die Katze und duckt sich. Schnell einfangen!')
   }
 }
 
 /* ---------- Wege ---------- */
-// Kürzester Weg (nach Aktionspunkten) von from zu einer Kachel, für die goal(u) wahr ist
-function dijkstra(from, goal) {
-  const dist = Array(N).fill(1e9),
-    prev = Array(N).fill(-1),
-    done = Array(N).fill(0);
-  dist[from] = 0;
+// Findet den kürzesten Weg (nach Aktionspunkten) von einer Kachel zu einer Kachel, für die istZiel(kachel) wahr ist.
+// Dijkstra-Suche über begehbare Kacheln mit den Schrittkosten; liefert { path, cost } oder null.
+function dijkstra(von, istZiel) {
+  const kosten = Array(KACHEL_ANZAHL).fill(1e9),
+    vorgaenger = Array(KACHEL_ANZAHL).fill(-1),
+    fertig = Array(KACHEL_ANZAHL).fill(0);
+  kosten[von] = 0;
+
   for (;;) {
-    let u = -1,
-      b = 1e9;
-    for (let i = 0; i < N; i++)
-      if (!done[i] && dist[i] < b) {
-        b = dist[i];
-        u = i
-      } if (u < 0) return null;
-    if (goal(u) && u !== from) {
-      const p = [];
-      for (let v = u; v !== from; v = prev[v]) p.unshift(v);
+    let aktuell = -1,
+      bestKosten = 1e9;
+    for (let i = 0; i < KACHEL_ANZAHL; i++)
+      if (!fertig[i] && kosten[i] < bestKosten) {
+        bestKosten = kosten[i];
+        aktuell = i
+      }
+    if (aktuell < 0) return null;
+
+    if (istZiel(aktuell) && aktuell !== von) {
+      const weg = [];
+      for (let kachel = aktuell; kachel !== von; kachel = vorgaenger[kachel]) weg.unshift(kachel);
       return {
-        path: p,
-        cost: dist[u]
+        path: weg,
+        cost: kosten[aktuell]
       }
     }
-    done[u] = 1;
-    for (const n of nb4(u)) {
-      if (!canWalk(n)) continue;
-      const c = stepCost(n)[0];
-      if (dist[u] + c < dist[n]) {
-        dist[n] = dist[u] + c;
-        prev[n] = u
+
+    fertig[aktuell] = 1;
+    for (const nachbar of nachbarKacheln(aktuell)) {
+      if (!canWalk(nachbar)) continue;
+      const schrittKosten = stepCost(nachbar)[0];
+      if (kosten[aktuell] + schrittKosten < kosten[nachbar]) {
+        kosten[nachbar] = kosten[aktuell] + schrittKosten;
+        vorgaenger[nachbar] = aktuell
       }
     }
   }
 }
 
-// Weg vom Truppführer zur Kachel to
-const findPath = to => {
-  const r = dijkstra(S.m.tf, u => u === to);
-  return r && r.path
+// Liefert den Weg vom Truppführer zur Zielkachel.
+// Ruft dijkstra mit genau dieser Kachel als Ziel auf.
+const findPath = ziel => {
+  const ergebnis = dijkstra(ZUSTAND.m.tf, kachel => kachel === ziel);
+
+  return ergebnis && ergebnis.path
 };
 
-// Wie viel Luft braucht der Rückweg nach draußen? (für die Rückzugswarnung)
-function exitBar() {
-  const m = S.m;
-  if (isOut(m.tf)) return 0;
-  const r = dijkstra(m.tf, u => isOut(u));
-  if (!r) return 0;
-  return r.cost * 1.5 + Math.ceil(r.cost / 6) * (2 + breathBase())
+// Schätzt, wie viel Luft der Rückweg nach draußen braucht (für die Rückzugswarnung).
+// Sucht den kürzesten Weg ins Freie und rechnet Schrittkosten plus Grundverbrauch je angefangene 6 AP.
+function rueckwegLuft() {
+  const einsatz = ZUSTAND.m;
+  if (isOut(einsatz.tf)) return 0;
+
+  const rueckweg = dijkstra(einsatz.tf, kachel => isOut(kachel));
+  if (!rueckweg) return 0;
+
+  return rueckweg.cost * 1.5 + Math.ceil(rueckweg.cost / 6) * (2 + breathBase())
 }
 
-// Abstand der Kachel n zu Schlauch oder Leine (Abstandsregel: höchstens 4 Felder)
-function lineDist(n, hose, lei) {
-  const goal = new Set([...hose, ...lei]);
-  if (goal.has(n)) return 0;
-  let fr = [n];
-  const seen = new Set(fr);
-  for (let d = 1; d <= 5; d++) {
-    const nx = [];
-    for (const u of fr)
-      for (const v of nb4(u)) {
-        if (seen.has(v)) continue;
-        seen.add(v);
-        if (goal.has(v)) return d;
-        if (walkable(v) || MAP[v].t === 'floor') nx.push(v)
+// Misst den Abstand einer Kachel zu Schlauch oder Leine (Abstandsregel: höchstens 4 Felder).
+// Breitensuche bis 5 Schritte über begehbare bzw. Bodenkacheln; 9 = weiter weg.
+function lineDist(kachel, schlauch, leine) {
+  const ziele = new Set([...schlauch, ...leine]);
+  if (ziele.has(kachel)) return 0;
+
+  let rand = [kachel];
+  const besucht = new Set(rand);
+  for (let abstand = 1; abstand <= 5; abstand++) {
+    const naechsterRand = [];
+    for (const aktuell of rand)
+      for (const nachbar of nachbarKacheln(aktuell)) {
+        if (besucht.has(nachbar)) continue;
+        besucht.add(nachbar);
+        if (ziele.has(nachbar)) return abstand;
+        if (walkable(nachbar) || MAP[nachbar].t === 'floor') naechsterRand.push(nachbar)
       }
-    fr = nx
+    rand = naechsterRand
   }
+
   return 9
 }
 
-// Probelauf eines Weges: reichen AP und Schlauch? Liefert Kosten und ggf. den Grund für ein Nein
-function simulate(path) {
-  const m = S.m;
-  let ap = m.ap,
-    air = 0,
-    k = 0,
-    why = '';
-  const hose = m.hose.slice(),
-    lei = m.leine.slice();
-  for (const n of path) {
-    const [c, base] = stepCost(n);
-    let eff = base;
-    if (c > ap) {
-      why = 'Nicht genug AP für den ganzen Weg';
+// Spielt einen Weg probeweise durch: reichen AP und Schlauch? Liefert Kosten und ggf. den Grund für ein Nein.
+// Geht Schritt für Schritt mit Kopien von Schlauch und Leine durch und summiert AP und Luft.
+function wegProbelauf(weg) {
+  const einsatz = ZUSTAND.m;
+  let restAp = einsatz.ap,
+    luft = 0,
+    schritte = 0,
+    grund = '';
+  const schlauch = einsatz.hose.slice(),
+    leine = einsatz.leine.slice();
+
+  for (const kachel of weg) {
+    const [apKosten, luftBasis] = stepCost(kachel);
+    let luftFaktor = luftBasis;
+    if (apKosten > restAp) {
+      grund = 'Nicht genug AP für den ganzen Weg';
       break
     }
-    if (m.nozzle) {
-      if (hose.length >= 2 && n === hose[hose.length - 2]) {
-        hose.pop();
-        eff = 3
+
+    if (einsatz.nozzle) {
+      if (schlauch.length >= 2 && kachel === schlauch[schlauch.length - 2]) {
+        schlauch.pop();
+        luftFaktor = 3
       } else {
-        if (hose.length - 1 >= m.maxHose) {
-          why = `Schlauch zu Ende (${m.maxHose} m)`;
+        if (schlauch.length - 1 >= einsatz.maxHose) {
+          grund = `Schlauch zu Ende (${einsatz.maxHose} m)`;
           break
         }
-        hose.push(n);
-        const L = hose.length - 1;
-        eff = Math.min(3, base + (L >= 45 ? 2 : L > 15 ? 1 : 0))
+        schlauch.push(kachel);
+        const schlauchLaenge = schlauch.length - 1;
+        luftFaktor = Math.min(3, luftBasis + (schlauchLaenge >= 45 ? 2 : schlauchLaenge > 15 ? 1 : 0))
       }
-    } else if (!isOut(n) && m.leineOn) {
-      if (lei.length >= 2 && n === lei[lei.length - 2]) lei.pop();
-      else if (lei.length - 1 < 10) lei.push(n)
+    } else if (!isOut(kachel) && einsatz.leineOn) {
+      if (leine.length >= 2 && kachel === leine[leine.length - 2]) leine.pop();
+      else if (leine.length - 1 < 10) leine.push(kachel)
     }
-    ap -= c;
-    air += c * eff / 2;
-    k++
+
+    restAp -= apKosten;
+    luft += apKosten * luftFaktor / 2;
+    schritte++
   }
+
   return {
-    k,
-    ap: m.ap - ap,
-    air,
-    why
+    k: schritte,
+    ap: einsatz.ap - restAp,
+    air: luft,
+    why: grund
   }
 }
 
-// Einen Schritt gehen und dabei die Blickrichtung von Truppführer (dF) und Truppmann (dM) merken
-function stepTo(n) {
-  const m = S.m,
-    a0 = m.tf,
-    b0 = m.tm;
-  stepTo0(n);
-  if (m.tf !== a0) m.dF = dirOf(a0, m.tf);
-  if (m.tm !== b0) m.dM = dirOf(b0, m.tm)
+// Geht einen Schritt und merkt sich dabei die Blickrichtung von Truppführer (dF) und Truppmann (dM).
+// Ruft schrittAusfuehren auf und setzt die Richtung aus alter und neuer Kachel, wenn sich jemand bewegt hat.
+function stepTo(ziel) {
+  const einsatz = ZUSTAND.m,
+    tfVorher = einsatz.tf,
+    tmVorher = einsatz.tm;
+
+  schrittAusfuehren(ziel);
+
+  if (einsatz.tf !== tfVorher) einsatz.dF = richtungVon(tfVorher, einsatz.tf);
+  if (einsatz.tm !== tmVorher) einsatz.dM = richtungVon(tmVorher, einsatz.tm)
 }
 
-// Einen Schritt gehen: AP und Luft abziehen, Truppmann folgt, Schlauch bzw. Leine verlängern
-function stepTo0(n) {
-  const m = S.m,
-    from = m.tf,
-    [c, base] = stepCost(n);
-  let eff = base;
-  if (m.nozzle) {
-    if (m.hose.length >= 2 && n === m.hose[m.hose.length - 2]) {
-      m.hose.pop();
-      eff = 3;
-      if (hoseLen() < m.maxHose) m.hoseEnd = false
+// Geht einen Schritt: AP und Luft abziehen, Truppmann und geführte Personen folgen, Schlauch bzw. Leine verlängern.
+// Passt erst Schlauch oder Leine an, zieht dann die Kosten ab, rückt die Kette nach und prüft beim Verlassen des Hauses den Restdruck.
+function schrittAusfuehren(ziel) {
+  const einsatz = ZUSTAND.m,
+    tfAlt = einsatz.tf,
+    [apKosten, luftBasis] = stepCost(ziel);
+  let luftFaktor = luftBasis;
+
+  if (einsatz.nozzle) {
+    if (einsatz.hose.length >= 2 && ziel === einsatz.hose[einsatz.hose.length - 2]) {
+      einsatz.hose.pop();
+      luftFaktor = 3;
+      if (hoseLen() < einsatz.maxHose) einsatz.hoseEnd = false
     } else {
-      m.hose.push(n);
-      const L = hoseLen();
-      m.hoseMax = Math.max(m.hoseMax | 0, L);
-      eff = Math.min(3, base + (L >= 45 ? 2 : L > 15 ? 1 : 0));
+      einsatz.hose.push(ziel);
+      const schlauchLaenge = hoseLen();
+      einsatz.hoseMax = Math.max(einsatz.hoseMax | 0, schlauchLaenge);
+      luftFaktor = Math.min(3, luftBasis + (schlauchLaenge >= 45 ? 2 : schlauchLaenge > 15 ? 1 : 0));
       // Truppmann (zieht den Schlauch nach) meldet einmal, wenn die ganze Schlauchlänge verlegt ist
-      if (L >= m.maxHose && !m.hoseEnd) {
-        m.hoseEnd = true;
-        say('tm', `„Schlauch ist zu Ende – alle ${m.maxHose} m verlegt. Mit dem Strahlrohr reicht es nicht weiter.“`)
+      if (schlauchLaenge >= einsatz.maxHose && !einsatz.hoseEnd) {
+        einsatz.hoseEnd = true;
+        say('tm', `„Schlauch ist zu Ende – alle ${einsatz.maxHose} m verlegt. Mit dem Strahlrohr reicht es nicht weiter.“`)
       }
     }
-  } else if (m.leineOn && !isOut(n)) {
-    if (m.leine.length >= 2 && n === m.leine[m.leine.length - 2]) m.leine.pop();
-    else if (m.leine.length - 1 < 10) m.leine.push(n)
+  } else if (einsatz.leineOn && !isOut(ziel)) {
+    if (einsatz.leine.length >= 2 && ziel === einsatz.leine[einsatz.leine.length - 2]) einsatz.leine.pop();
+    else if (einsatz.leine.length - 1 < 10) einsatz.leine.push(ziel)
   }
-  m.ap -= c;
-  airUse(c * eff / 2);
-  if (n === m.tm) m.tm = from;
+
+  einsatz.ap -= apKosten;
+  airUse(apKosten * luftFaktor / 2);
+
+  // Truppmann und geführte Personen rücken jeweils auf die frei gewordene Kachel nach
+  if (ziel === einsatz.tm) einsatz.tm = tfAlt;
   else {
-    let prev = from;
-    const t = m.tm;
-    m.tm = prev;
-    prev = t;
-    for (const k of m.fol) {
-      const p = m.persons[k],
-        q = p.i;
-      p.i = prev;
-      prev = q
+    let freieKachel = tfAlt;
+    const tmAlt = einsatz.tm;
+    einsatz.tm = freieKachel;
+    freieKachel = tmAlt;
+    for (const personNr of einsatz.fol) {
+      const person = einsatz.persons[personNr],
+        personAlt = person.i;
+      person.i = freieKachel;
+      freieKachel = personAlt
     }
   }
-  m.tf = n;
-  if (!isOut(from) && isOut(n)) m.lastAir = Math.max(0, Math.round(m.air));
+  einsatz.tf = ziel;
+
+  if (!isOut(tfAlt) && isOut(ziel)) einsatz.lastAir = Math.max(0, Math.round(einsatz.air));
+
   // Verlässt der Trupp im roten Bereich das Haus, wird der Restdruck je Flasche notiert
-  if (!isOut(from) && isOut(n) && !m.may && m.air <= 45) {
-    const k = m.t2 ? 1 : 0,
-      b = Math.max(0, Math.round(m.air));
-    m.red = m.red || [];
-    if (m.red[k] == null || b < m.red[k]) {
-      m.red[k] = b;
-      say('zf', `„Mit ${b} bar raus? Der Restdruckwarner pfeift bei 50 bar!“ (−${RED_PEN * (50 - b)} Punkte)`)
+  if (!isOut(tfAlt) && isOut(ziel) && !einsatz.may && einsatz.air <= 45) {
+    const flaschenNr = einsatz.t2 ? 1 : 0,
+      restDruck = Math.max(0, Math.round(einsatz.air));
+    einsatz.red = einsatz.red || [];
+    if (einsatz.red[flaschenNr] == null || restDruck < einsatz.red[flaschenNr]) {
+      einsatz.red[flaschenNr] = restDruck;
+      say('zf', `„Mit ${restDruck} bar raus? Der Restdruckwarner pfeift bei 50 bar!“ (−${ROT_STRAFE_JE_BAR * (50 - restDruck)} Punkte)`)
     }
   }
 }
 
-// Rettet der Trupp gerade jemanden (tragen oder führen)?
-const saving = () => S.m.carry >= 0 || S.m.fol.length > 0;
+// Prüft, ob der Trupp gerade jemanden rettet (tragen oder führen).
+// Schaut auf getragene Person und die Liste der Folgenden.
+const rettetGerade = () => ZUSTAND.m.carry >= 0 || ZUSTAND.m.fol.length > 0;
 
-/** Verstößt der Trupp gegen die Abstandsregel?
+/** Prüft, ob der Trupp gegen die Abstandsregel verstößt.
  *  Mit Person (tragen oder führen) nie. Ohne Person und ohne Strahlrohr nur, wenn er
  *  mehr als 4 Felder vom Strahlrohr UND mehr als 1 Feld von Schlauch oder Leine weg ist –
- *  am Schlauch entlang zurück zum Strahlrohr ist also immer erlaubt. */
+ *  am Schlauch entlang zurück zum Strahlrohr ist also immer erlaubt.
+ *  Misst dazu mit lineDist die Abstände zum abgelegten Strahlrohr und zu Schlauch und Leine. */
 const offLine = () => {
-  const m = S.m;
-  if (m.nozzle || isOut(m.tf) || saving() || m.may) return false;
-  return lineDist(m.tf, m.noz >= 0 ? [m.noz] : [], []) > 4 && lineDist(m.tf, m.hose, m.leine) > 1
+  const einsatz = ZUSTAND.m;
+  if (einsatz.nozzle || isOut(einsatz.tf) || rettetGerade() || einsatz.may) return false;
+
+  return lineDist(einsatz.tf, einsatz.noz >= 0 ? [einsatz.noz] : [], []) > 4 && lineDist(einsatz.tf, einsatz.hose, einsatz.leine) > 1
 };
 
-// Warnung bei Verstoß gegen die Abstandsregel (einmal je Verstoß)
+// Warnt bei einem Verstoß gegen die Abstandsregel (einmal je Verstoß).
+// Vergleicht den aktuellen Verstoß mit dem der letzten Prüfung und merkt ihn sich.
 function lineCheck() {
-  const m = S.m,
-    o = offLine();
-  if (o && !m.offWas) say('warn', 'Mehr als 4 Felder vom Strahlrohr entfernt und nicht am Schlauch oder an der Leine – Verstoß gegen die Einsatzregeln! (−100 Punkte je Runde)');
-  m.offWas = o
+  const einsatz = ZUSTAND.m,
+    verstoss = offLine();
+
+  if (verstoss && !einsatz.offWas) say('warn', 'Mehr als 4 Felder vom Strahlrohr entfernt und nicht am Schlauch oder an der Leine – Verstoß gegen die Einsatzregeln! (−100 Punkte je Runde)');
+  einsatz.offWas = verstoss
 }
 
-// Luft verbrauchen: vom Vorrat abziehen und im Verbrauch zählen
-function airUse(b) {
-  const m = S.m;
-  m.air -= b;
-  m.used += b
+// Verbraucht Atemluft.
+// Zieht die Menge vom Vorrat ab und zählt sie im Gesamtverbrauch.
+function airUse(menge) {
+  const einsatz = ZUSTAND.m;
+
+  einsatz.air -= menge;
+  einsatz.used += menge
 }

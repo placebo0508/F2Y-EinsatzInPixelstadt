@@ -10,10 +10,10 @@
            · H Zugang von draußen (Haustür, immer offen) · R Rolltor (Zugang, breit)
            · andere Buchstaben Innentüren (Tür quer zwischen zwei Wänden)
    raum    gleiche Größe wie plan: Buchstabe je Bodenkachel = Raum (Schlüssel in rooms)
-   rooms   je Buchstabe: id, Name, „im …“, „zum …“, Bodenbelag (FLOOR in sprites.js)
+   rooms   je Buchstabe: id, Name, „im …“, „zum …“, Bodenbelag (BOEDEN in sprites.js)
    boden   Ausnahmen beim Bodenbelag: [x0, y0, x1, y1, Belag]
    flure   Verkehrswege: kein Flashover, Fliesen brennen nur bei großer Hitze
-   moebel  [Art, x, y] – Art verweist auf M in sprites.js
+   moebel  [Art, x, y] – Art verweist auf MOEBEL in sprites.js
    truck   Kacheln der Straße bis zu dieser x-Spalte gehören zum Fahrzeug
    luefter Platz des Überdrucklüfters vor der Haustür
    plane   Wartepunkte auf der gelben Plane (Sicherheitstrupp, zusätzlicher Trupp)
@@ -21,13 +21,13 @@
    feuer   mögliche Brandausbrüche: [Raum, [Kacheln], Wahrscheinlichkeit]
    leute   mögliche Plätze des Erwachsenen (und der älteren Person)
    personen  (statt leute, freiwillig) eigene Personenliste, je Eintrag:
-           {k: 'adult'|'senior'|'child', look: Aussehen aus PERS in objekte.js
+           {k: 'adult'|'senior'|'child', look: Aussehen aus PERSONEN_LOOK in objekte.js
             (mech, azubi, koch, gast, gast2, nachbar), n: Bezeichnung, at: [[x,y]…]
             mögliche Plätze, wach: Anteil ansprechbar (0–1), flieht: rettet sich
             selbst, wenn der Weg frei ist, schwer: nur auf Schwer}
            Kinder (k 'child') verstecken sich in Möbeln aus VERSTECK (haus.js).
    zu      (freiwillig) Innentüren [x, y], die immer geschlossen (nicht abgeschlossen) starten
-   lage    (freiwillig) (m, wach) => Text der Lagemeldung des Einsatzleiters
+   lage    (freiwillig) (einsatz, wach) => Text der Lagemeldung des Einsatzleiters
    zugang  (freiwillig) z. B. 'über das Rolltor' – Auftrag des Fahrzeugführers
    nbName  (freiwillig) wer den Satz nb sagt, sonst „Nachbarin“
    Gasflaschen: Möbel gasflasche oder schweisswagen gelten automatisch als Gasflasche.

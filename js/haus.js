@@ -9,17 +9,17 @@
      LEVEL  der aktuelle Einsatz (Daten aus LEVELS)
      MAP    für jede Kachel {t: Typ, ch, room, fl: Boden, f: Möbelnummer oder -1}
      DOORS, WINS        alle Türen und Fenster (Kachelnummern)
-     ROOMT, RDOORS, RWINS   je Raum: Kacheln, Türen, Fenster
-     RN, RIN, RZU        Raumnamen: „Küche“, „in der Küche“, „zur Küche“
-     FLR                 Bodenbelag je Raum
-     FURN                Möbel [Art, x, y]
-     CORR                Verkehrswege (Flure, Treppenräume)
-     PLANE, PLSET        Wartepunkte auf der gelben Plane
-     HAUS                alle Zugänge von draußen (Haustür H, Rolltor R; immer offen)
-     FAN                 Zugang am Lüfter (dort bläst der Lüfter hinein)
-     GAS                 Möbelnummern der Gasflaschen (Propan, Schweißwagen)
+     RAUM_KACHELN, RAUM_TUEREN, RAUM_FENSTER   je Raum: Kacheln, Türen, Fenster
+     RAUM_NAME, RAUM_NAME_IN, RAUM_NAME_ZU        Raumnamen: „Küche“, „in der Küche“, „zur Küche“
+     RAUM_BODEN                 Bodenbelag je Raum
+     MOEBEL_LISTE                Möbel [Art, x, y]
+     VERKEHRSWEGE                Verkehrswege (Flure, Treppenräume)
+     PLANE, PLANE_SET        Wartepunkte auf der gelben Plane
+     HAUS_ZUGAENGE                alle Zugänge von draußen (Haustür H, Rolltor R; immer offen)
+     LUEFTER_ZUGAENGE                 Zugang am Lüfter (dort bläst der Lüfter hinein)
+     GASFLASCHEN                 Möbelnummern der Gasflaschen (Propan, Schweißwagen)
 
-   Größe: C × R Kacheln (sprites.js), davon HR Reihen Gebäude und
+   Größe: SPALTEN × REIHEN Kacheln (sprites.js), davon HAUS_REIHEN Reihen Gebäude und
    darunter immer zwei Reihen Straße mit dem Löschfahrzeug.
    ===================================================================== */
 
@@ -33,7 +33,7 @@ const VERSTECK = {
 };
 
 // Hohe Möbel, die beim Zeichnen über die Kachel darüber ragen
-const TALL = {
+const HOHE_MOEBEL = {
   schrank: 1,
   regal: 1,
   kuehlschrank: 1
@@ -45,181 +45,203 @@ const FLACH = {
 };
 
 // Rauchstufen 0–3 als Text
-const SMN = ['rauchfrei', 'leichter Rauch', 'dichter Rauch', 'sehr dichter Rauch'];
+const RAUCH_STUFEN_TEXT = ['rauchfrei', 'leichter Rauch', 'dichter Rauch', 'sehr dichter Rauch'];
 
-// Kachelnummer ↔ Koordinaten: id(x,y) → Nummer, tx/ty → x/y, inb = innerhalb des Spielfelds?
-const id = (x, y) => y * C + x,
-  tx = i => i % C,
-  ty = i => (i / C) | 0,
-  inb = (x, y) => x >= 0 && y >= 0 && x < C && y < R;
+// Umrechnung Kachelnummer ↔ Koordinaten: kachelNr(x,y) → Nummer, kachelSpalte/kachelZeile → x/y, imSpielfeld = innerhalb des Spielfelds?
+// Die Kacheln sind zeilenweise durchnummeriert, daher genügen Multiplikation, Rest und ganzzahlige Division mit der Breite C.
+const kachelNr = (x, y) => y * SPALTEN + x,
+  kachelSpalte = kachel => kachel % SPALTEN,
+  kachelZeile = kachel => (kachel / SPALTEN) | 0,
+  imSpielfeld = (x, y) => x >= 0 && y >= 0 && x < SPALTEN && y < REIHEN;
 
-// Manhattan-Abstand zweier Kacheln
-const md = (a, b) => Math.abs(tx(a) - tx(b)) + Math.abs(ty(a) - ty(b));
+// Liefert den Manhattan-Abstand zweier Kacheln.
+// Addiert die Beträge der Differenzen in x- und y-Richtung.
+const kachelAbstand = (kachelA, kachelB) => Math.abs(kachelSpalte(kachelA) - kachelSpalte(kachelB)) + Math.abs(kachelZeile(kachelA) - kachelZeile(kachelB));
 
 // Tabellen des aktuellen Einsatzes (werden von useLevel neu gefüllt)
 let LEVEL = null,
-  NB = [],
+  NACHBAR_TABELLE = [],
   MAP = [],
   DOORS = [],
   WINS = [],
-  ROOMT = {},
-  RDOORS = {},
-  RWINS = {},
-  RN = {},
-  RIN = {},
-  RZU = {},
-  FLR = {},
-  FURN = [],
-  CORR = new Set(),
+  RAUM_KACHELN = {},
+  RAUM_TUEREN = {},
+  RAUM_FENSTER = {},
+  RAUM_NAME = {},
+  RAUM_NAME_IN = {},
+  RAUM_NAME_ZU = {},
+  RAUM_BODEN = {},
+  MOEBEL_LISTE = [],
+  VERKEHRSWEGE = new Set(),
   PLANE = [],
-  VERT = -1,
-  PLSET = new Set(),
-  HAUS = [],
-  FAN = [],
-  GAS = [];
+  VERTEILER_KACHEL = -1,
+  PLANE_SET = new Set(),
+  HAUS_ZUGAENGE = [],
+  LUEFTER_ZUGAENGE = [],
+  GASFLASCHEN = [];
 
 // Möbel, die als Gasflasche gelten (Regel „Gasflasche“ in regeln.js)
-const GASK = {
+const GASFLASCHEN_ARTEN = {
   gasflasche: 'Propangasflasche',
   schweisswagen: 'Gasflaschen am Schweißwagen'
 };
 
-// Die vier direkten Nachbarn einer Kachel
-const nb4 = i => NB[i];
+// Liefert die (bis zu) vier direkten Nachbarn einer Kachel.
+// Schlägt sie in der von useLevel vorberechneten Tabelle NACHBAR_TABELLE nach.
+const nachbarKacheln = kachel => NACHBAR_TABELLE[kachel];
 
-// Wand oder Fenster an (x,y)?
-const isWallT = (x, y) => inb(x, y) && (MAP[id(x, y)].t === 'wall' || MAP[id(x, y)].t === 'win');
+// Prüft, ob an (x,y) eine Wand oder ein Fenster ist.
+// Schaut innerhalb des Spielfelds den Kacheltyp in MAP nach.
+const istWandOderFenster = (x, y) => imSpielfeld(x, y) && (MAP[kachelNr(x, y)].t === 'wall' || MAP[kachelNr(x, y)].t === 'win');
 
-// Liegt die Kachel draußen (Straße oder Fahrzeug)?
-const isOut = i => MAP[i].t === 'out' || MAP[i].t === 'truck';
+// Prüft, ob die Kachel draußen liegt (Straße oder Fahrzeug).
+// Vergleicht dazu den Kacheltyp in MAP.
+const isOut = kachel => MAP[kachel].t === 'out' || MAP[kachel].t === 'truck';
 
-// Alle Kacheln eines Möbelstücks; furnTile = seine erste Kachel
-const furnTiles = n => {
-  const [k, x, y] = FURN[n], o = [];
-  for (let b = 0; b < M[k].h; b++)
-    for (let a = 0; a < M[k].w; a++) o.push(id(x + a, y + b));
-  return o
+// Liefert alle Kacheln, die ein Möbelstück belegt.
+// Läuft über Breite und Höhe der Möbelart (MOEBEL) ab der linken oberen Ecke.
+const alleMoebelKacheln = moebelNr => {
+  const [art, x, y] = MOEBEL_LISTE[moebelNr], kacheln = [];
+  for (let dy = 0; dy < MOEBEL[art].h; dy++)
+    for (let dx = 0; dx < MOEBEL[art].w; dx++) kacheln.push(kachelNr(x + dx, y + dy));
+
+  return kacheln
 };
-const furnTile = n => id(FURN[n][1], FURN[n][2]);
 
-/** Einsatz key laden: Spielfeldgröße setzen und alle Tabellen neu aufbauen.
- *  Danach müssen gezwischenspeicherte Zeichenebenen neu entstehen (resetLayers). */
+// Liefert die erste (linke obere) Kachel eines Möbelstücks.
+// Rechnet die gespeicherten Koordinaten in eine Kachelnummer um.
+const ersteMoebelKachel = moebelNr => kachelNr(MOEBEL_LISTE[moebelNr][1], MOEBEL_LISTE[moebelNr][2]);
+
+// Lädt einen Einsatz: setzt die Spielfeldgröße und baut alle Tabellen (MAP, Räume, Türen, Fenster …) neu auf.
+// Liest Grundriss, Raumplan und Möbel aus LEVELS und leitet daraus Kacheldaten, Nachbarn und Raumlisten ab.
+// Danach müssen gezwischenspeicherte Zeichenebenen neu entstehen (resetLayers).
 function useLevel(key) {
-  const L = LEVELS[key] || LEVELS.efh;
-  LEVEL = L;
-  HR = L.plan.length;
-  C = L.plan[0].length;
-  R = HR + 2;
-  W = C * T;
-  H = R * T;
-  N = C * R;
+  const levelDaten = LEVELS[key] || LEVELS.efh;
+  LEVEL = levelDaten;
+  HAUS_REIHEN = levelDaten.plan.length;
+  SPALTEN = levelDaten.plan[0].length;
+  REIHEN = HAUS_REIHEN + 2;
+  BILD_BREITE = SPALTEN * KACHEL_PX;
+  BILD_HOEHE = REIHEN * KACHEL_PX;
+  KACHEL_ANZAHL = SPALTEN * REIHEN;
+
   // Nachbarn
-  NB = [];
-  for (let i = 0; i < N; i++) {
-    const x = tx(i),
-      y = ty(i),
-      o = [];
-    if (x > 0) o.push(i - 1);
-    if (x < C - 1) o.push(i + 1);
-    if (y > 0) o.push(i - C);
-    if (y < R - 1) o.push(i + C);
-    NB.push(o)
+  NACHBAR_TABELLE = [];
+  for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++) {
+    const x = kachelSpalte(kachel),
+      y = kachelZeile(kachel),
+      nachbarn = [];
+    if (x > 0) nachbarn.push(kachel - 1);
+    if (x < SPALTEN - 1) nachbarn.push(kachel + 1);
+    if (y > 0) nachbarn.push(kachel - SPALTEN);
+    if (y < REIHEN - 1) nachbarn.push(kachel + SPALTEN);
+    NACHBAR_TABELLE.push(nachbarn)
   }
+
   // Räume und Namen
-  RN = {};
-  RIN = {};
-  RZU = {};
-  FLR = {};
-  for (const k in L.rooms) {
-    const [r, n, i, z, f] = L.rooms[k];
-    RN[r] = n;
-    RIN[r] = i;
-    RZU[r] = z;
-    FLR[r] = f
+  RAUM_NAME = {};
+  RAUM_NAME_IN = {};
+  RAUM_NAME_ZU = {};
+  RAUM_BODEN = {};
+  for (const kuerzel in levelDaten.rooms) {
+    const [raum, raumName, textIn, textZu, bodenBelag] = levelDaten.rooms[kuerzel];
+    RAUM_NAME[raum] = raumName;
+    RAUM_NAME_IN[raum] = textIn;
+    RAUM_NAME_ZU[raum] = textZu;
+    RAUM_BODEN[raum] = bodenBelag
   }
-  CORR = new Set(L.flure || []);
-  FURN = L.moebel;
+  VERKEHRSWEGE = new Set(levelDaten.flure || []);
+  MOEBEL_LISTE = levelDaten.moebel;
+
   // MAP aus Grundriss, Raumplan und Bodenausnahmen
   MAP = [];
-  for (let y = 0; y < R; y++)
-    for (let x = 0; x < C; x++) {
-      let t, ch = '';
-      if (y >= HR) t = x <= L.truck ? 'truck' : 'out';
+  for (let y = 0; y < REIHEN; y++)
+    for (let x = 0; x < SPALTEN; x++) {
+      let typ, zeichen = '';
+      if (y >= HAUS_REIHEN) typ = x <= levelDaten.truck ? 'truck' : 'out';
       else {
-        ch = L.plan[y][x];
-        t = ch === '.' ? 'floor' : ch === 'W' ? 'wall' : (ch === 'A' || ch === 'B') ? 'win' : 'door'
+        zeichen = levelDaten.plan[y][x];
+        typ = zeichen === '.' ? 'floor' : zeichen === 'W' ? 'wall' : (zeichen === 'A' || zeichen === 'B') ? 'win' : 'door'
       }
-      const room = t === 'floor' ? L.rooms[L.raum[y][x]][0] : null;
-      let fl = room ? FLR[room] : null;
-      if (room)
-        for (const [x0, y0, x1, y1, b] of L.boden || [])
-          if (x >= x0 && x <= x1 && y >= y0 && y <= y1) fl = b;
+
+      const raum = typ === 'floor' ? levelDaten.rooms[levelDaten.raum[y][x]][0] : null;
+      let boden = raum ? RAUM_BODEN[raum] : null;
+      if (raum)
+        for (const [x0, y0, x1, y1, belag] of levelDaten.boden || [])
+          if (x >= x0 && x <= x1 && y >= y0 && y <= y1) boden = belag;
+
       MAP.push({
-        t,
-        ch,
-        room,
-        fl,
+        t: typ,
+        ch: zeichen,
+        room: raum,
+        fl: boden,
         f: -1
       })
     }
-  FURN.forEach(([k, x, y], n) => {
-    if (FLACH[k]) return;
-    for (let b = 0; b < M[k].h; b++)
-      for (let a = 0; a < M[k].w; a++) MAP[id(x + a, y + b)].f = n
+  MOEBEL_LISTE.forEach(([art, x, y], moebelNr) => {
+    if (FLACH[art]) return;
+    for (let dy = 0; dy < MOEBEL[art].h; dy++)
+      for (let dx = 0; dx < MOEBEL[art].w; dx++) MAP[kachelNr(x + dx, y + dy)].f = moebelNr
   });
+
   // Türen und Fenster sammeln; je Raum Kacheln, Türen, Fenster
   DOORS = [];
   WINS = [];
-  ROOMT = {};
-  RDOORS = {};
-  RWINS = {};
-  for (const r in RN) {
-    ROOMT[r] = [];
-    RDOORS[r] = [];
-    RWINS[r] = []
+  RAUM_KACHELN = {};
+  RAUM_TUEREN = {};
+  RAUM_FENSTER = {};
+  for (const raum in RAUM_NAME) {
+    RAUM_KACHELN[raum] = [];
+    RAUM_TUEREN[raum] = [];
+    RAUM_FENSTER[raum] = []
   }
-  MAP.forEach((q, i) => {
-    const x = tx(i),
-      y = ty(i);
-    if (q.room) ROOMT[q.room].push(i);
-    if (q.t === 'door') {
-      const vert = isWallT(x, y - 1) && isWallT(x, y + 1) && y < HR - 1;
-      q.vert = vert;
-      q.haus = q.ch === 'H' || q.ch === 'R';
-      q.rolltor = q.ch === 'R';
-      q.sides = vert ? [id(x - 1, y), id(x + 1, y)] : [id(x, y - 1), id(x, y + 1)];
-      DOORS.push(i);
-      q.sides.forEach(s => {
-        const r = MAP[s].room;
-        if (r && !RDOORS[r].includes(i)) RDOORS[r].push(i)
+  MAP.forEach((feld, kachel) => {
+    const x = kachelSpalte(kachel),
+      y = kachelZeile(kachel);
+    if (feld.room) RAUM_KACHELN[feld.room].push(kachel);
+
+    if (feld.t === 'door') {
+      const senkrecht = istWandOderFenster(x, y - 1) && istWandOderFenster(x, y + 1) && y < HAUS_REIHEN - 1;
+      feld.vert = senkrecht;
+      feld.haus = feld.ch === 'H' || feld.ch === 'R';
+      feld.rolltor = feld.ch === 'R';
+      feld.sides = senkrecht ? [kachelNr(x - 1, y), kachelNr(x + 1, y)] : [kachelNr(x, y - 1), kachelNr(x, y + 1)];
+      DOORS.push(kachel);
+      feld.sides.forEach(seite => {
+        const raum = MAP[seite].room;
+        if (raum && !RAUM_TUEREN[raum].includes(kachel)) RAUM_TUEREN[raum].push(kachel)
       })
     }
-    if (q.t === 'win') {
-      const vert = q.ch === 'B';
-      const cand = vert ? [
+
+    if (feld.t === 'win') {
+      const senkrecht = feld.ch === 'B';
+      const kandidaten = senkrecht ? [
         [x - 1, y],
         [x + 1, y]
       ] : [
         [x, y + 1],
         [x, y - 1]
       ];
-      const c = cand.find(([a, b]) => inb(a, b) && MAP[id(a, b)].t === 'floor');
-      q.vert = vert;
-      q.ins = id(c[0], c[1]);
-      q.wroom = MAP[q.ins].room;
-      WINS.push(i);
-      RWINS[q.wroom].push(i)
+      const innen = kandidaten.find(([innenX, innenY]) => imSpielfeld(innenX, innenY) && MAP[kachelNr(innenX, innenY)].t === 'floor');
+      feld.vert = senkrecht;
+      feld.ins = kachelNr(innen[0], innen[1]);
+      feld.wroom = MAP[feld.ins].room;
+      WINS.push(kachel);
+      RAUM_FENSTER[feld.wroom].push(kachel)
     }
   });
-  HAUS = DOORS.filter(i => MAP[i].haus);
+  HAUS_ZUGAENGE = DOORS.filter(kachel => MAP[kachel].haus);
+
   // Der Lüfter bläst nur in den Zugang direkt vor ihm (Abstand höchstens 2)
-  const lf = id(L.luefter[0], L.luefter[1]);
-  FAN = HAUS.filter(i => md(i, lf) <= 2);
-  if (!FAN.length) FAN = HAUS.slice();
-  GAS = FURN.map((f, n) => n).filter(n => GASK[FURN[n][0]]);
-  PLANE = L.plane.map(([x, y]) => id(x, y));
-  VERT = id(...(L.vert || L.start[0]));
-  PLSET = new Set(PLANE);
+  const luefter = kachelNr(levelDaten.luefter[0], levelDaten.luefter[1]);
+  LUEFTER_ZUGAENGE = HAUS_ZUGAENGE.filter(kachel => kachelAbstand(kachel, luefter) <= 2);
+  if (!LUEFTER_ZUGAENGE.length) LUEFTER_ZUGAENGE = HAUS_ZUGAENGE.slice();
+
+  GASFLASCHEN = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => GASFLASCHEN_ARTEN[MOEBEL_LISTE[moebelNr][0]]);
+  PLANE = levelDaten.plane.map(([x, y]) => kachelNr(x, y));
+  VERTEILER_KACHEL = kachelNr(...(levelDaten.vert || levelDaten.start[0]));
+  PLANE_SET = new Set(PLANE);
+
   if (typeof resetLayers === 'function') resetLayers()
 }
 useLevel('efh');

@@ -6,11 +6,11 @@
    botStep() entscheidet in jedem Schritt nach Vorrang:
    Luft knapp → raus; Person tragen/führen → raus; Feuer in Reichweite → löschen;
    Türen prüfen und öffnen; Räume absuchen; rufen; Katze; am Ende abmelden.
-   Er benutzt dieselben Handlungen wie ein Spieler (über bDo und bGo).
+   Er benutzt dieselben Handlungen wie ein Spieler (über botHandle und botGehe).
    ===================================================================== */
 /* ---------- Zuschauen: Computer-Trupp ---------- */
 // Ausrüstung des Computer-Trupps (genau 32 kg)
-const BOTKIT = {
+const BOT_AUSRUESTUNG = {
   schlauch: 3,
   halligan: 1,
   vorhang: 0,
@@ -31,233 +31,284 @@ let BOT = {
   say: ''
 };
 
-// Zuschauen starten: neuer Einsatz mit BOTKIT, der Pager nimmt nach kurzer Zeit selbst an
+// Startet den Zuschauen-Modus mit einem Computer-Trupp und der festen Ausrüstung BOT_AUSRUESTUNG.
+// Setzt den Zustand zurück, legt einen neuen Einsatz an, spielt die Lagemeldung ein und öffnet den Pager, der nach kurzer Zeit selbst annimmt.
 function startWatch() {
-  ac();
-  S.watch = true;
-  S.sim = false;
+  audioKontext();
+  ZUSTAND.watch = true;
+  ZUSTAND.sim = false;
   BOT.pause = false;
   BOT.say = '';
   BOT.init = 0;
   BOT.ret = 0;
+
   nextLevel(true);
-  S.m = makeMission(BOTKIT);
-  S.m.kit = {
-    ...BOTKIT
+  ZUSTAND.m = makeMission(BOT_AUSRUESTUNG);
+  ZUSTAND.m.kit = {
+    ...BOT_AUSRUESTUNG
   };
-  S.m.maxHose = BOTKIT.schlauch * 15;
-  S.m.msgs = [];
-  radioShow = true;
-  S.m.lage.forEach(([t, x]) => say(t, x));
+  ZUSTAND.m.maxHose = BOT_AUSRUESTUNG.schlauch * 15;
+  ZUSTAND.m.msgs = [];
+
+  funkSichtbar = true;
+  ZUSTAND.m.lage.forEach(([sprecher, text]) => say(sprecher, text));
   openPager('alarm', () => show('game'))
 }
 
-// Taktgeber: führt in Abständen (je nach Tempo) den nächsten Schritt aus
+// Taktgeber des Computer-Trupps: führt in Abständen (je nach Tempo) den nächsten Schritt aus.
+// Plant sich per setTimeout immer wieder selbst neu ein, solange das Spiel im Zuschauen-Modus läuft.
 function botLoop() {
   clearTimeout(BOT.tm);
-  if (S.scr !== 'game' || !S.watch) return;
+  if (ZUSTAND.scr !== 'game' || !ZUSTAND.watch) return;
+
   BOT.tm = setTimeout(() => {
     try {
       if (!BOT.pause) botStep()
-    } catch (e) {
-      console.error(e)
+    } catch (fehler) {
+      console.error(fehler)
     }
     botLoop()
   }, Math.round(650 / BOT.spd))
 }
 
-// Handlung mit dem Text label an Kachel sel ausführen, falls angeboten; why = angezeigter Gedanke
-function bDo(sel, label, why) {
-  const m = S.m;
-  m.sel = sel;
+// Führt eine Handlung mit dem Text label an einer Kachel aus, falls sie gerade angeboten wird; gedanke = angezeigter Gedanke.
+// Sucht die Handlung in den Angeboten wie beim Spieler und löst sie aus.
+// Rückgabe: 1 = ausgeführt, 2 = zu wenig AP, 0 = nicht möglich.
+function botHandle(kachel, label, gedanke) {
+  const einsatz = ZUSTAND.m;
+  einsatz.sel = kachel;
   preview();
-  const all = (sel >= 0 ? options() : []).concat(globals());
-  const o = all.find(x => x.l.startsWith(label));
-  if (!o) return 0;
-  if (o.dis) return o.dis === 'Zu wenig AP' ? 2 : 0;
-  BOT.say = why || label;
-  radioShow = true;
-  act(o);
+
+  const angebote = (kachel >= 0 ? kachelAktionen() : []).concat(dauerAktionen());
+  const option = angebote.find(angebot => angebot.l.startsWith(label));
+  if (!option) return 0;
+  if (option.dis) return option.dis === 'Zu wenig AP' ? 2 : 0;
+
+  BOT.say = gedanke || label;
+  funkSichtbar = true;
+  act(option);
   return 1
 }
 
-// Zu einer der Kacheln in goal gehen
-function bGo(goal, why) {
-  const m = S.m,
-    set = new Set([...goal].filter(canWalk));
-  if (set.has(m.tf) || !set.size) return 0;
-  const r = dijkstra(m.tf, u => set.has(u));
-  if (!r) return 0;
-  const sim = simulate(r.path);
-  if (sim.k < 1) return sim.why && sim.why.startsWith('Nicht genug AP') ? 2 : 0;
-  BOT.say = why;
-  m.sel = -1;
-  m.prev = null;
-  doMove(r.path.slice(0, sim.k));
+// Lässt den Trupp zu einer der angegebenen Kacheln gehen (so weit die AP reichen).
+// Sucht mit dijkstra den kürzesten Weg, probiert ihn mit wegProbelauf durch und geht den machbaren Teil.
+// Rückgabe: 1 = gegangen, 2 = zu wenig AP, 0 = nicht möglich oder schon da.
+function botGehe(ziele, gedanke) {
+  const einsatz = ZUSTAND.m,
+    zielMenge = new Set([...ziele].filter(canWalk));
+  if (zielMenge.has(einsatz.tf) || !zielMenge.size) return 0;
+
+  const weg = dijkstra(einsatz.tf, kachel => zielMenge.has(kachel));
+  if (!weg) return 0;
+
+  const probelauf = wegProbelauf(weg.path);
+  if (probelauf.k < 1) return probelauf.why && probelauf.why.startsWith('Nicht genug AP') ? 2 : 0;
+
+  BOT.say = gedanke;
+  einsatz.sel = -1;
+  einsatz.prev = null;
+  doMove(weg.path.slice(0, probelauf.k));
   return 1
 }
 
-// Entscheidung für den nächsten Schritt (Vorrang siehe Kopf der Datei)
+// Entscheidet und führt den nächsten Schritt des Computer-Trupps aus (Vorrang siehe Kopf der Datei).
+// Prüft die Ziele der Reihe nach und führt das erste aus, das gelingt; sonst wartet er und beendet die Runde.
 function botStep() {
-  const m = S.m;
-  if (!m || m.over || busy || S.scr !== 'game') return;
+  const einsatz = ZUSTAND.m;
+  if (!einsatz || einsatz.over || bewegungLaeuft || ZUSTAND.scr !== 'game') return;
+
   {
-    const need = !isOut(m.tf) && nb4(m.tf).concat(m.tf).some(n => m.smoke[n] >= 2);
-    if (m.kit.wbk && m.bat > 0 && m.wbk !== need) m.wbk = need
+    const wbkNoetig = !isOut(einsatz.tf) && nachbarKacheln(einsatz.tf).concat(einsatz.tf).some(kachel => einsatz.smoke[kachel] >= 2);
+    if (einsatz.kit.wbk && einsatz.bat > 0 && einsatz.wbk !== wbkNoetig) einsatz.wbk = wbkNoetig
   }
-  const out = isOut(m.tf),
-    fireLeft = m.fire.some(Boolean),
-    persLeft = m.persons.some(p => p.st !== 'out'),
-    done = !fireLeft && !persLeft,
-    low = !out && (BOT.ret || m.air <= 2 * exitBar() + 45 || (BOT.idle | 0) >= 3);
-  if (low) BOT.ret = 1;
-  if (out) BOT.ret = 0;
-  const run = x => {
-    if (x === 2) {
+
+  const draussen = isOut(einsatz.tf),
+    feuerUebrig = einsatz.fire.some(Boolean),
+    personenUebrig = einsatz.persons.some(person => person.st !== 'out'),
+    fertig = !feuerUebrig && !personenUebrig,
+    rueckzug = !draussen && (BOT.ret || einsatz.air <= 2 * rueckwegLuft() + 45 || (BOT.idle | 0) >= 3);
+  if (rueckzug) BOT.ret = 1;
+  if (draussen) BOT.ret = 0;
+
+  // Wertet das Ergebnis von botHandle/botGehe aus: true heißt „Schritt erledigt, aufhören“.
+  // Bei zu wenig AP wird die Runde beendet, bei Erfolg der Leerlauf-Zähler zurückgesetzt.
+  const ausfuehren = ergebnis => {
+    if (ergebnis === 2) {
       BOT.say = 'Runde beenden';
       endRound();
       return true
     }
-    if (x === 1) BOT.idle = 0;
-    return x === 1
+    if (ergebnis === 1) BOT.idle = 0;
+    return ergebnis === 1
   };
-  if (m.round === 1 && !BOT.init) {
+
+  if (einsatz.round === 1 && !BOT.init) {
     BOT.init = 1;
     BOT.idle = 0;
     BOT.call = null
   }
-  const near = i => nb4(m.tf).includes(i);
-  if (m.round > 70) {
+
+  // Prüft, ob eine Kachel direkt neben dem Truppführer liegt.
+  // Schaut in der Nachbarliste seiner Kachel nach.
+  const istNachbar = kachel => nachbarKacheln(einsatz.tf).includes(kachel);
+
+  if (einsatz.round > 70) {
     endMission();
     return
   }
-  if (out && !done && m.air < 120 && !m.t2 && m.round > 1 && m.carry < 0 && !m.fol.length) {
-    if (run(bDo(-1, 'Truppwechsel', 'Truppwechsel: frische Flaschen'))) return
+
+  if (draussen && !fertig && einsatz.air < 120 && !einsatz.t2 && einsatz.round > 1 && einsatz.carry < 0 && !einsatz.fol.length) {
+    if (ausfuehren(botHandle(-1, 'Truppwechsel', 'Truppwechsel: frische Flaschen'))) return
   }
-  if (out && (done || m.air < 120 || (BOT.idle | 0) >= 3) && m.carry < 0 && !m.fol.length) {
+
+  if (draussen && (fertig || einsatz.air < 120 || (BOT.idle | 0) >= 3) && einsatz.carry < 0 && !einsatz.fol.length) {
     BOT.say = 'Einsatz beenden';
     endMission();
     return
   }
-  if (!out && (m.carry >= 0 || m.fol.length || low || done)) {
-    const outs = [];
-    for (let i = 0; i < N; i++)
-      if (isOut(i)) outs.push(i);
-    if (run(bGo(outs, m.carry >= 0 || m.fol.length ? 'bringt die Person nach draußen' : low ? 'Rückzug: die Luft wird knapp' : 'Auftrag erledigt, raus'))) return;
+
+  if (!draussen && (einsatz.carry >= 0 || einsatz.fol.length || rueckzug || fertig)) {
+    const ausgaenge = [];
+    for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
+      if (isOut(kachel)) ausgaenge.push(kachel);
+    if (ausfuehren(botGehe(ausgaenge, einsatz.carry >= 0 || einsatz.fol.length ? 'bringt die Person nach draußen' : rueckzug ? 'Rückzug: die Luft wird knapp' : 'Auftrag erledigt, raus'))) return;
     endRound();
     return
   }
+
   // Eingeschlossen ohne Strahlrohr: Mayday absetzen und warten
-  if (!out && !m.nozzle && trapped()) {
-    if (!m.may && run(bDo(-1, 'Funk: Mayday', 'eingeschlossen – setzt Mayday ab'))) return;
+  if (!draussen && !einsatz.nozzle && trapped()) {
+    if (!einsatz.may && ausfuehren(botHandle(-1, 'Funk: Mayday', 'eingeschlossen – setzt Mayday ab'))) return;
     endRound();
     return
   }
-  if (!m.nozzle && m.carry < 0 && m.noz >= 0) {
-    if (m.tf === m.noz || near(m.noz)) {
-      if (run(bDo(-1, 'Strahlrohr aufnehmen'))) return
-    } else if (run(bGo([m.noz, ...nb4(m.noz)], 'holt das Strahlrohr'))) return
+
+  if (!einsatz.nozzle && einsatz.carry < 0 && einsatz.noz >= 0) {
+    if (einsatz.tf === einsatz.noz || istNachbar(einsatz.noz)) {
+      if (ausfuehren(botHandle(-1, 'Strahlrohr aufnehmen'))) return
+    } else if (ausfuehren(botGehe([einsatz.noz, ...nachbarKacheln(einsatz.noz)], 'holt das Strahlrohr'))) return
   }
-  const vf = [];
-  for (let i = 0; i < N; i++)
-    if (m.fire[i] && m.vis[i]) vf.push(i);
-  vf.sort((a, b) => md(a, m.tf) - md(b, m.tf));
+
+  const sichtbaresFeuer = [];
+  for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
+    if (einsatz.fire[kachel] && einsatz.vis[kachel]) sichtbaresFeuer.push(kachel);
+  sichtbaresFeuer.sort((a, b) => kachelAbstand(a, einsatz.tf) - kachelAbstand(b, einsatz.tf));
+
   // Heiße Gasflasche zuerst kühlen
-  for (const n of GAS) {
-    const G0 = m.gas && m.gas[n],
-      t = furnTile(n);
-    if (!G0 || G0.st !== 'ok' || G0.h < 1 || !m.vis[t] || !m.nozzle) continue;
-    if (near(t)) {
-      if (run(bDo(t, 'Gasflasche kühlen', 'kühlt die Gasflasche'))) return
-    } else if (run(bGo(nb4(t), 'geht zur heißen Gasflasche'))) return
+  for (const moebelNr of GASFLASCHEN) {
+    const flasche = einsatz.gas && einsatz.gas[moebelNr],
+      flaschenKachel = ersteMoebelKachel(moebelNr);
+    if (!flasche || flasche.st !== 'ok' || flasche.h < 1 || !einsatz.vis[flaschenKachel] || !einsatz.nozzle) continue;
+    if (istNachbar(flaschenKachel)) {
+      if (ausfuehren(botHandle(flaschenKachel, 'Gasflasche kühlen', 'kühlt die Gasflasche'))) return
+    } else if (ausfuehren(botGehe(nachbarKacheln(flaschenKachel), 'geht zur heißen Gasflasche'))) return
   }
-  for (const f of vf)
-    if (m.nozzle && reach(f)) {
-      if (run(bDo(f, 'Sprühstrahl:', 'löscht mit dem Sprühstrahl'))) return
+
+  for (const feuerKachel of sichtbaresFeuer)
+    if (einsatz.nozzle && reach(feuerKachel)) {
+      if (ausfuehren(botHandle(feuerKachel, 'Sprühstrahl:', 'löscht mit dem Sprühstrahl'))) return
     }
-  for (const p of m.persons)
-    if (p.st === 'crouch' && (m.vis[p.i] || p.found)) {
-      if (near(p.i)) {
-        if (run(bDo(p.i, 'Person mitnehmen', 'nimmt die Person mit'))) return
-      } else if (run(bGo(nb4(p.i), 'geht zur Person'))) return
+
+  for (const person of einsatz.persons)
+    if (person.st === 'crouch' && (einsatz.vis[person.i] || person.found)) {
+      if (istNachbar(person.i)) {
+        if (ausfuehren(botHandle(person.i, 'Person mitnehmen', 'nimmt die Person mit'))) return
+      } else if (ausfuehren(botGehe(nachbarKacheln(person.i), 'geht zur Person'))) return
     }
-  for (const p of m.persons)
-    if (p.st === 'lying' && (m.vis[p.i] || p.found)) {
-      if (near(p.i)) {
-        if (run(bDo(p.i, 'Person aufnehmen', 'nimmt die Person auf'))) return
-      } else if (run(bGo(nb4(p.i), 'geht zur Person'))) return
+
+  for (const person of einsatz.persons)
+    if (person.st === 'lying' && (einsatz.vis[person.i] || person.found)) {
+      if (istNachbar(person.i)) {
+        if (ausfuehren(botHandle(person.i, 'Person aufnehmen', 'nimmt die Person auf'))) return
+      } else if (ausfuehren(botGehe(nachbarKacheln(person.i), 'geht zur Person'))) return
     }
-  if (vf.length && m.nozzle) {
-    const goal = [];
-    for (let i = 0; i < N; i++)
-      if (canWalk(i) && vf.some(f => reach(f, i))) goal.push(i);
-    if (run(bGo(goal, 'geht zum Feuer vor'))) return
+
+  if (sichtbaresFeuer.length && einsatz.nozzle) {
+    const standorte = [];
+    for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
+      if (canWalk(kachel) && sichtbaresFeuer.some(feuerKachel => reach(feuerKachel, kachel))) standorte.push(kachel);
+    if (ausfuehren(botGehe(standorte, 'geht zum Feuer vor'))) return
   }
-  if (fireLeft && m.nozzle && !vf.length) {
-    const fr2 = new Set([m.fireRoom]);
-    for (let i = 0; i < N; i++)
-      if (m.fire[i] && m.seen[i] && MAP[i].room) fr2.add(MAP[i].room);
-    let goal = [];
-    for (const r of fr2) goal.push(...ROOMT[r].filter(i => canWalk(i) && !m.vis[i]));
-    if (!goal.length)
-      for (const r of fr2) goal.push(...ROOMT[r].filter(canWalk));
-    if (goal.length && run(bGo(goal, 'geht in den Brandraum vor'))) return
+
+  if (feuerUebrig && einsatz.nozzle && !sichtbaresFeuer.length) {
+    const brandRaeume = new Set([einsatz.fireRoom]);
+    for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
+      if (einsatz.fire[kachel] && einsatz.seen[kachel] && MAP[kachel].room) brandRaeume.add(MAP[kachel].room);
+
+    let ziele = [];
+    for (const raum of brandRaeume) ziele.push(...RAUM_KACHELN[raum].filter(kachel => canWalk(kachel) && !einsatz.vis[kachel]));
+    if (!ziele.length)
+      for (const raum of brandRaeume) ziele.push(...RAUM_KACHELN[raum].filter(canWalk));
+    if (ziele.length && ausfuehren(botGehe(ziele, 'geht in den Brandraum vor'))) return
   }
-  const c = m.cat;
-  if (c && c.st === 'free' && m.vis[c.i]) {
-    if (near(c.i)) {
-      if (run(bDo(c.i, 'Katze einfangen'))) return
-    } else if (run(bGo(nb4(c.i), 'versucht die Katze zu erwischen'))) return
+
+  const katze = einsatz.cat;
+  if (katze && katze.st === 'free' && einsatz.vis[katze.i]) {
+    if (istNachbar(katze.i)) {
+      if (ausfuehren(botHandle(katze.i, 'Katze einfangen'))) return
+    } else if (ausfuehren(botGehe(nachbarKacheln(katze.i), 'versucht die Katze zu erwischen'))) return
   }
-  const unexpl = r => r && (ROOMT[r].some(i => !m.seen[i]) || (r === m.fireRoom && fireLeft) || ROOMT[r].some(i => m.fire[i] && m.seen[i]) || (m.persons.some(p => !p.found) && FURN.some((f, n) => VERSTECK[f[0]] && !m.searched.includes(n) && MAP[furnTile(n)].room === r)));
-  const fireFirst = (a, b) => (MAP[b].sides.some(x => MAP[x].room === m.fireRoom) ? 1 : 0) - (MAP[a].sides.some(x => MAP[x].room === m.fireRoom) ? 1 : 0);
-  const doors = DOORS.filter(i => {
-    const q = MAP[i],
-      d = m.doors[i];
-    return !q.haus && m.seen[i] && (d.st === 'closed' || d.st === 'locked') && q.sides.some(s => unexpl(MAP[s].room))
-  }).sort((a, b) => fireFirst(a, b) || md(a, m.tf) - md(b, m.tf));
-  for (const s of doors) {
-    const d = m.doors[s];
-    if (near(s)) {
-      const r = otherRoom(s);
-      const lab = !d.chk ? 'Tür prüfen' : d.chk === 'heiß' && !m.cool[r] ? 'Raum durch Türspalt kühlen' : d.st === 'locked' && d.known ? (m.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : 'Tür öffnen';
-      if (run(bDo(s, lab))) return
-    } else if (run(bGo(nb4(s), 'geht zur nächsten Tür'))) return
+
+  // Prüft, ob es in einem Raum noch etwas zu tun gibt (Ungesehenes, Feuer oder undurchsuchte Verstecke).
+  // Verknüpft die einzelnen Bedingungen mit „oder“.
+  const unerforscht = raum => raum && (RAUM_KACHELN[raum].some(kachel => !einsatz.seen[kachel]) || (raum === einsatz.fireRoom && feuerUebrig) || RAUM_KACHELN[raum].some(kachel => einsatz.fire[kachel] && einsatz.seen[kachel]) || (einsatz.persons.some(person => !person.found) && MOEBEL_LISTE.some((moebel, moebelNr) => VERSTECK[moebel[0]] && !einsatz.searched.includes(moebelNr) && MAP[ersteMoebelKachel(moebelNr)].room === raum)));
+
+  // Sortierhilfe: Türen, die an den Brandraum grenzen, kommen zuerst.
+  // Vergleicht, ob eine der beiden Seiten der Türen im Brandraum liegt.
+  const fireFirst = (a, b) => (MAP[b].sides.some(seite => MAP[seite].room === einsatz.fireRoom) ? 1 : 0) - (MAP[a].sides.some(seite => MAP[seite].room === einsatz.fireRoom) ? 1 : 0);
+
+  const tueren = DOORS.filter(tuerKachel => {
+    const feld = MAP[tuerKachel],
+      tuer = einsatz.doors[tuerKachel];
+    return !feld.haus && einsatz.seen[tuerKachel] && (tuer.st === 'closed' || tuer.st === 'locked') && feld.sides.some(seite => unerforscht(MAP[seite].room))
+  }).sort((a, b) => fireFirst(a, b) || kachelAbstand(a, einsatz.tf) - kachelAbstand(b, einsatz.tf));
+  for (const tuerKachel of tueren) {
+    const tuer = einsatz.doors[tuerKachel];
+    if (istNachbar(tuerKachel)) {
+      const raum = otherRoom(tuerKachel);
+      const handlung = !tuer.chk ? 'Tür prüfen' : tuer.chk === 'heiß' && !einsatz.cool[raum] ? 'Raum durch Türspalt kühlen' : tuer.st === 'locked' && tuer.known ? (einsatz.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : 'Tür öffnen';
+      if (ausfuehren(botHandle(tuerKachel, handlung))) return
+    } else if (ausfuehren(botGehe(nachbarKacheln(tuerKachel), 'geht zur nächsten Tür'))) return
   }
-  if (m.persons.some(p => p.st === 'hidden') && BOT.shout !== m.round && m.round % 3 === 1 && !out) {
-    BOT.shout = m.round;
-    if (run(bDo(-1, 'Rufen', 'ruft nach Vermissten'))) return
+
+  if (einsatz.persons.some(person => person.st === 'hidden') && BOT.shout !== einsatz.round && einsatz.round % 3 === 1 && !draussen) {
+    BOT.shout = einsatz.round;
+    if (ausfuehren(botHandle(-1, 'Rufen', 'ruft nach Vermissten'))) return
   }
-  const tgt = m.call && m.call.to >= 0 ? m.call.to : m.tf;
-  if (m.call) BOT.call = m.call.to;
-  const ref = BOT.call != null ? BOT.call : m.tf;
-  if (m.persons.some(p => !p.found)) {
-    const fs = FURN.map((f, n) => n).filter(n => VERSTECK[FURN[n][0]] && !m.searched.includes(n) && furnTiles(n).some(i => m.seen[i])).sort((a, b) => md(furnTile(a), ref) - md(furnTile(b), ref));
-    for (const n of fs) {
-      const ft = furnTiles(n);
-      if (ft.some(near)) {
-        if (run(bDo(ft.find(near), M[FURN[n][0]].n + ' durchsuchen'))) return
-      } else if (run(bGo(ft.flatMap(nb4), 'durchsucht die Verstecke'))) return
+
+  const rufZiel = einsatz.call && einsatz.call.to >= 0 ? einsatz.call.to : einsatz.tf;
+  if (einsatz.call) BOT.call = einsatz.call.to;
+  const bezugsKachel = BOT.call != null ? BOT.call : einsatz.tf;
+  if (einsatz.persons.some(person => !person.found)) {
+    const verstecke = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]] && !einsatz.searched.includes(moebelNr) && alleMoebelKacheln(moebelNr).some(kachel => einsatz.seen[kachel])).sort((a, b) => kachelAbstand(ersteMoebelKachel(a), bezugsKachel) - kachelAbstand(ersteMoebelKachel(b), bezugsKachel));
+    for (const moebelNr of verstecke) {
+      const moebelKacheln = alleMoebelKacheln(moebelNr);
+      if (moebelKacheln.some(istNachbar)) {
+        if (ausfuehren(botHandle(moebelKacheln.find(istNachbar), MOEBEL[MOEBEL_LISTE[moebelNr][0]].n + ' durchsuchen'))) return
+      } else if (ausfuehren(botGehe(moebelKacheln.flatMap(nachbarKacheln), 'durchsucht die Verstecke'))) return
     }
   }
-  const fr = [];
-  for (let i = 0; i < N; i++)
-    if (!isOut(i) && canWalk(i) && nb4(i).some(n => !m.seen[n])) fr.push(i);
-  if (fr.length && run(bGo(fr, 'erkundet das Haus'))) return;
-  if (!fireLeft && m.smoke.some(Boolean)) {
-    const open = WINS.some(w => m.wins[w] !== 'zu');
-    if (!open) {
-      for (const w of WINS) {
-        if (winSpots(w).includes(m.tf)) {
-          if (run(bDo(w, 'Fenster öffnen', 'öffnet ein Fenster'))) return
+
+  const grenzKacheln = [];
+  for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
+    if (!isOut(kachel) && canWalk(kachel) && nachbarKacheln(kachel).some(nachbar => !einsatz.seen[nachbar])) grenzKacheln.push(kachel);
+  if (grenzKacheln.length && ausfuehren(botGehe(grenzKacheln, 'erkundet das Haus'))) return;
+
+  if (!feuerUebrig && einsatz.smoke.some(Boolean)) {
+    const fensterOffen = WINS.some(fenster => einsatz.wins[fenster] !== 'zu');
+    if (!fensterOffen) {
+      for (const fenster of WINS) {
+        if (fensterStandorte(fenster).includes(einsatz.tf)) {
+          if (ausfuehren(botHandle(fenster, 'Fenster öffnen', 'öffnet ein Fenster'))) return
         }
       }
-      const ws = WINS.flatMap(winSpots);
-      if (run(bGo(ws, 'geht zum Fenster'))) return
-    } else if (!m.fan && !m.funk) {
-      if (run(bDo(-1, 'Funk: Lüfter starten', 'fordert den Lüfter an'))) return
+      const fensterPlaetze = WINS.flatMap(fensterStandorte);
+      if (ausfuehren(botGehe(fensterPlaetze, 'geht zum Fenster'))) return
+    } else if (!einsatz.fan && !einsatz.funk) {
+      if (ausfuehren(botHandle(-1, 'Funk: Lüfter starten', 'fordert den Lüfter an'))) return
     }
   }
+
   BOT.idle = (BOT.idle | 0) + 1;
   BOT.say = 'sichert und wartet';
   endRound()

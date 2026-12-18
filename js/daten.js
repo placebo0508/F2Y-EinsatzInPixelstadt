@@ -3,9 +3,9 @@
    ---------------------------------------------------------------------
    Spielstand, Einstellungen und das Erzeugen eines Einsatzes.
 
-   S      aktueller Zustand im Browserfenster (Bildschirm, gepackte Ausrüstung,
-          laufender Einsatz S.m, letzter Bericht S.rep)
-   STORE  dauerhafter Spielstand im Browser (localStorage 'innenangriff-v1'):
+   ZUSTAND aktueller Zustand im Browserfenster (Bildschirm, gepackte Ausrüstung,
+          laufender Einsatz ZUSTAND.m, letzter Bericht ZUSTAND.rep)
+   SPIELSTAND  dauerhafter Spielstand im Browser (localStorage 'innenangriff-v1'):
           Bestwert, Abzeichen, Profil, Brandschutzbudget, Gerätehaus, Leben
    DIFF   Schwierigkeitsgrade: cap = höchster erreichbarer Dienstgrad,
           rate = Euro je 100 Punkte, start = Startbudget, np = Anzahl Vermisste,
@@ -16,7 +16,7 @@
    ITEMS  Ausrüstung mit Gewicht, Mindest- und Höchstzahl und Beschreibung
    ===================================================================== */
 // Zustand der laufenden Sitzung (geht beim Neuladen verloren, außer über die Wiederherstellung in start.js)
-let S = {
+let ZUSTAND = {
   scr: 'title',
   kit: {
     schlauch: 2,
@@ -36,7 +36,7 @@ let S = {
 };
 
 // Dauerhafter Spielstand; wird unten aus dem Browser geladen und mit saveStore() gespeichert
-let STORE = {
+let SPIELSTAND = {
   best: -1,
   got: [],
   v2: 1,
@@ -47,26 +47,27 @@ let STORE = {
 
 // Gespeicherten Stand laden; alte Spielstände (ohne v2) werden auf die neue Dienstgrad-Zählung umgestellt
 try {
-  const v = JSON.parse(localStorage.getItem('innenangriff-v1') || 'null');
-  if (v) {
-    if (!v.v2) {
-      v.best = v.best >= 0 ? v.best + 1 : -1;
-      v.got = (v.got || []).map(k => k + 1);
-      v.v2 = 1
+  const gespeichert = JSON.parse(localStorage.getItem('innenangriff-v1') || 'null');
+  if (gespeichert) {
+    if (!gespeichert.v2) {
+      gespeichert.best = gespeichert.best >= 0 ? gespeichert.best + 1 : -1;
+      gespeichert.got = (gespeichert.got || []).map(stufe => stufe + 1);
+      gespeichert.v2 = 1
     }
-    STORE = {
-      ...STORE,
-      ...v
+
+    SPIELSTAND = {
+      ...SPIELSTAND,
+      ...gespeichert
     }
   }
-} catch (e) {}
-if (!STORE.prof) STORE.prof = {
+} catch (fehler) {}
+if (!SPIELSTAND.prof) SPIELSTAND.prof = {
   name: '',
   g: 'm',
   ff: '',
   set: 0
 };
-if (STORE.prof.set && !STORE.prof.d) STORE.prof.set = 0;
+if (SPIELSTAND.prof.set && !SPIELSTAND.prof.d) SPIELSTAND.prof.set = 0;
 
 // Schwierigkeitsgrade Leicht / Mittel / Schwer (Bedeutung der Felder siehe Kopf der Datei)
 const DIFF = {
@@ -124,22 +125,24 @@ const DIFF = {
 };
 
 // Ab dieser Hitze züngeln in einem belüfteten Brandraum Flammen durch die Rauchschicht (Rollover)
-const ROLL = 8;
+const ROLLOVER_HITZE = 8;
 // Punkte je bar unter 50, wenn ein Trupp mit ≤ 45 bar (roter Bereich) das Haus verlässt
-const RED_PEN = 30;
-// Restluft-Bonus: Punkte je bar über 50 beim letzten Verlassen des Hauses (höchstens RESTMAX)
-const REST_PT = 2,
-  RESTMAX = 500;
+const ROT_STRAFE_JE_BAR = 30;
+// Restluft-Bonus: Punkte je bar über 50 beim letzten Verlassen des Hauses (höchstens RESTLUFT_PUNKTE_MAX)
+const RESTLUFT_PUNKTE_JE_BAR = 2,
+  RESTLUFT_PUNKTE_MAX = 500;
 
-// Schwellen des laufenden Einsatzes (im Brandverlauf gelten die Werte von Schwer)
-const thr = () => DIFF[S.m && S.m.diff || 'm'];
+// Liefert die Schwellenwerte des laufenden Einsatzes (im Brandverlauf gelten die Werte von Schwer).
+// Schlägt den im Einsatz gespeicherten Schwierigkeitsgrad in DIFF nach, ersatzweise Mittel.
+const einsatzSchwellen = () => DIFF[ZUSTAND.m && ZUSTAND.m.diff || 'm'];
 
-// Aktueller Schwierigkeitsgrad; im Zuschauen-Modus immer Mittel, im Brandverlauf Schwer. DF() liefert seine Einstellungen.
-const dKey = () => S.sim ? 's' : S.watch ? 'm' : (STORE.prof.d || 'm'),
-  DF = () => DIFF[dKey()];
+// schwierigkeitsKey() liefert den aktuellen Schwierigkeitsgrad, schwierigkeitsDaten() dessen Einstellungen aus DIFF.
+// Im Zuschauen-Modus gilt immer Mittel, im Brandverlauf Schwer, sonst die Wahl im Profil.
+const schwierigkeitsKey = () => ZUSTAND.sim ? 's' : ZUSTAND.watch ? 'm' : (SPIELSTAND.prof.d || 'm'),
+  schwierigkeitsDaten = () => DIFF[schwierigkeitsKey()];
 
 // Höchstzahl je Ausrüstungsteil (so viel liegt auf dem Fahrzeug)
-const FULL = {
+const FAHRZEUG_BELADUNG = {
   schlauch: 4,
   halligan: 1,
   vorhang: 2,
@@ -153,7 +156,7 @@ const FULL = {
 };
 
 // Kaufpreise im Gerätehaus in Euro
-const PRICE = {
+const PREISE = {
   schlauch: 200,
   halligan: 300,
   vorhang: 400,
@@ -166,8 +169,9 @@ const PRICE = {
   rtrupp: 1000
 };
 
-// Gerätehaus beim Start: nur ein C-Schlauch
-const INV0 = () => ({
+// Liefert den Bestand des Gerätehauses beim Start: nur ein C-Schlauch.
+// Erzeugt dazu bei jedem Aufruf ein neues Objekt mit allen Ausrüstungsteilen.
+const startBestand = () => ({
   schlauch: 1,
   halligan: 0,
   vorhang: 0,
@@ -179,32 +183,36 @@ const INV0 = () => ({
   luefter: 0,
   rtrupp: 0
 });
-if (!STORE.inv) STORE.inv = INV0();
-for (const k in FULL)
-  if (STORE.inv[k] == null) STORE.inv[k] = 0;
-if (STORE.lives == null) STORE.lives = 3;
+if (!SPIELSTAND.inv) SPIELSTAND.inv = startBestand();
+for (const teil in FAHRZEUG_BELADUNG)
+  if (SPIELSTAND.inv[teil] == null) SPIELSTAND.inv[teil] = 0;
+if (SPIELSTAND.lives == null) SPIELSTAND.lives = 3;
 
-// Muss Ausrüstung gekauft werden? Nicht auf Leicht und nicht im Zuschauen-Modus.
-const shop = () => !S.watch && dKey() !== 'l';
+// Prüft, ob Ausrüstung gekauft werden muss (nicht auf Leicht und nicht im Zuschauen-Modus).
+// Fragt dazu Zuschauen-Modus und Schwierigkeitsgrad ab.
+const mussKaufen = () => !ZUSTAND.watch && schwierigkeitsKey() !== 'l';
 
-// Was darf eingepackt werden: Bestand im Gerätehaus oder alles
-const avail = () => shop() ? {
-  ...STORE.inv
+// Liefert, wie viel von jedem Teil eingepackt werden darf.
+// Gibt je nach mussKaufen() eine Kopie des Gerätehaus-Bestands oder der vollen Fahrzeugbeladung zurück.
+const verfuegbareTeile = () => mussKaufen() ? {
+  ...SPIELSTAND.inv
 } : {
-  ...FULL
+  ...FAHRZEUG_BELADUNG
 };
 
-// Gepackte Ausrüstung auf das Verfügbare begrenzen (mindestens ein Schlauch)
+// Begrenzt die gepackte Ausrüstung auf das Verfügbare (mindestens ein Schlauch).
+// Klemmt jedes Teil zwischen Mindestzahl und verfügbarer Anzahl ein.
 function clampKit() {
-  const a = avail();
-  for (const k in FULL) S.kit[k] = Math.max(k === 'schlauch' ? 1 : 0, Math.min(S.kit[k] | 0, a[k]))
+  const verfuegbar = verfuegbareTeile();
+  for (const teil in FAHRZEUG_BELADUNG) ZUSTAND.kit[teil] = Math.max(teil === 'schlauch' ? 1 : 0, Math.min(ZUSTAND.kit[teil] | 0, verfuegbar[teil]))
 }
 
-// Spielstand im Browser speichern
+// Speichert den dauerhaften Spielstand im Browser.
+// Schreibt SPIELSTAND als JSON in den localStorage und ignoriert Fehler (z. B. privater Modus).
 const saveStore = () => {
   try {
-    localStorage.setItem('innenangriff-v1', JSON.stringify(STORE))
-  } catch (e) {}
+    localStorage.setItem('innenangriff-v1', JSON.stringify(SPIELSTAND))
+  } catch (fehler) {}
 };
 
 // Ausrüstung: [Schlüssel, Name, Gewicht kg, Minimum, Maximum, Beschreibung]
@@ -223,44 +231,50 @@ const ITEMS = [
   ['rtrupp', 'Zusätzlicher Trupp', 0, 0, 1, 'Steht neben der Haustür in Bereitschaft. Einmal pro Einsatz per Funk anfordern: holt eine Person, die am Schlauch oder an der Leine liegt.']
 ];
 
-// Gesamtgewicht der Ausrüstung in kg (Strahlrohr und Funkgerät zählen fest 2 kg)
-const weight = k => k.schlauch * 6 + 2 + k.halligan * 7 + k.vorhang * 6 + k.wbk * 2 + k.lampe * .5 + k.haube + k.tuch * 3 + k.leine * 3;
+// Berechnet das Gesamtgewicht einer Ausrüstung in kg (Strahlrohr und Funkgerät zählen fest 2 kg).
+// Multipliziert die Anzahl jedes Teils mit seinem Gewicht und summiert.
+const weight = ausruestung => ausruestung.schlauch * 6 + 2 + ausruestung.halligan * 7 + ausruestung.vorhang * 6 + ausruestung.wbk * 2 + ausruestung.lampe * .5 + ausruestung.haube + ausruestung.tuch * 3 + ausruestung.leine * 3;
 
 // Gewichtsgrenze des Trupps in kg
-const BUD = 32;
+const MAX_GEWICHT = 32;
 
-// Zahl im deutschen Format, z. B. 16.067
-const fmt = n => Math.round(n).toLocaleString('de-DE');
+// Formatiert eine Zahl im deutschen Format, z. B. 16.067.
+// Rundet sie und nutzt toLocaleString mit 'de-DE'.
+const zahlDeutsch = zahl => Math.round(zahl).toLocaleString('de-DE');
 
 /* ---------- Einsatz erzeugen ---------- */
 // Straßennamen für die Alarmmeldung auf dem Pager (Zusatzinfos stehen beim Einsatz)
-const STR = ['Ahornweg', 'Lindenstraße', 'Am Spritzenhaus', 'Brunnengasse', 'Kastanienallee', 'Mühlweg', 'Gartenstraße', 'Birkenring', 'Am Pixelpark', 'Holunderweg', 'Rosengasse', 'Eichendorffstraße'];
+const STRASSEN = ['Ahornweg', 'Lindenstraße', 'Am Spritzenhaus', 'Brunnengasse', 'Kastanienallee', 'Mühlweg', 'Gartenstraße', 'Birkenring', 'Am Pixelpark', 'Holunderweg', 'Rosengasse', 'Eichendorffstraße'];
 
-/** Nächsten Einsatz zufällig wählen (nie zweimal hintereinander derselbe) und laden.
- *  keep = true: die Wahl nicht im Spielstand merken (Zuschauen). */
+// Wählt den nächsten Einsatz zufällig (nie zweimal hintereinander derselbe) und lädt ihn.
+// Zieht aus allen Einsätzen außer dem letzten, merkt sich die Wahl im Spielstand und ruft useLevel auf.
+// keep = true: die Wahl nicht im Spielstand merken (Zuschauen).
 function nextLevel(keep) {
-  const ks = Object.keys(LEVELS),
-    last = STORE.lastLvl,
-    pool = ks.length > 1 ? ks.filter(k => k !== last) : ks,
+  const alleKeys = Object.keys(LEVELS),
+    letzter = SPIELSTAND.lastLvl,
+    auswahl = alleKeys.length > 1 ? alleKeys.filter(kandidat => kandidat !== letzter) : alleKeys,
     // Zum Testen: index.html?lvl=werkstatt erzwingt einen Einsatz
-    force = new URLSearchParams(location.search).get('lvl'),
-    k = force && LEVELS[force] ? force : pick(pool);
+    erzwungen = new URLSearchParams(location.search).get('lvl'),
+    gewaehlt = erzwungen && LEVELS[erzwungen] ? erzwungen : zufallsElement(auswahl);
+
   if (!keep) {
-    STORE.lastLvl = k;
+    SPIELSTAND.lastLvl = gewaehlt;
     saveStore()
   }
-  useLevel(k)
+
+  useLevel(gewaehlt)
 }
 
-/** Erzeugt einen neuen Einsatz mit der gepackten Ausrüstung kit.
- *  - Türen zufällig offen, zu oder abgeschlossen
- *  - Brandraum nach Wahrscheinlichkeit (FS), das Feuer brennt 4 Runden vor
- *  - Erwachsener (50 % ansprechbar), Kind in einem Versteck, auf Schwer eine ältere Person
- *  - Katze immer im Haus, aber nicht im Brandraum
- *  - Lagemeldung (m.lage) und Alarmtext für den Pager (m.alarm)
- *  Rückgabe: der Einsatz-Zustand m (wird zu S.m). */
+// Erzeugt einen neuen Einsatz mit der gepackten Ausrüstung kit.
+// Legt den Einsatz-Zustand an, verteilt Türzustände, Feuer, Personen und Katze, lässt das Feuer vorbrennen und schreibt Lage- und Alarmmeldung.
+//  - Türen zufällig offen, zu oder abgeschlossen
+//  - Brandraum nach Wahrscheinlichkeit (LEVEL.feuer), das Feuer brennt 4 Runden vor
+//  - Erwachsener (50 % ansprechbar), Kind in einem Versteck, auf Schwer eine ältere Person
+//  - Katze immer im Haus, aber nicht im Brandraum
+//  - Lagemeldung (lage) und Alarmtext für den Pager (alarm)
+// Rückgabe: der Einsatz-Zustand (wird zu ZUSTAND.m).
 function makeMission(kit) {
-  const m = {
+  const einsatz = {
     ver: 1,
     round: 1,
     ap: 6,
@@ -270,20 +284,20 @@ function makeMission(kit) {
       ...kit
     },
     maxHose: kit.schlauch * 15,
-    tf: id(...LEVEL.start[0]),
-    tm: id(...LEVEL.start[1]),
-    hose: [id(...LEVEL.start[0])],
+    tf: kachelNr(...LEVEL.start[0]),
+    tm: kachelNr(...LEVEL.start[1]),
+    hose: [kachelNr(...LEVEL.start[0])],
     nozzle: true,
     noz: -1,
     leine: [],
     leineOn: false,
     leineUsed: false,
-    smoke: Array(N).fill(0),
-    fire: Array(N).fill(0),
-    expo: Array(N).fill(0),
-    burnt: Array(N).fill(0),
-    seen: Array(N).fill(0),
-    vis: Array(N).fill(0),
+    smoke: Array(KACHEL_ANZAHL).fill(0),
+    fire: Array(KACHEL_ANZAHL).fill(0),
+    expo: Array(KACHEL_ANZAHL).fill(0),
+    burnt: Array(KACHEL_ANZAHL).fill(0),
+    seen: Array(KACHEL_ANZAHL).fill(0),
+    vis: Array(KACHEL_ANZAHL).fill(0),
     doors: {},
     wins: {},
     heat: {},
@@ -315,7 +329,7 @@ function makeMission(kit) {
       trupp2: 0,
       sich: 0
     },
-    diff: dKey(),
+    diff: schwierigkeitsKey(),
     opened: {},
     fo: {},
     rollSaid: {},
@@ -339,17 +353,20 @@ function makeMission(kit) {
     lvl: LEVEL.key,
     lage: []
   };
-  for (const r in RN) {
-    m.heat[r] = 0;
-    m.cool[r] = 0
+
+  for (const raum in RAUM_NAME) {
+    einsatz.heat[raum] = 0;
+    einsatz.cool[raum] = 0
   }
-  const ZU = new Set((LEVEL.zu || []).map(([x, y]) => id(x, y)));
-  DOORS.forEach(i => {
-    const q = MAP[i];
-    m.doors[i] = q.haus ? {
+
+  // Türen: in LEVEL.zu genannte sind immer zu, die übrigen zufällig offen, zu oder abgeschlossen
+  const immerZu = new Set((LEVEL.zu || []).map(([x, y]) => kachelNr(x, y)));
+  DOORS.forEach(tuerKachel => {
+    const feld = MAP[tuerKachel];
+    einsatz.doors[tuerKachel] = feld.haus ? {
       st: 'haus'
     } : {
-      st: ZU.has(i) ? 'closed' : rnd() < .45 ? 'open' : rnd() < .85 ? 'closed' : 'locked',
+      st: immerZu.has(tuerKachel) ? 'closed' : zufallsZahl() < .45 ? 'open' : zufallsZahl() < .85 ? 'closed' : 'locked',
       v: false,
       burn: 0,
       sp: [0, 0],
@@ -357,141 +374,159 @@ function makeMission(kit) {
       known: 0
     }
   });
-  WINS.forEach(i => m.wins[i] = 'zu');
-  const FS = LEVEL.feuer.map(([r, t, p]) => [r, t.map(xy => id(...xy)), p]);
-  let u = rnd(),
-    fs = FS[0];
-  for (const f of FS) {
-    if (u < f[2]) {
-      fs = f;
+  WINS.forEach(fensterKachel => einsatz.wins[fensterKachel] = 'zu');
+
+  // Brandraum nach Wahrscheinlichkeit auswählen und anzünden
+  const brandOrte = LEVEL.feuer.map(([raum, kacheln, wahrscheinlichkeit]) => [raum, kacheln.map(koordinaten => kachelNr(...koordinaten)), wahrscheinlichkeit]);
+  let zufall = zufallsZahl(),
+    brand = brandOrte[0];
+  for (const kandidat of brandOrte) {
+    if (zufall < kandidat[2]) {
+      brand = kandidat;
       break
     }
-    u -= f[2]
+    zufall -= kandidat[2]
   }
-  m.fireRoom = fs[0];
-  fs[1].forEach(i => m.fire[i] = 1);
-  m.gas = {};
-  GAS.forEach(n => m.gas[n] = {
+  einsatz.fireRoom = brand[0];
+  brand[1].forEach(kachel => einsatz.fire[kachel] = 1);
+
+  einsatz.gas = {};
+  GASFLASCHEN.forEach(moebelNr => einsatz.gas[moebelNr] = {
     st: 'ok',
     h: 0,
     cool: 0,
     warn: 0
   });
-  let ad = -1,
+
+  // Personen verteilen
+  let erwachsenenKachel = -1,
     awake = false;
   if (LEVEL.personen) {
     // Einsatz mit eigener Personenliste (siehe Kopf von einsaetze/efh.js)
-    const used = new Set();
-    for (const e of LEVEL.personen) {
-      if (e.schwer && DF().np <= 2) continue;
-      if (e.k === 'child') {
-        const HC = FURN.map((f, n) => n).filter(n => VERSTECK[FURN[n][0]] && MAP[furnTile(n)].room !== m.fireRoom && !used.has(furnTile(n)));
-        if (!HC.length) continue;
-        const hn = pick(HC);
-        used.add(furnTile(hn));
-        m.persons.push({
+    const belegt = new Set();
+    for (const eintrag of LEVEL.personen) {
+      if (eintrag.schwer && schwierigkeitsDaten().np <= 2) continue;
+
+      if (eintrag.k === 'child') {
+        const verstecke = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]] && MAP[ersteMoebelKachel(moebelNr)].room !== einsatz.fireRoom && !belegt.has(ersteMoebelKachel(moebelNr)));
+        if (!verstecke.length) continue;
+
+        const versteck = zufallsElement(verstecke);
+        belegt.add(ersteMoebelKachel(versteck));
+        einsatz.persons.push({
           k: 'child',
-          i: furnTile(hn),
+          i: ersteMoebelKachel(versteck),
           st: 'hidden',
           hp: 500,
           hood: false,
-          furn: hn,
+          furn: versteck,
           found: false,
-          n: e.n || 'Kind'
+          n: eintrag.n || 'Kind'
         });
         continue
       }
-      const cand = e.at.map(([x, y]) => id(x, y)).filter(i => MAP[i].room !== m.fireRoom && !used.has(i) && MAP[i].f < 0);
-      if (!cand.length) continue;
-      const i = pick(cand),
-        aw = rnd() < (e.wach ?? .5);
-      used.add(i);
-      m.persons.push({
-        k: e.k || 'adult',
-        look: e.look || '',
-        n: e.n || 'Person',
-        flee: !!e.flieht,
-        i,
-        st: aw ? 'crouch' : 'lying',
-        awake: aw,
+
+      const kandidaten = eintrag.at.map(([x, y]) => kachelNr(x, y)).filter(kachel => MAP[kachel].room !== einsatz.fireRoom && !belegt.has(kachel) && MAP[kachel].f < 0);
+      if (!kandidaten.length) continue;
+
+      const personKachel = zufallsElement(kandidaten),
+        ansprechbar = zufallsZahl() < (eintrag.wach ?? .5);
+      belegt.add(personKachel);
+      einsatz.persons.push({
+        k: eintrag.k || 'adult',
+        look: eintrag.look || '',
+        n: eintrag.n || 'Person',
+        flee: !!eintrag.flieht,
+        i: personKachel,
+        st: ansprechbar ? 'crouch' : 'lying',
+        awake: ansprechbar,
         hp: 500,
         hood: false,
         furn: -1,
         found: false
       });
-      if (aw) awake = true
+      if (ansprechbar) awake = true
     }
   } else {
-  const AD = LEVEL.leute.map(([x, y]) => id(x, y)).filter(i => MAP[i].room !== m.fireRoom);
-  ad = pick(AD);
-  awake = rnd() < .5;
-  m.persons.push({
-    k: 'adult',
-    i: ad,
-    st: awake ? 'crouch' : 'lying',
-    awake,
-    hp: 500,
-    hood: false,
-    furn: -1,
-    found: false
-  });
-  const HID = FURN.map((f, n) => n).filter(n => VERSTECK[FURN[n][0]] && MAP[furnTile(n)].room !== m.fireRoom && MAP[furnTile(n)].room !== MAP[ad].room);
-  const hn = pick(HID.length ? HID : FURN.map((f, n) => n).filter(n => VERSTECK[FURN[n][0]]));
-  m.persons.push({
-    k: 'child',
-    i: furnTile(hn),
-    st: 'hidden',
-    hp: 500,
-    hood: false,
-    furn: hn,
-    found: false
-  });
-  if (DF().np > 2) {
-    const AD2 = AD.filter(i => MAP[i].room !== MAP[ad].room && i !== furnTile(hn));
-    if (AD2.length) m.persons.push({
-      k: 'senior',
-      i: pick(AD2),
-      st: 'lying',
+    const orte = LEVEL.leute.map(([x, y]) => kachelNr(x, y)).filter(kachel => MAP[kachel].room !== einsatz.fireRoom);
+    erwachsenenKachel = zufallsElement(orte);
+    awake = zufallsZahl() < .5;
+    einsatz.persons.push({
+      k: 'adult',
+      i: erwachsenenKachel,
+      st: awake ? 'crouch' : 'lying',
+      awake,
       hp: 500,
       hood: false,
       furn: -1,
       found: false
-    })
+    });
+
+    const verstecke = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]] && MAP[ersteMoebelKachel(moebelNr)].room !== einsatz.fireRoom && MAP[ersteMoebelKachel(moebelNr)].room !== MAP[erwachsenenKachel].room);
+    const versteck = zufallsElement(verstecke.length ? verstecke : MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]]));
+    einsatz.persons.push({
+      k: 'child',
+      i: ersteMoebelKachel(versteck),
+      st: 'hidden',
+      hp: 500,
+      hood: false,
+      furn: versteck,
+      found: false
+    });
+
+    if (schwierigkeitsDaten().np > 2) {
+      const orteSenior = orte.filter(kachel => MAP[kachel].room !== MAP[erwachsenenKachel].room && kachel !== ersteMoebelKachel(versteck));
+      if (orteSenior.length) einsatz.persons.push({
+        k: 'senior',
+        i: zufallsElement(orteSenior),
+        st: 'lying',
+        hp: 500,
+        hood: false,
+        furn: -1,
+        found: false
+      })
+    }
   }
-  }
-  const CT = [];
-  for (const r of LEVEL.katze)
-    if (r !== m.fireRoom)
-      for (const i of ROOMT[r])
-        if (MAP[i].f < 0 && !m.persons.some(p => p.i === i)) CT.push(i);
-  m.cat = CT.length ? {
-    i: pick(CT),
+
+  // Katze in einen Raum ohne Feuer setzen
+  const katzenKacheln = [];
+  for (const raum of LEVEL.katze)
+    if (raum !== einsatz.fireRoom)
+      for (const kachel of RAUM_KACHELN[raum])
+        if (MAP[kachel].f < 0 && !einsatz.persons.some(person => person.i === kachel)) katzenKacheln.push(kachel);
+  einsatz.cat = katzenKacheln.length ? {
+    i: zufallsElement(katzenKacheln),
     st: 'free',
     ran: false,
     seen2: false
   } : null;
-  const prev = S.m;
-  S.m = m;
-  if (!S.sim) {
-    for (let k = 0; k < 4; k++) world(true);
+
+  // Feuer 4 Runden vorbrennen lassen
+  const vorherigerEinsatz = ZUSTAND.m;
+  ZUSTAND.m = einsatz;
+  if (!ZUSTAND.sim) {
+    for (let runde = 0; runde < 4; runde++) weltRunde(true);
     // Keller: Rauch staut sich, er startet eine Stufe dichter
     if (LEVEL.zaeh)
-      for (let i = 0; i < N; i++)
-        if (m.smoke[i]) m.smoke[i] = Math.min(3, m.smoke[i] + 1)
+      for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
+        if (einsatz.smoke[kachel]) einsatz.smoke[kachel] = Math.min(3, einsatz.smoke[kachel] + 1)
   }
-  m.persons.forEach(p => p.hp = 500);
-  m.round = 1;
-  m.lage = [
-    ['el', LEVEL.lage ? LEVEL.lage(m, awake) : `Lagemeldung: ${m.persons.length>2?'Drei Personen vermisst: ein Erwachsener, eine ältere Person und ein Kind.':'Zwei Personen vermisst, ein Erwachsener und ein Kind.'} Brand vermutlich ${RIN[m.fireRoom]}.${awake?' Eine Person hat über Notruf angerufen und ist noch ansprechbar.':''}`],
+  einsatz.persons.forEach(person => person.hp = 500);
+  einsatz.round = 1;
+
+  // Meldungen und Pager-Text
+  einsatz.lage = [
+    ['el', LEVEL.lage ? LEVEL.lage(einsatz, awake) : `Lagemeldung: ${einsatz.persons.length>2?'Drei Personen vermisst: ein Erwachsener, eine ältere Person und ein Kind.':'Zwei Personen vermisst, ein Erwachsener und ein Kind.'} Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}.${awake?' Eine Person hat über Notruf angerufen und ist noch ansprechbar.':''}`],
     ['ff', `${truppName()}, zum Innenangriff ${LEVEL.zugang || 'über die Haustür'} vor!`],
     ['nb', LEVEL.nb]
   ];
-  m.alarm = {
-    t: String(6 + Math.floor(rnd() * 17)).padStart(2, '0') + ':' + String(Math.floor(rnd() * 60)).padStart(2, '0'),
-    str: pick(STR) + ' ' + (1 + Math.floor(rnd() * 40)),
-    info: pick(LEVEL.info),
+  einsatz.alarm = {
+    t: String(6 + Math.floor(zufallsZahl() * 17)).padStart(2, '0') + ':' + String(Math.floor(zufallsZahl() * 60)).padStart(2, '0'),
+    str: zufallsElement(STRASSEN) + ' ' + (1 + Math.floor(zufallsZahl() * 40)),
+    info: zufallsElement(LEVEL.info),
     stich: LEVEL.stich
   };
-  S.m = prev;
-  return m
+  ZUSTAND.m = vorherigerEinsatz;
+
+  return einsatz
 }

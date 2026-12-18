@@ -149,7 +149,9 @@ LEVELS.keller = {
     wach: .5,
     schwer: true
   }],
-  lage: (m, wach) => `Lagemeldung: Kellerbrand im Mehrfamilienhaus. ${m.persons.length > 1 ? 'Zwei Bewohner sind in den Keller gegangen und nicht zurückgekommen.' : 'Ein Bewohner wollte Wäsche holen und ist nicht zurückgekommen.'} Brand vermutlich ${RIN[m.fireRoom]}.${wach ? ' Aus dem Keller sind Hilferufe zu hören.' : ''} Der Kellergang ist lang und dicht verraucht.`,
+  // Liefert den Text der Lagemeldung des Einsatzleiters für diesen Einsatz.
+  // Wählt den Satz nach Zahl der Vermissten und setzt Brandraum und – falls jemand wach ist – Hilferufe ein.
+  lage: (einsatz, wach) => `Lagemeldung: Kellerbrand im Mehrfamilienhaus. ${einsatz.persons.length > 1 ? 'Zwei Bewohner sind in den Keller gegangen und nicht zurückgekommen.' : 'Ein Bewohner wollte Wäsche holen und ist nicht zurückgekommen.'} Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}.${wach ? ' Aus dem Keller sind Hilferufe zu hören.' : ''} Der Kellergang ist lang und dicht verraucht.`,
   zugang: 'über die Kelleraußentreppe',
   nbName: 'Hausmeister',
   katze: ['wasch'],
