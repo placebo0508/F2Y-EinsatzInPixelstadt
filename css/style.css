@@ -945,6 +945,41 @@ h3 {
   padding-top: 10px
 }
 
+/* Schmale Handys: Bericht-Tabelle muss in die Breite passen (Punkte nicht seitlich herausschieben) */
+@media (max-width:520px) {
+  .paper {
+    padding: 16px 12px
+  }
+
+  .paper h2 {
+    font-size: 28px
+  }
+
+  .paper table {
+    font-size: 14px
+  }
+
+  /* Lange Wörter der ersten Spalte nur im Notfall trennen; die Mittelspalte ist kleiner gesetzt */
+  .paper td:first-child {
+    hyphens: auto
+  }
+
+  .paper td:nth-child(2) {
+    padding: 6px 6px;
+    font-size: 12px;
+    overflow-wrap: anywhere
+  }
+
+  .paper tr.sum td {
+    font-size: 18px
+  }
+
+  /* Summe darf umbrechen: „5.236“ und „(63 %)“ untereinander */
+  .paper tr.sum td:last-child {
+    white-space: normal
+  }
+}
+
 .award {
   background: var(--pn);
   border: 3px solid var(--k);
