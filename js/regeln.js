@@ -196,7 +196,10 @@ function otherRoom(s) {
   return md(q.sides[0], m.tf) <= md(q.sides[1], m.tf) ? b : a
 }
 
-// Funkspruch oder Meldung. t: tf = Trupp, ff = Fahrzeugführer, zf = Zugführer, el = Einsatzleiter, warn = Warnung, nb = Nachbar
+// Funkrufname des Trupps: „Angriffstrupp <Name>“ (Computer-Trupp im Zuschauen-Modus)
+const truppName = () => S.watch ? 'Computer-Trupp' : 'Angriffstrupp' + (STORE.prof.name ? ' ' + STORE.prof.name : '');
+
+// Funkspruch oder Meldung. t: tf = Trupp, ff = Fahrzeugführer, zf = Zugführer, el = Einsatzleiter, asu = Atemschutzüberwachung, warn = Warnung, nb = Nachbar
 function say(t, x) {
   const m = S.m;
   if (!m) return;
@@ -210,7 +213,7 @@ function say(t, x) {
   });
   if (m.msgs.length > 40) m.msgs.shift();
   radioShow = true;
-  if (t === 'el' || t === 'ff' || t === 'zf') SND.radio();
+  if (t === 'el' || t === 'ff' || t === 'zf' || t === 'asu') SND.radio();
   if (t === 'warn') SND.warn()
 }
 
@@ -483,7 +486,7 @@ function gasCheck() {
     else G0.h = Math.max(0, G0.h - 1);
     if (G0.h && !G0.warn && m.diff !== 's') {
       G0.warn = 1;
-      say(S.sim ? 'sim' : 'tm', S.sim ? `${GASK[FURN[n][0]]} im Brandbereich – sie heizt sich auf.` : `Gasflasche im Brandbereich! ${GASK[FURN[n][0]]} kühlen oder rausbringen!`)
+      say(S.sim ? 'sim' : 'tm', S.sim ? `${GASK[FURN[n][0]]} im Brandbereich – sie heizt sich auf.` : `Gasflasche im Brandbereich! ${GASK[FURN[n][0]]} heizt sich auf!`)
     }
     if (G0.h >= GASMAX[m.diff]) gasBoom(n)
   }
@@ -775,11 +778,18 @@ function stepTo0(n) {
   if (m.nozzle) {
     if (m.hose.length >= 2 && n === m.hose[m.hose.length - 2]) {
       m.hose.pop();
-      eff = 3
+      eff = 3;
+      if (hoseLen() < m.maxHose) m.hoseEnd = false
     } else {
       m.hose.push(n);
       const L = hoseLen();
-      eff = Math.min(3, base + (L >= 45 ? 2 : L > 15 ? 1 : 0))
+      m.hoseMax = Math.max(m.hoseMax | 0, L);
+      eff = Math.min(3, base + (L >= 45 ? 2 : L > 15 ? 1 : 0));
+      // Truppmann (zieht den Schlauch nach) meldet einmal, wenn die ganze Schlauchlänge verlegt ist
+      if (L >= m.maxHose && !m.hoseEnd) {
+        m.hoseEnd = true;
+        say('tm', `„Schlauch ist zu Ende – alle ${m.maxHose} m verlegt. Mit dem Strahlrohr reicht es nicht weiter.“`)
+      }
     }
   } else if (m.leineOn && !isOut(n)) {
     if (m.leine.length >= 2 && n === m.leine[m.leine.length - 2]) m.leine.pop();
@@ -809,7 +819,7 @@ function stepTo0(n) {
     m.red = m.red || [];
     if (m.red[k] == null || b < m.red[k]) {
       m.red[k] = b;
-      say('zf', `„Mit ${b} bar raus? Bei 50 bar pfeift der Restdruckwarner – dann sofort Rückzug!“ (−${RED_PEN * (50 - b)} Punkte)`)
+      say('zf', `„Mit ${b} bar raus? Der Restdruckwarner pfeift bei 50 bar!“ (−${RED_PEN * (50 - b)} Punkte)`)
     }
   }
 }

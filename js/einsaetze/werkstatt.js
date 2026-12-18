@@ -117,16 +117,19 @@ LEVELS.werkstatt = {
     ['reifen', 12, 16]
   ],
   truck: 3,
-  luefter: [6, 18],
+  luefter: [6, 19],
   plane: [
+    // Sicherheitstrupp neben dem Eingang
     [9, 18],
-    [9, 19],
+    [10, 18],
     [13, 18],
     [13, 19]
   ],
+  // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
+  vert: [5, 18],
   start: [
-    [4, 18],
-    [4, 19]
+    [5, 18],
+    [5, 19]
   ],
   // Werkbank und Reifen rechts liegen höchstens 2 Felder vom Schweißwagen entfernt
   feuer: [

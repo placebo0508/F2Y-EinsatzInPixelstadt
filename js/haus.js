@@ -72,6 +72,7 @@ let LEVEL = null,
   FURN = [],
   CORR = new Set(),
   PLANE = [],
+  VERT = -1,
   PLSET = new Set(),
   HAUS = [],
   FAN = [],
@@ -217,6 +218,7 @@ function useLevel(key) {
   if (!FAN.length) FAN = HAUS.slice();
   GAS = FURN.map((f, n) => n).filter(n => GASK[FURN[n][0]]);
   PLANE = L.plane.map(([x, y]) => id(x, y));
+  VERT = id(...(L.vert || L.start[0]));
   PLSET = new Set(PLANE);
   if (typeof resetLayers === 'function') resetLayers()
 }

@@ -109,13 +109,16 @@ LEVELS.gaststaette = {
     ['waschbecken', 2, 13]
   ],
   truck: 5,
-  luefter: [8, 15],
+  luefter: [7, 16],
   plane: [
-    [9, 16],
-    [10, 16],
+    // Sicherheitstrupp neben dem Eingang
+    [8, 15],
+    [9, 15],
     [12, 16],
     [13, 16]
   ],
+  // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
+  vert: [6, 15],
   start: [
     [6, 15],
     [6, 16]

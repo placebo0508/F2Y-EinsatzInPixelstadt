@@ -114,13 +114,16 @@ LEVELS.keller = {
     ['kartons', 7, 8]
   ],
   truck: 5,
-  luefter: [9, 16],
+  luefter: [7, 17],
   plane: [
-    [11, 16],
-    [12, 16],
+    // Sicherheitstrupp neben dem Eingang
+    [8, 16],
+    [9, 16],
     [8, 17],
     [9, 17]
   ],
+  // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
+  vert: [6, 16],
   start: [
     [6, 16],
     [6, 17]

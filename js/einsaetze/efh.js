@@ -114,13 +114,16 @@ LEVELS.efh = {
     ['stuhl', 10, 11]
   ],
   truck: 5,
-  luefter: [9, 14],
+  luefter: [7, 15],
   plane: [
-    [11, 14],
-    [12, 14],
+    // Sicherheitstrupp neben dem Eingang
+    [8, 14],
+    [9, 14],
     [8, 15],
     [9, 15]
   ],
+  // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
+  vert: [6, 14],
   start: [
     [6, 14],
     [6, 15]

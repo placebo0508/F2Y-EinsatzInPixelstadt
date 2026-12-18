@@ -70,8 +70,9 @@ function pickUp(p) {
   if (m.nozzle) {
     m.nozzle = false;
     m.noz = m.tf;
-    say('tf', 'Strahlrohr abgelegt, Person aufgenommen. Raus hier – immer am Schlauch entlang.')
-  } else say('tf', 'Person aufgenommen. Raus hier!');
+    say('tf', 'Strahlrohr abgelegt.')
+  }
+  say('tf', 'Funk an den Fahrzeugführer: „Person gefunden, bringen sie ins Freie.“');
   p.st = 'carried';
   m.carry = m.persons.indexOf(p)
 }
@@ -108,7 +109,7 @@ function checkDoor(s) {
     h = m.heat[r] || 0,
     res = h >= thr().bd ? 'heiß' : h >= 2 ? 'warm' : 'kalt';
   m.doors[s].chk = res;
-  say('tf', `${m.wbk?'Wärmebild':'Handrücken an die Tür'}: Tür ${RZU[r]} ist ${res}.${res==='heiß'?' Gefahr einer Rauchgasexplosion – erst Sprühstoß!':''}`)
+  say('tf', `${m.wbk?'Wärmebild':'Handrücken an die Tür'}: Tür ${RZU[r]} ist ${res}.${res==='heiß'?' Gefahr einer Rauchgasexplosion – erst den Raum durch den Türspalt kühlen!':''}`)
 }
 
 // Ein Leben verlieren (nicht im Zuschauen-Modus und nicht im Brandverlauf)
@@ -263,7 +264,7 @@ function rollCheck() {
     // Der Truppmann warnt erst eine Runde vor dem frühesten Flashover (Rollover ist dann 2 Runden sichtbar)
     if (!thr().warn || !ROOMT[r].some(i => m.vis[i]) || m.rollAt[r] == null || m.tick - m.rollAt[r] < 2) continue;
     m.rollSaid[r] = 1;
-    say('tf', `Truppmann: „Flammen in der Rauchschicht ${RIN[r]} – da kann's gleich durchzünden! Kühlen oder raus!“`)
+    say('tm', `„Flammen in der Rauchschicht ${RIN[r]} – da kann's gleich durchzünden!“`)
   }
 }
 
@@ -344,7 +345,7 @@ function spray(r, atDoor, tile) {
     });
     bump();
     say('tf', 'Wasser ohne Feuer und Hitze – das gibt nur Wasserschaden.')
-  } else say('tf', `Sprühstoß ${RIN[r]}: Die Rauchgase sind abgekühlt.`)
+  } else say('tf', 'Wir haben die Rauchgase abgekühlt.')
 }
 
 // Feuer auf Kachel s löschen (hinterlässt Pfütze und Brandspuren)
@@ -484,7 +485,7 @@ function checkAir() {
   const ex = exitBar();
   if (!isOut(m.tf) && m.air <= 2 * ex + 10 && m.round - m.retSaid >= 3) {
     m.retSaid = m.round;
-    say('warn', 'Rückzugsgrenze erreicht – die Luft reicht nur noch sicher für den Rückweg.')
+    say('asu', `„${truppName()}, euer Atemluftvorrat geht zur Neige. Rückweg antreten!“`)
   }
   return false
 }
@@ -499,7 +500,7 @@ function breath() {
  *  zusätzlichen Trupp bewegen, übrige AP (höchstens 3) in die nächste Runde mitnehmen. */
 /* Einsatzgrundsatz: Bei der Menschenrettung wird ein gefundenes Feuer bekämpft, man geht nicht daran vorbei.
    Verstoß: Am Rundenende ist ein Feuerfeld sichtbar und höchstens 3 Felder entfernt, und der Trupp hat in
-   dieser Runde nicht gelöscht. Die erste solche Runde ist frei (Warnung des Truppmanns), danach −100 je Runde.
+   dieser Runde nicht gelöscht. Die erste solche Runde ist frei (Funkspruch „Feuer gefunden“), danach −100 je Runde.
    Ausnahmen: Person wird getragen oder geführt, Trupp eingeschlossen oder Mayday. */
 function fireRule() {
   const m = S.m;
@@ -511,7 +512,9 @@ function fireRule() {
   }
   if (!m.fireWarn) {
     m.fireWarn = 1;
-    say('tm', '„Da brennt\'s! Wir gehen nicht am Feuer vorbei – erst löschen!“');
+    const fi = m.fire.findIndex((f, i) => f && m.vis[i] && md(i, m.tf) <= 3),
+      fr = MAP[fi].room;
+    say('tf', `Funk an den Fahrzeugführer: „Feuer gefunden${fr && RIN[fr] ? ' ' + RIN[fr] : ''}.“`);
     return
   }
   m.pen.feuer = (m.pen.feuer | 0) + 1;
@@ -608,7 +611,10 @@ function mayday() {
     a: PLANE[0],
     b: PLANE[1]
   };
-  say('warn', 'MAYDAY, MAYDAY, MAYDAY – Angriffstrupp eingeschlossen!');
+  // Standort: Raum des Truppführers (auf einer Türschwelle der angrenzende Raum), im MFH mit Geschoss
+  const rm = MAP[m.tf].room || (nb4(m.tf).map(v => MAP[v].room).find(Boolean)),
+    wo = [LEVEL.geschoss, rm && RIN[rm]].filter(Boolean).join(', ');
+  say('warn', `MAYDAY, MAYDAY, MAYDAY – hier ${truppName()}${wo ? ', ' + wo : ''}, eingeschlossen! Mayday – kommen!`);
   say('zf', 'Verstanden! Sicherheitstrupp geht zur Rettung vor. Bleibt, wo ihr seid.');
   mayMove(0)
 }
@@ -1079,7 +1085,7 @@ function options() {
         o.push(A('Tür öffnen', 1, 1, () => openDoor(s)));
         if (m.kit.halligan) o.push(A('Aufbrechen mit Halligan', 2, 3, () => halligan(s)));
         else if (d.st === 'locked' && d.known) o.push(A('Tür eintreten', 4, 3, () => halligan(s, true)));
-        if (m.nozzle) o.push(A('Sprühstoß an die Tür', 1, 2, () => spray(r, true)))
+        if (m.nozzle) o.push(A('Raum durch Türspalt kühlen', 1, 2, () => spray(r, true)))
       } else {
         if (d.st === 'open') o.push(A('Tür schließen', 1, 1, () => {
           if (m.tm === s) {

@@ -483,7 +483,7 @@ function makeMission(kit) {
   m.round = 1;
   m.lage = [
     ['el', LEVEL.lage ? LEVEL.lage(m, awake) : `Lagemeldung: ${m.persons.length>2?'Drei Personen vermisst: ein Erwachsener, eine ältere Person und ein Kind.':'Zwei Personen vermisst, ein Erwachsener und ein Kind.'} Brand vermutlich ${RIN[m.fireRoom]}.${awake?' Eine Person hat über Notruf angerufen und ist noch ansprechbar.':''}`],
-    ['ff', `${S.watch?'Computer-Trupp':STORE.prof.name?'Trupp '+STORE.prof.name:'Angriffstrupp'}, zum Innenangriff ${LEVEL.zugang || 'über die Haustür'} vor!`],
+    ['ff', `${truppName()}, zum Innenangriff ${LEVEL.zugang || 'über die Haustür'} vor!`],
     ['nb', LEVEL.nb]
   ];
   m.alarm = {

@@ -220,7 +220,7 @@ function botStep() {
     const d = m.doors[s];
     if (near(s)) {
       const r = otherRoom(s);
-      const lab = !d.chk ? 'Tür prüfen' : d.chk === 'heiß' && !m.cool[r] ? 'Sprühstoß an die Tür' : d.st === 'locked' && d.known ? (m.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : 'Tür öffnen';
+      const lab = !d.chk ? 'Tür prüfen' : d.chk === 'heiß' && !m.cool[r] ? 'Raum durch Türspalt kühlen' : d.st === 'locked' && d.known ? (m.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : 'Tür öffnen';
       if (run(bDo(s, lab))) return
     } else if (run(bGo(nb4(s), 'geht zur nächsten Tür'))) return
   }

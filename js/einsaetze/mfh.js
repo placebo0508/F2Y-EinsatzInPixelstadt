@@ -113,16 +113,19 @@ LEVELS.mfh = {
     ['sessel', 11, 3]
   ],
   truck: 5,
-  luefter: [11, 13],
+  luefter: [12, 14],
   plane: [
-    [12, 13],
-    [13, 13],
+    // Sicherheitstrupp neben dem Eingang
+    [9, 13],
+    [10, 13],
     [9, 14],
     [10, 14]
   ],
+  // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
+  vert: [11, 13],
   start: [
-    [7, 13],
-    [7, 14]
+    [11, 13],
+    [11, 14]
   ],
   feuer: [
     ['wohn', [[8, 3], [9, 3]], .25],
@@ -147,6 +150,7 @@ LEVELS.mfh = {
       (nb ? ` Ein Nachbar ist noch ${RIN[MAP[nb.i].room]}.` : '')
   },
   zugang: 'über den Treppenraum',
+  geschoss: '2. OG',
   nbName: 'Nachbarin aus dem 1. OG',
   katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
   nb: '„Die Kleine aus dem zweiten Stock versteckt sich immer, wenn es laut wird. Und Herr Yilmaz von gegenüber war eben noch im Treppenhaus!“'

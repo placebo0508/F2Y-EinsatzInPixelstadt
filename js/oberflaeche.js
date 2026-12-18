@@ -30,7 +30,7 @@ function infoTxt() {
   if (!m.seen[s] && !isOut(s)) return '<b>Unerkundet.</b> Hier warst du noch nicht.';
   const sm = !isOut(s) && smokeSpace(s) && m.vis[s] ? ' · ' + SMN[m.smoke[s]] : '';
   const fire = m.fire[s] && m.vis[s] ? ' · <b style="color:#ff7a4a">brennt</b>' : '';
-  if (isOut(s)) return q.t === 'truck' ? '<b>Löschfahrzeug.</b> Hier hängt der Schlauch am Verteiler.' : '<b>Straße.</b> Draußen ist die Luft frei.';
+  if (isOut(s)) return q.t === 'truck' ? '<b>Löschfahrzeug.</b> Die B-Leitung führt zum Verteiler vor dem Eingang.' : s === VERT ? '<b>Verteiler.</b> Hier beginnt euer Schlauch – ab hier zählt die Länge.' : '<b>Straße.</b> Draußen ist die Luft frei.';
   if (q.t === 'wall') return '<b>Wand.</b>';
   if (q.t === 'win') return `<b>Fenster</b> · ${({zu:'geschlossen',offen:'offen',geplatzt:'geplatzt'})[m.wins[s]]}`;
   if (q.t === 'door') {
@@ -98,11 +98,12 @@ function radio() {
     return
   }
   const set = m.msgs.filter(x => x.b === last.b).slice(-3),
-    lead = set.find(x => x.t === 'warn') || set.find(x => x.t === 'el' || x.t === 'ff' || x.t === 'zf') || last;
+    lead = set.find(x => x.t === 'warn') || set.find(x => x.t === 'el' || x.t === 'ff' || x.t === 'zf' || x.t === 'asu') || last;
   const AV = {
     el: 'img/el.webp',
     ff: 'img/ff.webp',
     zf: 'img/zf.webp',
+    asu: 'img/asu.webp',
     // Meldungen des Trupps: der Atemschutzgeräteträger aus dem Gerätehaus
     tf: 'img/trupp.webp',
     tm: 'img/trupp.webp',
@@ -112,6 +113,7 @@ function radio() {
       el: ['Einsatzleiter', SP.el],
       ff: ['Fahrzeugführer', SP.ff],
       zf: ['Zugführer', SP.zf],
+      asu: ['Atemschutzüberwachung', SP.ff],
       tf: ['Truppführer', SP.tf],
       tm: ['Truppmann', SP.tf],
       warn: ['Achtung', S.sim ? SP.f1 : SP.tf],
@@ -597,8 +599,33 @@ function draw() {
     g.fillRect(TX + 13, TY + 19, 3, 3)
   }
   const ctr = i => [tx(i) * T + 8, ty(i) * T + 8];
+  if (!S.sim) {
+    // B-Leitung vom Fahrzeug zum Verteiler vor dem Eingang (zählt nicht zur Schlauchlänge)
+    const vx = tx(VERT) * T + 8,
+      vy = ty(VERT) * T + 8,
+      y0 = HR * T + 16;
+    line([
+      [83, y0],
+      [vx, y0],
+      [vx, vy]
+    ], [
+      [6, K],
+      [4, '#e8e0c8'],
+      [1.5, '#ffffff']
+    ]);
+    const X = tx(VERT) * T + 3,
+      Y = ty(VERT) * T + 5;
+    g.fillStyle = K;
+    g.fillRect(X, Y, 10, 7);
+    g.fillStyle = '#c8c8d8';
+    g.fillRect(X + 1, Y + 1, 8, 5);
+    g.fillStyle = '#e82a2a';
+    g.fillRect(X + 1, Y + 1, 2, 2);
+    g.fillRect(X + 4, Y + 1, 2, 2);
+    g.fillRect(X + 7, Y + 1, 2, 2)
+  }
   if (!S.sim) line([
-    [83, HR * T + 16], ...m.hose.map(ctr)
+    ...m.hose.map(ctr)
   ], [
     [5, K],
     [3, '#ffd800'],
@@ -834,7 +861,7 @@ function score() {
     hoods: m.hoodUsed,
     curtains: Math.min(m.kit.vorhang | 0, m.vSet | 0),
     rounds: m.round,
-    hose: hoseLen(),
+    hose: Math.max(m.hoseMax | 0, hoseLen()),
     fail: !!m.pen.sich
   }
 }
