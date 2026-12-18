@@ -1,0 +1,48 @@
+/* Nur für die App-Version: Installieren-Knopf, iPhone-Hinweis und Update-Meldung */
+
+/* Installieren-Knopf auf dem Titelbild (nur sichtbar, wenn der Browser das Installieren anbietet) */
+#bInstall {
+  display: none;
+  justify-content: center;
+  width: 100%
+}
+
+#bInstall.on {
+  display: flex
+}
+
+/* iPhone-Hinweis: Apple erlaubt keinen Knopf, deshalb nur ein kurzer Text */
+#iosHinweis {
+  display: none;
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--mut);
+  text-align: center
+}
+
+#iosHinweis.on {
+  display: block
+}
+
+/* Kurze Meldung „Neue Version geladen“ am unteren Rand */
+#appMeldung {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: var(--pn2);
+  color: var(--ink);
+  border: 2px solid var(--k);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--k);
+  padding: 8px 14px;
+  font-size: 15px;
+  z-index: 50;
+  opacity: 0;
+  transition: opacity .4s;
+  pointer-events: none
+}
+
+#appMeldung.on {
+  opacity: 1
+}
