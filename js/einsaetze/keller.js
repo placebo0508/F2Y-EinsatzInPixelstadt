@@ -4,7 +4,7 @@
    Einsatz „Kellerbrand“ im Mehrfamilienhaus. Langer, verrauchter
    Kellergang mit Holzverschlägen, Heizungsraum und Waschküche.
    Angriffsweg über die Kelleraußentreppe (H unten); oben führt eine
-   Innentür zum Treppenraum des Hauses – die soll zu bleiben (zu).
+   Brandschutztür zum Treppenraum des Hauses – die soll zu bleiben (zu).
    Felder wie in einsaetze/efh.js beschrieben, zusätzlich:
    zu      Innentüren, die immer geschlossen beginnen: [[x, y]]
    ===================================================================== */
@@ -67,6 +67,10 @@ LEVELS.keller = {
   flure: ['gang', 'treppenraum'],
   // Tür Kellergang → Treppenraum beginnt immer geschlossen
   zu: [
+    [6, 3]
+  ],
+  // Kellertür zum Treppenraum ist eine Brandschutztür (T30, rauchdicht, schließt selbst)
+  brandschutz: [
     [6, 3]
   ],
   moebel: [
@@ -154,6 +158,8 @@ LEVELS.keller = {
   lage: (einsatz, wach) => `Lagemeldung: Kellerbrand im Mehrfamilienhaus. ${einsatz.persons.length > 1 ? 'Zwei Bewohner sind in den Keller gegangen und nicht zurückgekommen.' : 'Ein Bewohner wollte Wäsche holen und ist nicht zurückgekommen.'} Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}.${wach ? ' Aus dem Keller sind Hilferufe zu hören.' : ''} Der Kellergang ist lang und dicht verraucht.`,
   zugang: 'über die Kelleraußentreppe',
   nbName: 'Hausmeister',
-  katze: ['wasch'],
-  nb: '„Der Herr Krause wollte nur kurz Wäsche aus dem Keller holen. Und bitte die Tür zum Treppenhaus zulassen, sonst zieht der Rauch ins ganze Haus!“'
+  katze: ['wasch', 'abteil3'],
+  nb: '„Der Herr Krause wollte nur kurz Wäsche aus dem Keller holen. Und bitte die Tür zum Treppenhaus zulassen, sonst zieht der Rauch ins ganze Haus!“',
+  // Satz, den der Nachbar anhängt, wenn er die Katze erwähnt
+  nbKatze: name => `Seine schwarze Katze ${name} streunt oft da unten herum!`
 };

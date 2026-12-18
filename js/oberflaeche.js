@@ -54,12 +54,12 @@ function infoZeileText() {
       burnt: 'durchgebrannt'
     } [tuer.st];
 
-    return `<b>Tür ${raum?RAUM_NAME_ZU[raum]:''}</b> · ${zustand}${tuer.v?' · Rauchvorhang':''}${tuer.chk?' · geprüft: '+tuer.chk:''}${einsatz.hose.includes(kachel)?' · Schlauch liegt drin':''}${rauchText}`
+    return `<b>${tuerArt(tuer).name} ${raum?RAUM_NAME_ZU[raum]:''}</b> · ${zustand}${tuerArt(tuer).schliesst?' · schließt selbst':''}${tuer.v?' · Rauchvorhang':''}${tuer.chk?' · geprüft: '+tuer.chk:''}${einsatz.hose.includes(kachel)?' · Schlauch liegt drin':''}${rauchText}`
   }
 
   const person = personAt(kachel);
   if (person && einsatz.vis[kachel]) return `<b>${person.k==='child'?'Kind':(person.n||'Person')+(person.st==='lying'?', bewusstlos':person.st==='crouch'?', ansprechbar':', folgt dem Trupp')}</b>${person.hood?' · mit Fluchthaube':''} · Zustand ${Math.round(person.hp/5)} %${rauchText}`;
-  if (einsatz.cat && einsatz.cat.i === kachel && einsatz.cat.st === 'free' && einsatz.vis[kachel]) return '<b>Katze</b> · flink und verängstigt';
+  if (einsatz.cat && einsatz.cat.i === kachel && einsatz.cat.st === 'free' && einsatz.vis[kachel]) return einsatz.cat.erwaehnt ? `<b>${katzenName(einsatz.cat)}</b> · schwarze Katze, flink und verängstigt` : '<b>Katze</b> · schwarz, flink und verängstigt';
 
   if (feld.f >= 0) {
     const moebelArt = MOEBEL_LISTE[feld.f][0];
@@ -91,7 +91,7 @@ function ui() {
 
   const anzahlPersonen = einsatz.persons.length,
     gerettet = einsatz.persons.filter(person => person.st === 'out').length;
-  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Zus. Trupp</span><b>${({ready:'bereit',in:'geht vor',carry:'rettet',home:'kommt zurück',used:'war im Einsatz'})[einsatz.rt.st]}</b>`:''}${ZUSTAND.watch?'':`<span>Leben</span><b>${lebenHtml(SPIELSTAND.lives)}</b>`}`;
+  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Zus. Trupp</span><b>${({ready:'bereit',in:'geht vor',carry:'rettet',home:'kommt zurück',used:'war im Einsatz'})[einsatz.rt.st]}</b>`:''}${ZUSTAND.watch?'':`<span>Leben</span><b>${lebenHtml(SPIELSTAND.lives)}</b>`}`;
   $('pips').innerHTML = Array.from({
     length: 9
   }, (_, stelle) => `<i class="${stelle<einsatz.ap?'on':''}"></i>`).join('');
@@ -376,7 +376,7 @@ function buildWalls(einsatz) {
 
       const tuer = einsatz.doors[kachel];
       const zustand = tuer.v ? 'vorhang' : tuer.st === 'open' ? 'offen' : (tuer.st === 'closed' || tuer.st === 'locked') ? 'zu' : 'kaputt';
-      doorDraw(kontext, x, y, zustand, feld.vert)
+      doorDraw(kontext, x, y, zustand, feld.vert, false, tuer.art)
     }
   }
 
@@ -922,7 +922,7 @@ function score() {
   if (gerettete.length) eintragen('Zustand der Geretteten', `${Math.round(gerettete.reduce((summe,person)=>summe+person.hp,0)/gerettete.length/5)} %`, gerettete.reduce((summe, person) => summe + Math.round(person.hp), 0));
   const mitHaube = gerettete.filter(person => person.hood).length;
   if (mitHaube) eintragen('Mit Fluchthaube gerettet', mitHaube, 100 * mitHaube);
-  if (katzeGerettet) eintragen('Bonus: Katze gerettet', 'Überraschung!', 250);
+  if (katzeGerettet) eintragen('Bonus: Katze gerettet', einsatz.cat.erwaehnt ? katzenName(einsatz.cat) : `${katzenName(einsatz.cat)} · Überraschung!`, 250);
   eintragen('Brandherd gelöscht', feuerAus ? 'ja' : 'nein', feuerAus ? 500 : 0);
   const rauchfrei = rauchfreiAnzahl;
   eintragen('Rauchfreie Räume', feuerAus ? `${rauchfrei} / ${Object.keys(RAUM_NAME).length}` : 'zählt erst, wenn das Feuer aus ist', 100 * rauchfrei);
@@ -984,7 +984,8 @@ function score() {
     lost: einsatz.lost | 0,
     dead: false,
     hoods: einsatz.hoodUsed,
-    curtains: Math.min(einsatz.kit.vorhang | 0, einsatz.vSet | 0),
+    // Nur durchgebrannte Rauchvorhänge werden ersetzt
+    curtains: Math.min(einsatz.kit.vorhang | 0, einsatz.vBurnt | 0),
     rounds: einsatz.round,
     hose: Math.max(einsatz.hoseMax | 0, hoseLen()),
     fail: !!einsatz.pen.sich
@@ -1051,7 +1052,7 @@ function renderReport() {
   if (!bericht) return;
 
   const fazit = bericht.dead ? 'Das war euer letzter Einsatz. Atemschutz ist kein Spiel – wir fangen noch mal von vorne an.' : bericht.watch ? 'So sieht ein Einsatz aus. Schaut genau hin, gleich seid ihr dran.' : bericht.pct >= 80 ? 'Saubere Arbeit, Trupp! So stelle ich mir einen Innenangriff vor.' : bericht.pct >= 55 ? 'Ordentlich gemacht. Ein paar Punkte besprechen wir noch auf der Wache.' : 'Das war knapp. Nachbesprechung auf der Wache – das üben wir noch.';
-  $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p></div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} Runden · ${bericht.hose} m Schlauch verlegt${bericht.fail?' · Sicherheitstrupp':''}${bericht.lost?` · ${bericht.lost} Leben verloren`:''}</p>${bericht.dead?'<h3 class="dead">Dienst beendet</h3><p>Alle drei Leben sind verbraucht. Das Spiel beginnt von vorn: Abzeichen, Budget und Geräte sind weg. Name, Geschlecht und Feuerwehr bleiben eingetragen.</p>':''}<table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${!bericht.watch&&!bericht.dead&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>Schaden: ${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (kontaminiert)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${!bericht.watch&&!bericht.dead&&bericht.full>bericht.rank?`<p class="hint">Beförderungen begrenzt.</p>`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}`;
+  $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p></div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} Runden · ${bericht.hose} m Schlauch verlegt${bericht.fail?' · Sicherheitstrupp':''}${bericht.lost?` · ${bericht.lost} Leben verloren`:''}</p>${bericht.dead?'<h3 class="dead">Dienst beendet</h3><p>Alle drei Leben sind verbraucht. Das Spiel beginnt von vorn: Abzeichen, Budget und Geräte sind weg. Name, Geschlecht und Feuerwehr bleiben eingetragen.</p>':''}<table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${!bericht.watch&&!bericht.dead&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>Schaden: ${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (durchgebrannt)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${!bericht.watch&&!bericht.dead&&bericht.full>bericht.rank?`<p class="hint">Beförderungen begrenzt.</p>`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}`;
   ['awh', 'bcv', 'rk', 'nb', 'collLbl', 'coll'].forEach(elementId => $(elementId).style.display = bericht.watch || bericht.dead ? 'none' : '');
   $('bHome').style.display = bericht.dead ? 'none' : '';
 
@@ -1220,7 +1221,7 @@ function renderPack() {
       einheit = kg ? `${String(kg).replace('.',',')} kg ${geraet==='schlauch'?'je 15 m':'je Stück'}` : geraet === 'luefter' ? 'steht vor der Tür' : geraet === 'rtrupp' ? 'neben der Haustür' : 'ohne Gewicht';
     const kaufKnopf = kaufenMoeglich && !pflicht && imBestand < maximum ? `<button class="b buy${zuTeuer?' poor':''}" data-buy="${geraet}"${zuTeuer?' disabled':''}>${imBestand?'Noch eins kaufen':'Kaufen'} · ${zahlDeutsch(PREISE[geraet])} €${SPIELSTAND.cash<PREISE[geraet]?` – noch ${zahlDeutsch(PREISE[geraet]-SPIELSTAND.cash)} € sparen`:''}</button>` : '';
 
-    return `<div class="it${!pflicht&&!imBestand?' off':''}"><canvas class="ic" width="16" height="16" data-ic="${geraet}"></canvas><div><b>${name} <span class="u">· ${einheit}</span></b><small>${beschreibung}</small>${kaufenMoeglich&&!pflicht?`<div class="own">im Gerätehaus: ${imBestand}${geraet==='schlauch'?' × 15 m':''}${geraet==='haube'||geraet==='vorhang'?' (wird verbraucht)':''}</div>`:''}${kaufKnopf}</div><div class="q">${pflicht?'<span style="font-size:14px;color:var(--mut)">Pflicht</span>':`<button data-d="${geraet}" ${anzahl<=minimum?'disabled':''} aria-label="weniger">−</button><span>${anzahl}</span><button data-u="${geraet}" ${mehrMoeglich?'':'disabled'} aria-label="mehr">+</button>`}</div><span class="kg">${String(kg*anzahl).replace('.',',')} kg</span></div>`
+    return `<div class="it${!pflicht&&!imBestand?' off':''}"><canvas class="ic" width="16" height="16" data-ic="${geraet}"></canvas><div><b>${name} <span class="u">· ${einheit}</span></b><small>${beschreibung}</small>${kaufenMoeglich&&!pflicht?`<div class="own">im Gerätehaus: ${imBestand}${geraet==='schlauch'?' × 15 m':''}${geraet==='haube'?' (wird verbraucht)':''}</div>`:''}${kaufKnopf}</div><div class="q">${pflicht?'<span style="font-size:14px;color:var(--mut)">Pflicht</span>':`<button data-d="${geraet}" ${anzahl<=minimum?'disabled':''} aria-label="weniger">−</button><span>${anzahl}</span><button data-u="${geraet}" ${mehrMoeglich?'':'disabled'} aria-label="mehr">+</button>`}</div><span class="kg">${String(kg*anzahl).replace('.',',')} kg</span></div>`
   }).join('');
   $('items').querySelectorAll('canvas.ic').forEach(leinwand => leinwand.getContext('2d').drawImage(ICON[leinwand.dataset.ic], 0, 0));
 

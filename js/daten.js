@@ -27,6 +27,7 @@ let ZUSTAND = {
     haube: 2,
     tuch: 1,
     leine: 0,
+    loescher: 0,
     luefter: 1,
     rtrupp: 0
   },
@@ -151,6 +152,7 @@ const FAHRZEUG_BELADUNG = {
   haube: 3,
   tuch: 1,
   leine: 1,
+  loescher: 1,
   luefter: 1,
   rtrupp: 1
 };
@@ -165,6 +167,7 @@ const PREISE = {
   haube: 60,
   tuch: 120,
   leine: 160,
+  loescher: 150,
   luefter: 1500,
   rtrupp: 1000
 };
@@ -180,6 +183,7 @@ const startBestand = () => ({
   haube: 0,
   tuch: 0,
   leine: 0,
+  loescher: 0,
   luefter: 0,
   rtrupp: 0
 });
@@ -207,6 +211,9 @@ function clampKit() {
   for (const teil in FAHRZEUG_BELADUNG) ZUSTAND.kit[teil] = Math.max(teil === 'schlauch' ? 1 : 0, Math.min(ZUSTAND.kit[teil] | 0, verfuegbar[teil]))
 }
 
+// Liefert den Namen der Katze (ältere Spielstände kennen noch keinen Namen).
+const katzenName = katze => katze.name || 'Die Katze';
+
 // Speichert den dauerhaften Spielstand im Browser.
 // Schreibt SPIELSTAND als JSON in den localStorage und ignoriert Fehler (z. B. privater Modus).
 const saveStore = () => {
@@ -221,19 +228,20 @@ const ITEMS = [
   ['rohr', 'Hohlstrahlrohr', 2, 1, 1, 'Pflicht. Sprühstoß kühlt Rauchgase, Sprühstrahl löscht – bis 3 Felder weit in freier Sichtlinie.'],
   ['funk', 'Funkgerät', 0, 1, 1, 'Pflicht. Lagemeldungen und Drucklüfter anfordern.'],
   ['halligan', 'Halligan-Tool', 7, 0, 1, 'Bricht abgeschlossene Türen auf. Die Tür ist danach kaputt.'],
-  ['vorhang', 'Rauchvorhang', 6, 0, 2, 'In eine Tür gesetzt, hält er leichten Rauch auf. Dichter Rauch sickert langsam durch wie bei einer geschlossenen Tür. Danach kontaminiert – wird ausgetauscht.'],
+  ['vorhang', 'Rauchvorhang', 6, 0, 2, 'In eine Tür gesetzt, hält er leichten Rauch auf. Dichter Rauch sickert langsam durch wie bei einer geschlossenen Tür. Steht 3 Runden Feuer davor, brennt er durch und muss ersetzt werden.'],
   ['wbk', 'Wärmebildkamera', 2, 0, 1, 'Sieht durch Rauch, zeigt Personen und Glut. Akku 12 Runden – sparsam einschalten.'],
   ['lampe', 'Taschenlampe', .5, 0, 1, 'Mehr Sicht in leichtem Rauch.'],
   ['haube', 'Fluchthaube', 1, 0, 3, 'Schützt Gerettete vor Rauch.'],
   ['tuch', 'Tragetuch', 3, 0, 1, 'Tragen kostet 2 statt 3 AP pro Feld.'],
-  ['leine', 'Feuerwehrleine 10 m', 3, 0, 1, 'Sichert den Weg ohne Strahlrohr, bis 10 m.'],
+  ['leine', 'Feuerwehrleine 20 m', 3, 0, 1, 'Sichert den Weg ohne Strahlrohr, bis 20 m.'],
+  ['loescher', 'Feuerlöscher (Schaum, 9 l)', 12, 0, 1, 'Löscht ohne Schlauch bis 2 Felder weit, 6 Mal pro Einsatz. Kühlt keine Rauchgase. Ohne Strahlrohr gilt weiter: Leine anschlagen.'],
   ['luefter', 'Drucklüfter', 0, 0, 1, 'Steht vor der Haustür. Per Funk starten: drückt Rauch durch offene Fenster hinaus, wenn der Weg frei ist. Ohne Abluft drückt er ihn in andere Räume.'],
   ['rtrupp', 'Zusätzlicher Trupp', 0, 0, 1, 'Steht neben der Haustür in Bereitschaft. Einmal pro Einsatz per Funk anfordern: holt eine Person, die am Schlauch oder an der Leine liegt.']
 ];
 
 // Berechnet das Gesamtgewicht einer Ausrüstung in kg (Strahlrohr und Funkgerät zählen fest 2 kg).
 // Multipliziert die Anzahl jedes Teils mit seinem Gewicht und summiert.
-const weight = ausruestung => ausruestung.schlauch * 6 + 2 + ausruestung.halligan * 7 + ausruestung.vorhang * 6 + ausruestung.wbk * 2 + ausruestung.lampe * .5 + ausruestung.haube + ausruestung.tuch * 3 + ausruestung.leine * 3;
+const weight = ausruestung => ausruestung.schlauch * 6 + 2 + ausruestung.halligan * 7 + ausruestung.vorhang * 6 + ausruestung.wbk * 2 + ausruestung.lampe * .5 + ausruestung.haube + ausruestung.tuch * 3 + ausruestung.leine * 3 + (ausruestung.loescher | 0) * 12;
 
 // Gewichtsgrenze des Trupps in kg
 const MAX_GEWICHT = 32;
@@ -312,6 +320,9 @@ function makeMission(kit) {
     bat: 12,
     hoodUsed: 0,
     vUsed: 0,
+    vBurnt: 0,
+    // Feuerlöscher: verbleibende Löschvorgänge in diesem Einsatz
+    loescherRest: kit.loescher ? 6 : 0,
     vSet: 0,
     puddle: {},
     fanBad: {},
@@ -360,13 +371,19 @@ function makeMission(kit) {
   }
 
   // Türen: in LEVEL.zu genannte sind immer zu, die übrigen zufällig offen, zu oder abgeschlossen
-  const immerZu = new Set((LEVEL.zu || []).map(([x, y]) => kachelNr(x, y)));
+  const immerZu = new Set((LEVEL.zu || []).map(([x, y]) => kachelNr(x, y))),
+    kachelSet = liste => new Set((liste || []).map(([x, y]) => kachelNr(x, y))),
+    brandschutzTueren = kachelSet(LEVEL.brandschutz),
+    wohnungsTueren = kachelSet(LEVEL.wohnungstuer);
   DOORS.forEach(tuerKachel => {
     const feld = MAP[tuerKachel];
     einsatz.doors[tuerKachel] = feld.haus ? {
       st: 'haus'
     } : {
-      st: immerZu.has(tuerKachel) ? 'closed' : zufallsZahl() < .45 ? 'open' : zufallsZahl() < .85 ? 'closed' : 'locked',
+      st: immerZu.has(tuerKachel) || brandschutzTueren.has(tuerKachel) ? 'closed' : zufallsZahl() < .45 ? 'open' : zufallsZahl() < .85 ? 'closed' : 'locked',
+      // Türart (TUER_ARTEN in regeln.js); rauchRunden zählt die Runden mit dichtem Rauch an der Tür
+      art: brandschutzTueren.has(tuerKachel) ? 'brandschutz' : wohnungsTueren.has(tuerKachel) ? 'wohnung' : 'holz',
+      rauchRunden: 0,
       v: false,
       burn: 0,
       sp: [0, 0],
@@ -488,17 +505,20 @@ function makeMission(kit) {
     }
   }
 
-  // Katze in einen Raum ohne Feuer setzen
+  // Katze in einen Raum ohne Feuer setzen: nur in Einsätzen mit Katzenräumen, dort in 75 % der Fälle.
+  // Sie heißt Gnöm oder Stöpsel; der Nachbar erwähnt sie in der Hälfte der Fälle.
   const katzenKacheln = [];
   for (const raum of LEVEL.katze)
     if (raum !== einsatz.fireRoom)
       for (const kachel of RAUM_KACHELN[raum])
         if (MAP[kachel].f < 0 && !einsatz.persons.some(person => person.i === kachel)) katzenKacheln.push(kachel);
-  einsatz.cat = katzenKacheln.length ? {
+  einsatz.cat = katzenKacheln.length && zufallsZahl() < .75 ? {
     i: zufallsElement(katzenKacheln),
     st: 'free',
     ran: false,
-    seen2: false
+    seen2: false,
+    name: zufallsZahl() < .5 ? 'Gnöm' : 'Stöpsel',
+    erwaehnt: zufallsZahl() < .5
   } : null;
 
   // Feuer 4 Runden vorbrennen lassen
@@ -518,7 +538,7 @@ function makeMission(kit) {
   einsatz.lage = [
     ['el', LEVEL.lage ? LEVEL.lage(einsatz, awake) : `Lagemeldung: ${einsatz.persons.length>2?'Drei Personen vermisst: ein Erwachsener, eine ältere Person und ein Kind.':'Zwei Personen vermisst, ein Erwachsener und ein Kind.'} Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}.${awake?' Eine Person hat über Notruf angerufen und ist noch ansprechbar.':''}`],
     ['ff', `${truppName()}, zum Innenangriff ${LEVEL.zugang || 'über die Haustür'} vor!`],
-    ['nb', LEVEL.nb]
+    ['nb', einsatz.cat && einsatz.cat.erwaehnt && LEVEL.nbKatze ? LEVEL.nb.replace(/“$/, ' ' + LEVEL.nbKatze(einsatz.cat.name) + '“') : LEVEL.nb]
   ];
   einsatz.alarm = {
     t: String(6 + Math.floor(zufallsZahl() * 17)).padStart(2, '0') + ':' + String(Math.floor(zufallsZahl() * 60)).padStart(2, '0'),

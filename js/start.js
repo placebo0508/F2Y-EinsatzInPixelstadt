@@ -380,6 +380,7 @@ $('bProfOk').onclick = () => {
       haube: 2,
       tuch: 1,
       leine: 0,
+      loescher: 0,
       luefter: 1,
       rtrupp: 0
     };

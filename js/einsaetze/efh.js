@@ -27,6 +27,8 @@
             selbst, wenn der Weg frei ist, schwer: nur auf Schwer}
            Kinder (k 'child') verstecken sich in Möbeln aus VERSTECK (haus.js).
    zu      (freiwillig) Innentüren [x, y], die immer geschlossen (nicht abgeschlossen) starten
+   wohnungstuer, brandschutz  (freiwillig) Innentüren [x, y] dieser Türart (TUER_ARTEN in
+           regeln.js); sie starten geschlossen, alle übrigen Innentüren sind Holztüren
    lage    (freiwillig) (einsatz, wach) => Text der Lagemeldung des Einsatzleiters
    zugang  (freiwillig) z. B. 'über das Rolltor' – Auftrag des Fahrzeugführers
    nbName  (freiwillig) wer den Satz nb sagt, sonst „Nachbarin“
@@ -34,6 +36,7 @@
    katze   Räume, in denen die Katze sein darf
    stich   Einsatzstichwort auf dem Pager · info: mögliche Zusatzinfos
    nb      Satz der Nachbarin in der Lagemeldung
+   nbKatze (freiwillig) Funktion name => Satz, den die Nachbarin anhängt, wenn sie die Katze erwähnt
    ===================================================================== */
 LEVELS.efh = {
   key: 'efh',
@@ -146,5 +149,7 @@ LEVELS.efh = {
     [12, 12]
   ],
   katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
-  nb: '„Der Kleine versteckt sich immer, wenn er Angst hat. Bitte holen Sie ihn raus!“'
+  nb: '„Der Kleine versteckt sich immer, wenn er Angst hat. Bitte holen Sie ihn raus!“',
+  // Satz, den der Nachbar anhängt, wenn er die Katze erwähnt
+  nbKatze: name => `Und die schwarze Katze ${name} ist auch noch irgendwo im Haus!`
 };

@@ -127,7 +127,7 @@ function checkDoor(kachel) {
     hitze = einsatz.heat[raum] || 0,
     ergebnis = hitze >= einsatzSchwellen().bd ? 'heiß' : hitze >= 2 ? 'warm' : 'kalt';
   einsatz.doors[kachel].chk = ergebnis;
-  say('tf', `${einsatz.wbk?'Wärmebild':'Handrücken an die Tür'}: Tür ${RAUM_NAME_ZU[raum]} ist ${ergebnis}.${ergebnis==='heiß'?' Gefahr einer Rauchgasexplosion – erst den Raum durch den Türspalt kühlen!':''}`)
+  say('tf', `${einsatz.wbk?'Wärmebild':'Handrücken an die Tür'}: ${tuerArt(einsatz.doors[kachel]).name} ${RAUM_NAME_ZU[raum]} ist ${ergebnis}.${ergebnis==='heiß'?' Gefahr einer Rauchgasexplosion – erst den Raum durch den Türspalt kühlen!':''}`)
 }
 
 // Ein Leben verlieren (nicht im Zuschauen-Modus und nicht im Brandverlauf).
@@ -423,15 +423,24 @@ function extinguish(kachel) {
   }
 }
 
+// Ein Feuerfeld mit dem Feuerlöscher löschen (ohne Schlauch, 6 Löschvorgänge pro Einsatz).
+// Zieht einen Löschvorgang ab, löscht wie mit dem Strahlrohr und lässt den Truppmann melden, wenn der Löscher leer ist.
+function loescherBenutzen(kachel) {
+  const einsatz = ZUSTAND.m;
+  einsatz.loescherRest--;
+  extinguish(kachel);
+  if (einsatz.loescherRest <= 0) say('tm', 'Feuerlöscher ist leer.')
+}
+
 // Prüfen, ob der Löschstrahl von einer Kachel (Standard: Truppführer) bis zur Zielkachel reicht.
-// Verlangt höchstens 3 Felder Abstand und tastet die Linie dazwischen in feinen Schritten auf sichtversperrende Kacheln ab.
-function reach(ziel, von) {
+// Verlangt höchstens weite Felder Abstand (Strahlrohr 3, Feuerlöscher 2) und tastet die Linie dazwischen in feinen Schritten auf sichtversperrende Kacheln ab.
+function reach(ziel, von, weite = 3) {
   const standort = von ?? ZUSTAND.m.tf;
   const x0 = kachelSpalte(standort),
     y0 = kachelZeile(standort),
     x1 = kachelSpalte(ziel),
     y1 = kachelZeile(ziel);
-  if (Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) > 3 || ziel === standort) return false;
+  if (Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) > weite || ziel === standort) return false;
 
   const schritte = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 4;
   for (let i = 1; i < schritte; i++) {
@@ -445,7 +454,7 @@ function reach(ziel, von) {
   return true
 }
 
-// Die Leine am abgelegten Strahlrohr anschlagen, um danach bis 10 m weiter zu suchen.
+// Die Leine am abgelegten Strahlrohr anschlagen, um danach bis 20 m weiter zu suchen.
 // Merkt die Leine als benutzt und beginnt ihren Verlauf am Strahlrohr (und am Standort, falls verschieden).
 function tieLeine() {
   const einsatz = ZUSTAND.m;
@@ -453,7 +462,7 @@ function tieLeine() {
   einsatz.leineUsed = true;
   einsatz.leine = [einsatz.noz];
   if (einsatz.tf !== einsatz.noz) einsatz.leine.push(einsatz.tf);
-  say('tf', 'Leine am Schlauchende angeschlagen. Jetzt bis zu 10 m weitersuchen.')
+  say('tf', 'Leine am Schlauchende angeschlagen. Jetzt bis zu 20 m weitersuchen.')
 }
 
 // Das Strahlrohr wieder aufnehmen (und eine angeschlagene Leine einholen).
@@ -476,7 +485,10 @@ function pickNozzle() {
 function catchCat() {
   ZUSTAND.m.cat.st = 'carried';
   GERAEUSCHE.cat();
-  say('tf', 'Katze eingefangen! Der Truppmann hält sie fest.')
+  const katze = ZUSTAND.m.cat;
+  // Hat der Nachbar sie nicht erwähnt, steht der Name auf dem Halsband
+  if (katze.erwaehnt || !katze.name) say('tf', `${katzenName(katze)} eingefangen! Der Truppmann hält sie fest.`);
+  else say('tf', `Katze eingefangen! „${katze.name}“ steht auf dem Halsband. Der Truppmann hält sie fest.`)
 }
 
 // Per Funk den Überdrucklüfter starten (wirkt nur mit Abluftöffnung).
@@ -527,7 +539,7 @@ function rescue() {
 
   if (einsatz.cat && einsatz.cat.st === 'carried' && (isOut(einsatz.tm) || isOut(einsatz.tf))) {
     einsatz.cat.st = 'out';
-    say('ff', 'Die Katze ist in Sicherheit – die Nachbarin weint vor Glück. Bonus!');
+    say('ff', `${katzenName(einsatz.cat)} ist in Sicherheit – die Nachbarin weint vor Glück. Bonus!`);
     GERAEUSCHE.cat()
   }
 
@@ -1285,12 +1297,15 @@ function kachelAktionen() {
 
       if (tuer.v) knoepfe.push(aktionsKnopf('Rauchvorhang abbauen', 1, 1, () => {
         tuer.v = false;
+        tuer.vBrand = 0;
         einsatz.vUsed--;
         neuZeichnen();
-        say('tf', 'Rauchvorhang abgebaut. Er kann neu gesetzt werden, muss nach dem Einsatz aber ausgetauscht werden.')
+        say('tf', 'Rauchvorhang abgebaut. Er kann woanders neu gesetzt werden.')
       }));
-      else if (einsatz.vUsed < einsatz.kit.vorhang) knoepfe.push(aktionsKnopf('Rauchvorhang setzen', 2, 2, () => {
+      // Verfügbar sind die mitgebrachten Vorhänge ohne die gesetzten und die durchgebrannten
+      else if (einsatz.vUsed + (einsatz.vBurnt | 0) < einsatz.kit.vorhang) knoepfe.push(aktionsKnopf('Rauchvorhang setzen', 2, 2, () => {
         tuer.v = true;
+        tuer.vBrand = 0;
         einsatz.vUsed++;
         einsatz.vSet++;
         einsatz.smoke[kachel] = 0;
@@ -1330,6 +1345,19 @@ function kachelAktionen() {
         else hinzufuegen(hingehenNeben(moebelKacheln))
       }
     }
+  }
+
+  // Feuerlöscher: nur ohne Strahlrohr in der Hand, bis 2 Felder in freier Sichtlinie
+  if (einsatz.fire[kachel] && sichtbar && einsatz.kit.loescher && !einsatz.nozzle) {
+    if (einsatz.loescherRest <= 0) knoepfe.push({
+      l: 'Feuerlöscher',
+      dis: 'Der Feuerlöscher ist leer'
+    });
+    else if (reach(kachel, undefined, 2)) knoepfe.push(aktionsKnopf(`Feuerlöscher: Feld löschen (${einsatz.loescherRest} / 6)`, 2, 2, () => loescherBenutzen(kachel)));
+    else knoepfe.push({
+      l: 'Feuerlöscher',
+      dis: 'Höchstens 2 Felder in freier Sichtlinie'
+    })
   }
 
   // Löschen und Kühlen

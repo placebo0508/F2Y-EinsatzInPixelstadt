@@ -19,6 +19,7 @@ const BOT_AUSRUESTUNG = {
   haube: 3,
   tuch: 0,
   leine: 0,
+  loescher: 0,
   luefter: 1,
   rtrupp: 0
 };

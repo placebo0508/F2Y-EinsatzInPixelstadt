@@ -34,6 +34,7 @@ const SIM_KIT = {
   haube: 0,
   tuch: 0,
   leine: 0,
+  loescher: 0,
   luefter: 1,
   rtrupp: 0
 };

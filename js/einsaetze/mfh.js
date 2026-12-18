@@ -73,6 +73,11 @@ LEVELS.mfh = {
     [3, 8],
     [8, 8]
   ],
+  // Wohnungstüren (Brandwohnung und Nachbarwohnung): dichter und feuerfester als Zimmertüren
+  wohnungstuer: [
+    [10, 7],
+    [12, 4]
+  ],
   moebel: [
     // Bad (Fenster oben)
     ['wanne', 1, 1],
@@ -156,5 +161,7 @@ LEVELS.mfh = {
   geschoss: '2. OG',
   nbName: 'Nachbarin aus dem 1. OG',
   katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
-  nb: '„Die Kleine aus dem zweiten Stock versteckt sich immer, wenn es laut wird. Und Herr Yilmaz von gegenüber war eben noch im Treppenhaus!“'
+  nb: '„Die Kleine aus dem zweiten Stock versteckt sich immer, wenn es laut wird. Und Herr Yilmaz von gegenüber war eben noch im Treppenhaus!“',
+  // Satz, den der Nachbar anhängt, wenn er die Katze erwähnt
+  nbKatze: name => `Die Familie hat eine schwarze Katze, ${name} – die ist bestimmt noch in der Wohnung!`
 };

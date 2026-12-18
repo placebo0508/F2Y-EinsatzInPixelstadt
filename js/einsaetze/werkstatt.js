@@ -75,6 +75,10 @@ LEVELS.werkstatt = {
     [5, 6],
     [8, 6]
   ],
+  // Brandschutztüren (T30): rauchdicht, schließen selbst, halten lange gegen Feuer (siehe weltRunde in regeln.js)
+  brandschutz: [
+    [7, 8]
+  ],
   moebel: [
     // Büro
     ['aktenschrank', 1, 1],

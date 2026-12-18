@@ -13,6 +13,23 @@
      seen[], vis[]    bereits gesehene und gerade sichtbare Kacheln
    ===================================================================== */
 /* ---------- Regeln: Hilfsfunktionen ---------- */
+// Türarten: wie lange sie Rauch dicht halten, wie schnell danach Rauch durch die Ritzen kommt, wann sie durchbrennen.
+//   dicht     Runden mit dichtem Rauch an der Tür, bis Rauch durch die Ritzen kommt (0 = sofort)
+//   takt      danach 1 Rauchstufe je so viele Runden (auf Leicht eine Runde länger)
+//   feuer     Runden mit Feuer an der geschlossenen Tür, bis sie durchbrennt
+//   schliesst fällt von selbst zu, wenn nichts in der Tür ist
+const TUER_ARTEN = {
+  holz: { name: 'Tür', dicht: 0, takt: 2, feuer: 7, schliesst: false },
+  wohnung: { name: 'Wohnungstür', dicht: 6, takt: 4, feuer: 15, schliesst: false },
+  brandschutz: { name: 'Brandschutztür', dicht: 15, takt: 6, feuer: 30, schliesst: true }
+};
+
+// Liefert die Werte der Türart einer Tür (ältere Spielstände ohne Art gelten als Holztür).
+const tuerArt = tuer => TUER_ARTEN[tuer.art] || TUER_ARTEN.holz;
+
+// Länge der Feuerwehrleine in Feldern (1 Feld = 1 m)
+const LEINE_LAENGE = 20;
+
 // Prüft, ob die Tür auf dieser Kachel passierbar ist (offen, aufgebrochen, verbrannt oder Haustür).
 // Holt das Tür-Objekt aus dem Einsatz und vergleicht seinen Zustand mit den passierbaren Zuständen.
 const doorOpen = kachel => {
@@ -285,6 +302,16 @@ function weltRunde(silent) {
   einsatz.tick = (einsatz.tick | 0) + 1;
   einsatz.puffs = [];
 
+  // Selbstschließende Türen (Brandschutztür) fallen zu, sobald nichts mehr darin ist (kein Schlauch, kein Rauchvorhang, niemand darin)
+  for (const tuerKachel of DOORS) {
+    const tuer = einsatz.doors[tuerKachel];
+    if (MAP[tuerKachel].haus || !tuerArt(tuer).schliesst || tuer.st !== 'open' || tuer.v || tuerKachel === einsatz.tf || tuerKachel === einsatz.tm) continue;
+    if (einsatz.cat && einsatz.cat.i === tuerKachel && einsatz.cat.st === 'free') continue;
+    if (schliessenGrund(tuerKachel)) continue;
+    tuer.st = 'closed';
+    neuZeichnen()
+  }
+
   // Feuer: brennende Kacheln sammeln (auf Leicht nur jede zweite Runde)
   const brennendeKacheln = [];
   if (!leicht || einsatz.tick % 2 === 0)
@@ -296,7 +323,8 @@ function weltRunde(silent) {
   for (const feuerKachel of brennendeKacheln)
     for (const nachbar of nachbarKacheln(feuerKachel)) {
       const feld = MAP[nachbar];
-      if (feld.t === 'door' && !feld.haus && !doorOpen(nachbar)) {
+      // Geschlossene Türen und Türen mit Rauchvorhang halten das Feuer auf, bis sie durchbrennen
+      if (feld.t === 'door' && !feld.haus && (!doorOpen(nachbar) || einsatz.doors[nachbar].v)) {
         getroffeneTueren.add(nachbar);
         continue
       }
@@ -317,11 +345,24 @@ function weltRunde(silent) {
       if (einsatz.expo[nachbar] >= Math.max(1, schwelle)) neuesFeuer.push(nachbar)
     }
 
-  // Geschlossene Türen am Feuer brennen nach 7 Treffern durch
+  // Ein Rauchvorhang brennt nach 3 Runden mit Feuer davor durch; danach ist er verloren und die Tür wieder offen
+  // Geschlossene Türen am Feuer brennen durch: Holztür nach 7 Treffern, Wohnungstür nach 15, Brandschutztür nach 30 (T30)
   getroffeneTueren.forEach(tuerKachel => {
     const tuer = einsatz.doors[tuerKachel];
+    if (tuer.v && doorOpen(tuerKachel)) {
+      tuer.vBrand = (tuer.vBrand | 0) + 1;
+      if (tuer.vBrand >= 3) {
+        tuer.v = false;
+        tuer.vBrand = 0;
+        einsatz.vUsed--;
+        einsatz.vBurnt = (einsatz.vBurnt | 0) + 1;
+        neuZeichnen();
+        if (!silent) say('tm', 'Achtung, der Rauchvorhang ist durchgebrannt!')
+      }
+      return
+    }
     tuer.burn++;
-    if (tuer.burn >= 7) {
+    if (tuer.burn >= tuerArt(tuer).feuer) {
       tuer.st = 'burnt';
       tuer.v = false;
       neuZeichnen();
@@ -411,12 +452,19 @@ function weltRunde(silent) {
     }
   }
 
-  // Rauch drückt durch geschlossene Türen (Türritzen), auf Leicht langsamer
+  // Rauch drückt durch geschlossene Türen (Türritzen), auf Leicht langsamer.
+  // Wohnungs- und Brandschutztüren sind erst dicht; die Runden mit dichtem Rauch an der Tür zählen mit (rauchRunden).
   for (const tuerKachel of DOORS) {
     const feld = MAP[tuerKachel];
     if (feld.haus) continue;
-    const tuer = einsatz.doors[tuerKachel];
+    const tuer = einsatz.doors[tuerKachel],
+      art = tuerArt(tuer);
     if (doorOpen(tuerKachel) && !tuer.v) continue;
+    if (art.dicht) {
+      if (feld.sides.some(seite => rauch[seite] >= 2)) tuer.rauchRunden = (tuer.rauchRunden | 0) + 1;
+      if (tuer.rauchRunden <= art.dicht) continue
+    }
+    const ritzenTakt = art.takt + (leicht ? 1 : 0);
     [
       [0, 1],
       [1, 0]
@@ -426,7 +474,7 @@ function weltRunde(silent) {
       if (isOut(ziel)) return;
       if (rauch[quelle] >= 2) {
         tuer.sp[von]++;
-        if (tuer.sp[von] >= (leicht ? 3 : 2)) {
+        if (tuer.sp[von] >= ritzenTakt) {
           tuer.sp[von] = 0;
           rauch[ziel] = Math.min(3, rauch[ziel] + 1)
         }
@@ -442,6 +490,7 @@ function weltRunde(silent) {
       if (feld.haus) continue;
       const tuer = einsatz.doors[tuerKachel];
       if (doorOpen(tuerKachel) && !tuer.v) continue;
+      if (tuerArt(tuer).dicht && (tuer.rauchRunden | 0) <= tuerArt(tuer).dicht) continue;
       feld.sides.forEach((quelle, seite) => {
         const ziel = feld.sides[1 - seite];
         if (isOut(ziel) || druckAbstand[quelle] < 0 || druckAbstand[ziel] >= 0 || !rauch[quelle]) return;
@@ -762,7 +811,7 @@ function catCheck() {
           if (walkable(kachel) && !einsatz.vis[kachel] && !einsatz.fire[kachel] && !personAt(kachel)) ziele.push(kachel);
     if (ziele.length) {
       katze.i = zufallsElement(ziele);
-      say('tf', 'Nanu – eine Katze! Sie flitzt mit einem Fauchen davon …');
+      say('tf', 'Nanu – eine schwarze Katze! Sie flitzt mit einem Fauchen davon …');
       GERAEUSCHE.cat()
     }
   } else if (!katze.seen2) {
@@ -888,7 +937,7 @@ function wegProbelauf(weg) {
       }
     } else if (!isOut(kachel) && einsatz.leineOn) {
       if (leine.length >= 2 && kachel === leine[leine.length - 2]) leine.pop();
-      else if (leine.length - 1 < 10) leine.push(kachel)
+      else if (leine.length - 1 < LEINE_LAENGE) leine.push(kachel)
     }
 
     restAp -= apKosten;
@@ -943,7 +992,7 @@ function schrittAusfuehren(ziel) {
     }
   } else if (einsatz.leineOn && !isOut(ziel)) {
     if (einsatz.leine.length >= 2 && ziel === einsatz.leine[einsatz.leine.length - 2]) einsatz.leine.pop();
-    else if (einsatz.leine.length - 1 < 10) einsatz.leine.push(ziel)
+    else if (einsatz.leine.length - 1 < LEINE_LAENGE) einsatz.leine.push(ziel)
   }
 
   einsatz.ap -= apKosten;
