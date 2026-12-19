@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F2Y – Musterbogen Abzeichen</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; padding: 24px; background: #1c1630; color: #ece6ff; font: 15px/1.4 "Pixelify Sans", system-ui, sans-serif; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 28px 0 10px; color: #ffcf5a; }
+  p.hinweis { margin: 0 0 16px; color: #b8aed8; max-width: 900px; }
+  .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .karte { background: #2a2346; border: 2px solid #3d3466; padding: 10px; }
+  .karte b { display: block; font-size: 16px; }
+  .karte span { color: #b8aed8; font-size: 13px; }
+  .stufen { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .stufen figure { margin: 0; text-align: center; font-size: 12px; color: #b8aed8; }
+  canvas { image-rendering: pixelated; display: block; }
+  .uniform { background: #1f2b4a; border: 2px solid #3d4f80; padding: 16px; display: inline-block; }
+  .uniform .reihe { display: flex; justify-content: center; gap: 0; }
+</style>
+</head>
+<body>
+<h1>Musterbogen Abzeichen</h1>
+<p class="hinweis">Entwurf zur Freigabe. Jede Spange ist 32 × 11 Pixel groß, hier vierfach vergrößert.
+Nachgebaut sind die Bänder des hessischen Feuerwehr-Leistungsabzeichens, der Rettungsmedaille und
+des Brandschutzehrenzeichens, alle anderen sind ausgedacht.</p>
+
+<h2>Abzeichen ohne Stufen</h2>
+<div class="raster" id="ohne"></div>
+
+<h2>Abzeichen mit Stufen</h2>
+<div class="raster" id="mit"></div>
+
+<h2>Noch nicht erreicht (so erscheinen fehlende Abzeichen)</h2>
+<div class="raster" id="grau"></div>
+
+<h2>So hängen sie an der Uniform (Beispiel, je Reihe 3)</h2>
+<div class="uniform" id="uniform"></div>
+
+<script src="js/abzeichen.js"></script>
+<script>
+  const PX = 4;
+  function leinwand(a, stufe, px = PX, grau = false) {
+    const c = document.createElement('canvas');
+    c.width = SPANGE_B * px; c.height = SPANGE_H * px;
+    spangeZeichnen(c.getContext('2d'), a, stufe, 0, 0, px, grau);
+    return c;
+  }
+  function karte(a, inhalt) {
+    const d = document.createElement('div');
+    d.className = 'karte';
+    d.innerHTML = `<b>${a.name}</b>`;
+    d.appendChild(inhalt);
+    const t = document.createElement('span');
+    t.textContent = a.text;
+    d.appendChild(t);
+    return d;
+  }
+  for (const a of ABZEICHEN) {
+    if (!a.stufen && !a.schwer) {
+      document.getElementById('ohne').appendChild(karte(a, leinwand(a, 'silber')));
+      continue;
+    }
+    const reihe = document.createElement('div');
+    reihe.className = 'stufen';
+    const liste = a.schwer ? [['bronze', 'Leicht'], ['silber', 'Mittel'], ['gold', 'Schwer']]
+      : ['eisen', 'bronze', 'silber', 'gold'].map((s, i) => [s, `${METALLE[s].name} · ${a.stufen[i]}`]);
+    for (const [stufe, beschr] of liste) {
+      const f = document.createElement('figure');
+      f.appendChild(leinwand(a, stufe, 3));
+      f.append(beschr);
+      reihe.appendChild(f);
+    }
+    document.getElementById('mit').appendChild(karte(a, reihe));
+  }
+  for (const id of ['dosenoeffner', 'leistung', 'em_gaststaette']) {
+    const a = ABZEICHEN.find(x => x.id === id);
+    document.getElementById('grau').appendChild(karte(a, leinwand(a, 'silber', PX, true)));
+  }
+  const beispiel = [['leistung', 'silber'], ['rettung', 'bronze'], ['ehren', 'gold'], ['em_efh', 'gold'], ['em_keller', 'silber'],
+    ['ersthelfer'], ['tiere'], ['quickie']];
+  const uni = document.getElementById('uniform');
+  for (let i = 0; i < beispiel.length; i += 3) {
+    const r = document.createElement('div');
+    r.className = 'reihe';
+    for (const [id, stufe] of beispiel.slice(i, i + 3)) r.appendChild(leinwand(ABZEICHEN.find(x => x.id === id), stufe, 3));
+    uni.appendChild(r);
+  }
+</script>
+</body>
+</html>
