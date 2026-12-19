@@ -233,7 +233,7 @@ const ITEMS = [
   ['lampe', 'Taschenlampe', .5, 0, 1, 'Mehr Sicht in leichtem Rauch.'],
   ['haube', 'Fluchthaube', 1, 0, 3, 'Schützt Gerettete vor Rauch.'],
   ['tuch', 'Tragetuch', 3, 0, 1, 'Tragen kostet 2 statt 3 AP pro Feld.'],
-  ['leine', 'Feuerwehrleine 20 m', 3, 0, 1, 'Sichert den Weg ohne Strahlrohr, bis 20 m.'],
+  ['leine', 'Feuerwehrleine 20 m', 3, 0, 1, 'Am abgelegten Strahlrohr oder an einer Tür angeschlagen, sichert sie den Weg bis 20 m. Lässt sich am Anschlagpunkt wieder einholen.'],
   ['loescher', 'Feuerlöscher (Schaum, 9 l)', 12, 0, 1, 'Löscht ohne Schlauch bis 2 Felder weit, 6 Mal pro Einsatz. Kühlt keine Rauchgase. Ohne Strahlrohr gilt weiter: Leine anschlagen.'],
   ['luefter', 'Drucklüfter', 0, 0, 1, 'Steht vor der Haustür. Per Funk starten: drückt Rauch durch offene Fenster hinaus, wenn der Weg frei ist. Ohne Abluft drückt er ihn in andere Räume.'],
   ['rtrupp', 'Zusätzlicher Trupp', 0, 0, 1, 'Steht neben der Haustür in Bereitschaft. Einmal pro Einsatz per Funk anfordern: holt eine Person, die am Schlauch oder an der Leine liegt.']

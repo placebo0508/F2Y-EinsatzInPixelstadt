@@ -454,15 +454,26 @@ function reach(ziel, von, weite = 3) {
   return true
 }
 
-// Die Leine am abgelegten Strahlrohr anschlagen, um danach bis 20 m weiter zu suchen.
-// Merkt die Leine als benutzt und beginnt ihren Verlauf am Strahlrohr (und am Standort, falls verschieden).
-function tieLeine() {
-  const einsatz = ZUSTAND.m;
+// Die Leine am abgelegten Strahlrohr oder an einer Tür anschlagen, um danach bis 20 m weiter zu suchen.
+// Beginnt ihren Verlauf am Anschlagpunkt (und am Standort, falls verschieden).
+function tieLeine(tuerKachel) {
+  const einsatz = ZUSTAND.m,
+    anker = tuerKachel ?? einsatz.noz;
   einsatz.leineOn = true;
   einsatz.leineUsed = true;
-  einsatz.leine = [einsatz.noz];
-  if (einsatz.tf !== einsatz.noz) einsatz.leine.push(einsatz.tf);
-  say('tf', 'Leine am Schlauchende angeschlagen. Jetzt bis zu 20 m weitersuchen.')
+  einsatz.leine = [anker];
+  if (einsatz.tf !== anker) einsatz.leine.push(einsatz.tf);
+  if (tuerKachel != null) say('tf', 'Leine an der Tür angeschlagen.');
+  else say('tf', 'Leine am Schlauchende angeschlagen. Jetzt bis zu 20 m weitersuchen.')
+}
+
+// Die Leine am Anschlagpunkt wieder einholen; danach kann sie neu angeschlagen werden.
+function leineEinholen() {
+  const einsatz = ZUSTAND.m;
+  einsatz.leineOn = false;
+  einsatz.leine = [];
+  neuZeichnen();
+  say('tf', 'Leine eingeholt.')
 }
 
 // Das Strahlrohr wieder aufnehmen (und eine angeschlagene Leine einholen).
@@ -1264,6 +1275,9 @@ function kachelAktionen() {
     else hinzufuegen(hingehenNeben([kachel]))
   }
 
+  // Leine an einer Tür anschlagen (auch an der Haustür), nur ohne Strahlrohr in der Hand
+  if (feld.t === 'door' && einsatz.kit.leine && !einsatz.leineOn && !einsatz.nozzle && (kachel === einsatz.tf || nebenan)) knoepfe.push(aktionsKnopf('Leine an der Tür anschlagen', 1, 1, () => tieLeine(kachel)));
+
   // Türen
   if (feld.t === 'door' && !feld.haus) {
     const tuer = einsatz.doors[kachel];
@@ -1426,7 +1440,9 @@ function dauerAktionen() {
   });
   else if (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz)) knoepfe.push(aktionsKnopf('Strahlrohr aufnehmen', 1, 1, pickNozzle));
 
-  if (einsatz.kit.leine && !einsatz.leineUsed && !einsatz.nozzle && (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz))) knoepfe.push(aktionsKnopf('Leine anschlagen', 1, 1, tieLeine));
+  if (einsatz.kit.leine && !einsatz.leineOn && !einsatz.nozzle && (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz))) knoepfe.push(aktionsKnopf('Leine anschlagen', 1, 1, () => tieLeine()));
+  // Am Anschlagpunkt (Strahlrohr oder Tür) lässt sich die Leine wieder einholen
+  if (einsatz.leineOn && einsatz.leine.length && (einsatz.tf === einsatz.leine[0] || nachbarKacheln(einsatz.tf).includes(einsatz.leine[0]))) knoepfe.push(aktionsKnopf('Leine einholen', 1, 1, leineEinholen));
 
   if (einsatz.kit.luefter) knoepfe.push(einsatz.fan ? {
     l: 'Funk: Lüfter aus',
