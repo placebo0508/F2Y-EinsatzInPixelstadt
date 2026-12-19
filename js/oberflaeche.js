@@ -441,8 +441,9 @@ function resetLayers() {
   RAUCH_BILDDATEN = RAUCH_KONTEXT.createImageData(BILD_BREITE, HAUS_REIHEN * KACHEL_PX);
   RAUCH_RASTER = new Float32Array(RAUCH_BREITE * RAUCH_HOEHE);
   RAUSCHEN_X = new Float32Array(BILD_BREITE);
-  RAUSCHEN_Y = new Float32Array(BILD_BREITE);
-  RAUSCHEN_DIAGONAL = new Float32Array(2 * BILD_BREITE);
+  // Rauschen je Pixelzeile: so viele Einträge, wie das Haus hoch ist (kann höher als breit sein)
+  RAUSCHEN_Y = new Float32Array(HAUS_REIHEN * KACHEL_PX);
+  RAUSCHEN_DIAGONAL = new Float32Array(BILD_BREITE + HAUS_REIHEN * KACHEL_PX);
 
   RAUCH_MASKE = null;
   VIERTEL_BOEDEN = null;
@@ -499,11 +500,9 @@ function smokeLayer(einsatz, sichtbar, zeit) {
   pixelDaten.fill(0);
 
   if (rauchDa) {
-    for (let x = 0; x < BILD_BREITE; x++) {
-      RAUSCHEN_X[x] = Math.sin(x * .55 + zeit * 1.7 + Math.sin(x * .13 + zeit * .6));
-      RAUSCHEN_Y[x] = Math.sin(x * .47 - zeit * 1.3)
-    }
-    for (let stelle = 0; stelle < 2 * BILD_BREITE; stelle++) RAUSCHEN_DIAGONAL[stelle] = Math.sin(stelle * .23 + zeit * .9);
+    for (let x = 0; x < BILD_BREITE; x++) RAUSCHEN_X[x] = Math.sin(x * .55 + zeit * 1.7 + Math.sin(x * .13 + zeit * .6));
+    for (let y = 0; y < RAUSCHEN_Y.length; y++) RAUSCHEN_Y[y] = Math.sin(y * .47 - zeit * 1.3);
+    for (let stelle = 0; stelle < RAUSCHEN_DIAGONAL.length; stelle++) RAUSCHEN_DIAGONAL[stelle] = Math.sin(stelle * .23 + zeit * .9);
     const versatz = (zeit * 3) | 0;
 
     for (let pixelY = 0; pixelY < HAUS_REIHEN * KACHEL_PX; pixelY++) {
