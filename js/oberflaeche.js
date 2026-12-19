@@ -23,6 +23,32 @@ function knopfHtml(aktion, nummer) {
 }
 
 // Liefert den Text der Infozeile: was ist auf der ausgewählten Kachel? (Raum, Rauch, Tür, Person …)
+// Außenwand-Kacheln des aktuellen Einsatzes (Wand, Fenster oder Haustür am Spielfeldrand oder mit einem Nachbarn draußen, auch schräg), je Grundriss einmal berechnet.
+let fassadeCache = { level: null, kacheln: null };
+function fassadeKachel(kachel) {
+  if (fassadeCache.level !== LEVEL) {
+    const kacheln = new Set();
+    for (let k = 0; k < KACHEL_ANZAHL; k++) {
+      const feld = MAP[k];
+      if (isOut(k) || !(feld.t === 'wall' || feld.t === 'win' || (feld.t === 'door' && feld.haus))) continue;
+      const x = kachelSpalte(k), y = kachelZeile(k);
+      let draussen = false;
+      for (let dy = -1; dy <= 1 && !draussen; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy;
+          // Außerhalb des Spielfelds oder ein Straßenfeld gilt als draußen
+          if ((dx || dy) && (nx < 0 || ny < 0 || nx >= SPALTEN || ny >= KACHEL_ANZAHL / SPALTEN || isOut(kachelNr(nx, ny)))) {
+            draussen = true;
+            break
+          }
+        }
+      if (draussen) kacheln.add(k)
+    }
+    fassadeCache = { level: LEVEL, kacheln };
+  }
+  return fassadeCache.kacheln.has(kachel)
+}
+
 // Prüft der Reihe nach Zuschaumodus, Auswahl, Erkundung, Außenbereich, Wand, Fenster, Tür, Person, Katze und Möbel.
 function infoZeileText() {
   const einsatz = ZUSTAND.m,
@@ -32,7 +58,7 @@ function infoZeileText() {
   if (kachel < 0) return `<b>Tippe ein Feld an.</b> Weg, Türen, Möbel, Personen oder Feuer.`;
 
   const feld = MAP[kachel];
-  if (!einsatz.seen[kachel] && !isOut(kachel)) return '<b>Unerkundet.</b> Hier warst du noch nicht.';
+  if (!einsatz.seen[kachel] && !isOut(kachel) && !fassadeKachel(kachel)) return '<b>Unerkundet.</b> Hier warst du noch nicht.';
 
   const rauchText = !isOut(kachel) && smokeSpace(kachel) && einsatz.vis[kachel] ? ' · ' + RAUCH_STUFEN_TEXT[einsatz.smoke[kachel]] : '';
   const feuerText = einsatz.fire[kachel] && einsatz.vis[kachel] ? ' · <b style="color:#ff7a4a">brennt</b>' : '';
@@ -809,9 +835,9 @@ function draw() {
     kontext.drawImage(waermebild ? WAERMEBILD_FIGUREN.pers : personBild(person, 'L'), kachelSpalte(einsatz.tf) * KACHEL_PX, kachelZeile(einsatz.tf) * KACHEL_PX - 9)
   }
 
-  // Nebel: Unerkundetes schwarz, gerade nicht Sichtbares abgedunkelt
+  // Nebel: Unerkundetes schwarz, gerade nicht Sichtbares abgedunkelt; die Außenwände mit Fenstern und Haustür sieht man immer (von draußen)
   for (let kachel = 0; kachel < SPALTEN * HAUS_REIHEN; kachel++) {
-    if (!einsatz.seen[kachel]) {
+    if (!einsatz.seen[kachel] && !fassadeKachel(kachel)) {
       kontext.fillStyle = '#0b0716';
       kontext.fillRect(kachelSpalte(kachel) * KACHEL_PX, kachelZeile(kachel) * KACHEL_PX, KACHEL_PX, KACHEL_PX)
     } else if (!sichtbar[kachel]) {

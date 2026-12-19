@@ -266,7 +266,7 @@ function say(art, text) {
   if (!einsatz) return;
 
   if (ZUSTAND.sim && art !== 'warn') art = 'sim';
-  if (typeof AUTO_LAUF !== 'undefined' && AUTO_LAUF && (art !== 'tf' || /gefunden|Katze|Kind|ruft|weint|maunzt|nicht genug|reicht/i.test(text))) AUTO_LAUF.stop = true;
+  if (typeof AUTO_LAUF !== 'undefined' && AUTO_LAUF && autoStopp(art, text)) AUTO_LAUF.stop = true;
 
   einsatz.msgs.push({
     t: art,

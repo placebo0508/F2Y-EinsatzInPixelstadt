@@ -1000,11 +1000,22 @@ function doMove(weg, fertig) {
 var AUTO_LAUF = null;
 
 // Prüfen, ob ein Weg automatisch gelaufen werden darf.
-// Erlaubt es nur ohne Last und solange keine Kachel brennt oder sehr dichten Rauch (Stufe 3) hat; leichter und dichter Rauch sind ok.
+// Erlaubt es auch beim Tragen und Führen und in jedem Rauch; nur Feuer auf dem Weg verhindert es.
 const autoErlaubt = weg => {
   const einsatz = ZUSTAND.m;
-  return einsatz.carry < 0 && weg.every(kachel => !einsatz.fire[kachel] && !(einsatz.smoke[kachel] >= 3))
+  return weg.every(kachel => !einsatz.fire[kachel])
 };
+
+// Entscheidet, ob eine Meldung das automatische Laufen anhält.
+// Halten: Funde und Rufe (Truppführer), Gefahren (Warnungen). Luftwarnungen nur, wenn der Weg nicht nach draußen führt.
+// Nicht halten: Meldungen von Fahrzeugführer, Zugführer, Truppmann, Einsatzleiter und Nachbar.
+function autoStopp(art, text) {
+  const nachDraussen = !!AUTO_LAUF && isOut(AUTO_LAUF.path[AUTO_LAUF.path.length - 1]);
+  if (art === 'tf') return /gefunden|Katze|Kind|ruft|weint|maunzt|nicht genug|reicht/i.test(text);
+  if (art === 'warn') return !(nachDraussen && /55 bar/.test(text)) && !/Am Feuer vorbei/.test(text);
+  if (art === 'asu') return !nachDraussen;
+  return false
+}
 
 // Schätzen, wie viele Runden ein Weg dauert, wenn in dieser Runde schritteJetzt Schritte möglich sind.
 // Zählt diese Runde als 1 und teilt die AP-Kosten der restlichen Felder (1, im dichten Rauch 2) durch 6 AP je Runde.
@@ -1044,15 +1055,18 @@ function autoStep() {
   }
 
   if (!autoErlaubt(restWeg)) {
-    say('tf', 'Vor uns sehr dichter Rauch oder Feuer – automatisches Laufen gestoppt.');
+    say('tf', 'Vor uns brennt es – automatisches Laufen gestoppt.');
     AUTO_LAUF = null;
     ui();
     return
   }
 
-  const schritte = wegProbelauf(restWeg).k;
+  const probe = wegProbelauf(restWeg),
+    schritte = probe.k;
   if (schritte < 1) {
-    if (++AUTO_LAUF.idle > 1) {
+    // Mit vollen AP der Runde kein Schritt möglich: der Weg ist versperrt – sofort aufhören und den Grund nennen
+    if (einsatz.ap >= 6 || ++AUTO_LAUF.idle > 1) {
+      say('tf', `${probe.why || 'Weg versperrt'} – automatisches Laufen gestoppt.`);
       AUTO_LAUF = null;
       ui();
       return
