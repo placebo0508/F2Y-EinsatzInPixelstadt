@@ -49,6 +49,21 @@ function fassadeKachel(kachel) {
   return fassadeCache.kacheln.has(kachel)
 }
 
+// Zeichnet eine unerkundete Außenwand-Kachel: dunkler Grund (außen Straße/Rasen), Wandstücke nur zu anderen Außenwänden, Fenster und Haustür.
+function fassadeZeichnen(kontext, kachel) {
+  const x = kachelSpalte(kachel),
+    y = kachelZeile(kachel),
+    feld = MAP[kachel],
+    verbunden = (nx, ny) => imSpielfeld(nx, ny) && ny < HAUS_REIHEN && fassadeKachel(kachelNr(nx, ny));
+  kontext.fillStyle = '#0b0716';
+  kontext.fillRect(x * KACHEL_PX, y * KACHEL_PX, KACHEL_PX, KACHEL_PX);
+  wandUntergrund(kontext, x, y, true);
+  if (feld.t === 'wall') wandStueck(kontext, x, y, verbunden);
+  else if (feld.t === 'win') winDraw(kontext, x, y, ZUSTAND.m.wins[kachel], feld.vert, verbunden);
+  else if (feld.t === 'door' && feld.rolltor) rolltorDraw(kontext, x, y);
+  else if (feld.t === 'door') doorDraw(kontext, x, y, '', false, true)
+}
+
 // Prüft der Reihe nach Zuschaumodus, Auswahl, Erkundung, Außenbereich, Wand, Fenster, Tür, Person, Katze und Möbel.
 function infoZeileText() {
   const einsatz = ZUSTAND.m,
@@ -839,6 +854,11 @@ function draw() {
   for (let kachel = 0; kachel < SPALTEN * HAUS_REIHEN; kachel++) {
     if (!einsatz.seen[kachel] && !fassadeKachel(kachel)) {
       kontext.fillStyle = '#0b0716';
+      kontext.fillRect(kachelSpalte(kachel) * KACHEL_PX, kachelZeile(kachel) * KACHEL_PX, KACHEL_PX, KACHEL_PX)
+    } else if (!einsatz.seen[kachel]) {
+      // Unerkundete Außenwand neu zeichnen, ohne Böden und Innenwände dahinter zu verraten
+      fassadeZeichnen(kontext, kachel);
+      kontext.fillStyle = 'rgba(12,8,28,.62)';
       kontext.fillRect(kachelSpalte(kachel) * KACHEL_PX, kachelZeile(kachel) * KACHEL_PX, KACHEL_PX, KACHEL_PX)
     } else if (!sichtbar[kachel]) {
       kontext.fillStyle = 'rgba(12,8,28,.62)';

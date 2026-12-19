@@ -6,6 +6,10 @@
    vollständig sichtbar. Es gelten dieselben Regeln wie im Einsatz auf
    Schwer (weltRunde() in regeln.js), nur ohne Trupp, Punkte und Leben.
 
+   Der Verlauf beginnt in Pause und ohne Feuer: Man tippt ein Feld an und
+   legt dort das Feuer (oder lässt den Brandort zufällig wählen). Danach
+   läuft er mit „Play“ oder Runde für Runde mit „+1 Runde“.
+
    Man kann:
    - Türen öffnen und schließen (heiß öffnen → Rauchgasexplosion)
    - Fenster öffnen und schließen
@@ -19,7 +23,9 @@
 // Zustand des Brandverlaufs: Tempo, Pause, Zeitgeber, Runden ohne neue Ausbreitung
 let SIM = {
   spd: 1,
-  pause: false,
+  pause: true,
+  // wahl: der Brandort ist noch nicht gewählt
+  wahl: false,
   tm: null,
   still: 0
 };
@@ -39,7 +45,7 @@ const SIM_KIT = {
   rtrupp: 0
 };
 
-// Startet einen neuen Brandverlauf: neues Haus, Feuer in einem zufälligen Raum, keine Lebewesen.
+// Startet einen neuen Brandverlauf: neues Haus ohne Feuer und ohne Lebewesen, in Pause; der Brandort wird danach gewählt.
 // Baut einen Einsatz mit makeMission, räumt Personen, Katze und Schlauch weg, parkt den Trupp in der Ecke und zeigt das Spielfeld.
 function startSim() {
   audioKontext();
@@ -58,16 +64,40 @@ function startSim() {
   einsatz.tf = einsatz.tm = kachelNr(SPALTEN - 1, REIHEN - 1);
   einsatz.bat = 999;
   einsatz.msgs = [];
-  einsatz.log = [`Runde 1: Brandausbruch ${RAUM_NAME_IN[einsatz.fireRoom]}`];
+  // Den zufälligen Brandort von makeMission merken, dann das Feuer wieder löschen: der Brandort wird gewählt
+  einsatz.zufallsBrand = {
+    raum: einsatz.fireRoom,
+    kacheln: einsatz.fire.map((feuer, kachel) => feuer ? kachel : -1).filter(kachel => kachel >= 0)
+  };
+  einsatz.fire.fill(0);
+  einsatz.expo.fill(0);
+  einsatz.fireRoom = '';
+  einsatz.log = [];
   einsatz.first = {};
-  simErstesNotieren(einsatz);
 
   ZUSTAND.m = einsatz;
-  SIM.pause = false;
+  SIM.pause = true;
+  SIM.wahl = true;
   SIM.still = 0;
   funkSichtbar = true;
-  say('sim', `Brand ${RAUM_NAME_IN[einsatz.fireRoom]}. Keine Feuerwehr vor Ort – beobachte, wie sich Feuer und Rauch ausbreiten. Tippe Türen und Fenster an, um sie zu öffnen oder zu schließen.`);
-  show('game')
+  say('sim', 'Tippe ein Feld an, um dort das Feuer zu legen – oder „Zufälliger Brandort“. Türen, Fenster und Lüfter kannst du vorher schon einstellen.');
+  show('game');
+  zuschauKnoepfeBeschriften()
+}
+
+// Legt im Brandverlauf das Feuer auf die angegebenen Kacheln; der Raum gilt als Brandraum. Der Verlauf bleibt in Pause.
+function simFeuerLegen(kacheln, raum) {
+  const einsatz = ZUSTAND.m;
+  kacheln.forEach(kachel => einsatz.fire[kachel] = 1);
+  einsatz.fireRoom = raum;
+  einsatz.log = [`Runde ${einsatz.round}: Brandausbruch ${RAUM_NAME_IN[raum]}`];
+  einsatz.first = {};
+  simErstesNotieren(einsatz);
+  SIM.wahl = false;
+  einsatz.sel = -1;
+  neuZeichnen();
+  say('sim', `Brand ${RAUM_NAME_IN[raum]}. Keine Feuerwehr vor Ort. „Play“ lässt den Brand laufen, „+1 Runde“ geht Runde für Runde. Türen und Fenster kannst du jederzeit öffnen oder schließen.`);
+  simAfter()
 }
 
 // Merkt sich, wann ein Raum zum ersten Mal dicht verraucht war bzw. brannte (für das Protokoll).
@@ -106,7 +136,7 @@ function simLoop() {
 // Ruft weltRunde() auf, vergleicht die Zahl brennender Kacheln mit vorher und aktualisiert danach Sicht und Anzeige.
 function simTick() {
   const einsatz = ZUSTAND.m;
-  if (!einsatz || einsatz.over) return;
+  if (!einsatz || einsatz.over || SIM.wahl) return;
 
   einsatz.batch = (einsatz.batch | 0) + 1;
   const feuerVorher = einsatz.fire.filter(Boolean).length;
@@ -171,6 +201,9 @@ function simOptions() {
       fn: aktion
     });
 
+  // Brandort wählen: jedes Bodenfeld im Haus (auch mit Möbeln)
+  if (SIM.wahl && feld.t === 'floor' && feld.room) knopf('Feuer hier legen', () => simFeuerLegen([auswahl], feld.room));
+
   if (feld.t === 'door' && !feld.haus) {
     const tuer = einsatz.doors[auswahl];
     if (tuer.st === 'closed' || tuer.st === 'locked') knopf('Tür öffnen', () => simOpenDoor(auswahl));
@@ -219,7 +252,8 @@ function simGlobals() {
     einsatz.wbk = !einsatz.wbk;
     simAfter()
   });
-  if (!einsatz.over) knopf('+1 Runde', 'vorspulen', () => simTick());
+  if (SIM.wahl) knopf('Zufälliger Brandort', 'wie im Einsatz', () => simFeuerLegen(einsatz.zufallsBrand.kacheln, einsatz.zufallsBrand.raum), 'pri');
+  else if (!einsatz.over) knopf('+1 Runde', 'vorspulen', () => simTick());
   knopf('Neues Feuer', 'neuer Brand', () => startSim(), 'pri');
 
   return optionen
@@ -240,7 +274,7 @@ function heatBar(hitze) {
 // Baut das HTML aus Infotext, einer Tabellenzeile je Raum (Hitze, Rauch, Luft, Zustand) und dem aufklappbaren Verlauf.
 function simInfo() {
   const einsatz = ZUSTAND.m;
-  const auswahl = einsatz.sel >= 0 ? `<p>${infoZeileText()}</p>` : '<p><b>Tippe eine Tür oder ein Fenster an.</b></p>';
+  const auswahl = einsatz.sel >= 0 ? `<p>${infoZeileText()}</p>` : SIM.wahl ? '<p><b>Tippe ein Feld an, um dort das Feuer zu legen.</b></p>' : '<p><b>Tippe eine Tür oder ein Fenster an.</b></p>';
 
   const zeilen = Object.keys(RAUM_NAME).map(raum => {
     const rauchMax = Math.max(...RAUM_KACHELN[raum].map(kachel => einsatz.smoke[kachel])),

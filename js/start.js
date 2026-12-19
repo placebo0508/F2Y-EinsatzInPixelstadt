@@ -422,7 +422,7 @@ const zuschauSteuerung = () => ZUSTAND.sim ? SIM : BOT;
 // Liest Tempo und Pause aus dem Steuerobjekt und setzt die Knopftexte.
 const zuschauKnoepfeBeschriften = () => {
   $('wSpd').textContent = 'Tempo ' + zuschauSteuerung().spd + '×';
-  $('wPause').textContent = zuschauSteuerung().pause ? 'Weiter' : 'Pause'
+  $('wPause').textContent = zuschauSteuerung().pause ? (ZUSTAND.sim ? '▶ Play' : 'Weiter') : 'Pause'
 };
 $('wSpd').onclick = () => {
   const steuerung = zuschauSteuerung();
@@ -432,6 +432,8 @@ $('wSpd').onclick = () => {
 $('wPause').onclick = () => {
   const steuerung = zuschauSteuerung();
   if (ZUSTAND.sim && ZUSTAND.m && ZUSTAND.m.over) return;
+  // Im Brandverlauf erst den Brandort wählen
+  if (ZUSTAND.sim && SIM.wahl) return;
   steuerung.pause = !steuerung.pause;
   zuschauKnoepfeBeschriften();
   ui()

@@ -881,7 +881,8 @@ function viertelBoeden() {
 
 // Zeichnet unter einer Wand die passenden Böden der angrenzenden Räume.
 // Beschneidet die Zeichenfläche nacheinander auf jedes Viertel und malt dort den Boden aus viertelBoeden (oder Außenfläche bzw. Rasen).
-function wandUntergrund(kontext, kachelX, kachelY) {
+// ohneInnen: Viertel zu Räumen bleiben dunkel (unerkundete Außenwand verrät keine Böden).
+function wandUntergrund(kontext, kachelX, kachelY, ohneInnen) {
   const viertelQuellen = viertelBoeden()[kachelNr(kachelX, kachelY)],
     X = kachelX * KACHEL_PX,
     Y = kachelY * KACHEL_PX;
@@ -892,7 +893,10 @@ function wandUntergrund(kontext, kachelX, kachelY) {
     kontext.rect(X + (viertel & 1) * 8, Y + (viertel >> 1) * 8, 8, 8);
     kontext.clip();
 
-    if (quelle >= 0) BOEDEN[RAUM_BODEN[MAP[quelle].room]](kontext, kachelX, kachelY);
+    if (quelle >= 0 && ohneInnen) {
+      kontext.fillStyle = '#0b0716';
+      kontext.fillRect(X, Y, KACHEL_PX, KACHEL_PX)
+    } else if (quelle >= 0) BOEDEN[RAUM_BODEN[MAP[quelle].room]](kontext, kachelX, kachelY);
     else if (quelle === -2) BOEDEN.aussen(kontext, kachelX, kachelY);
     else grass(kontext, kachelX, kachelY);
 
@@ -919,10 +923,11 @@ function wandStirn(kontext, x, y, breite) {
 
 // Zeichnet ein Wandstück und verbindet es mit den Nachbarwänden.
 // Sammelt je nach Nachbarwand oben/unten/links/rechts Umriss- und Füllrechtecke, malt die Stirnseite und darüber Umriss, Holz und Lichtkante.
-function wandStueck(kontext, kachelX, kachelY) {
+// verbunden: prüft, ob nach (x,y) ein Wandstück anschließt (Standard: jede Wand; bei unerkundeten Außenwänden nur andere Außenwände).
+function wandStueck(kontext, kachelX, kachelY, verbunden = istWandartig) {
   const {
     rechteck
-  } = zeichenHelfer(kontext), X = kachelX * KACHEL_PX, Y = kachelY * KACHEL_PX, wandOben = istWandartig(kachelX, kachelY - 1), wandUnten = istWandartig(kachelX, kachelY + 1), wandLinks = istWandartig(kachelX - 1, kachelY), wandRechts = istWandartig(kachelX + 1, kachelY);
+  } = zeichenHelfer(kontext), X = kachelX * KACHEL_PX, Y = kachelY * KACHEL_PX, wandOben = verbunden(kachelX, kachelY - 1), wandUnten = verbunden(kachelX, kachelY + 1), wandLinks = verbunden(kachelX - 1, kachelY), wandRechts = verbunden(kachelX + 1, kachelY);
   const umrisse = [
       [5, 5, 6, 6]
     ],
@@ -977,8 +982,8 @@ function querLaengsZeichner(kontext, kachelX, kachelY, senkrecht) {
 
 // Zeichnet ein Fenster im Zustand 'zu', 'offen' oder 'geplatzt'.
 // Malt erst das Wandstück; waagerechte Fenster bekommen eine Ansicht mit Scheibe und Brüstung, senkrechte eine schmale Draufsicht über querLaengsZeichner().
-function winDraw(kontext, kachelX, kachelY, zustand, senkrecht) {
-  wandStueck(kontext, kachelX, kachelY);
+function winDraw(kontext, kachelX, kachelY, zustand, senkrecht, verbunden) {
+  wandStueck(kontext, kachelX, kachelY, verbunden);
 
   if (!senkrecht) {
     const {
