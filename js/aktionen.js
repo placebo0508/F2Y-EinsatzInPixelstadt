@@ -1227,18 +1227,20 @@ function kachelAktionen() {
 
   // Personen
   const person = personAt(kachel);
+  // Personen und Katze erreicht man auch, wenn man auf demselben Feld steht
+  const erreichbar = nebenan || kachel === einsatz.tf;
   if (person && sichtbar) {
     if (person.st === 'lying') {
-      if (nebenan) {
+      if (erreichbar) {
         knoepfe.push(aktionsKnopf('Person aufnehmen und tragen', 1, 3, () => pickUp(person), einsatz.carry >= 0 ? 'Du trägst schon jemanden' : ''));
         if (!person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)))
       } else hinzufuegen(hingehenNeben([kachel]))
     } else if (person.st === 'crouch') {
-      if (nebenan) {
+      if (erreichbar) {
         knoepfe.push(aktionsKnopf('Person mitnehmen', 1, 1, () => lead(person)));
         if (!person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)))
       } else hinzufuegen(hingehenNeben([kachel]))
-    } else if (person.st === 'follow' && nebenan && !person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)));
+    } else if (person.st === 'follow' && erreichbar && !person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)));
 
     if (einsatz.rt && person.st === 'lying') {
       const funkText = 'Funk: Zusätzlichen Trupp anfordern';
@@ -1288,7 +1290,7 @@ function kachelAktionen() {
 
   // Katze
   if (einsatz.cat && einsatz.cat.st === 'free' && einsatz.cat.i === kachel && sichtbar) {
-    if (nebenan) knoepfe.push(aktionsKnopf('Katze einfangen', 1, 1, catchCat));
+    if (erreichbar) knoepfe.push(aktionsKnopf('Katze einfangen', 1, 1, catchCat));
     else hinzufuegen(hingehenNeben([kachel]))
   }
 
