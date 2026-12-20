@@ -312,7 +312,7 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, bis 3 Felder in freier Sicht). Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist – alles andere ist Wasserschaden. Und an einem Feuer geht ihr nie vorbei.',
+    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, bis 3 Felder in freier Sicht). Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist, ansonsten verursacht ihr einen Wasserschaden. Und an einem Feuer geht ihr nie vorbei. Sonst fällt es euch noch in den Rücken!',
     aufbau: einsatz => {
       uebRauch(einsatz, 'brand', 2);
       for (const [x, y] of [[11, 3], [12, 3], [12, 4]]) einsatz.fire[uebFeld(x, y)] = 1;
