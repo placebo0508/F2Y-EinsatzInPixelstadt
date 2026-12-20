@@ -184,6 +184,31 @@ function fanFlow() {
   }
 }
 
+/* ---------- Kontamination ----------
+   Jede Rauchkachel merkt sich, wodurch ihr Rauch dorthin gekommen ist (einsatz.rq):
+   0 = vom Brand selbst, KONT_TUER = durch eine vom Trupp geöffnete Tür, KONT_LUEFTER = durch den Lüfter.
+   Bekommt eine vorher höchstens leicht verrauchte Bodenkachel außerhalb des Brandraums dichten Rauch
+   (Stufe 2 oder 3) mit einer dieser Ursachen, ist sie kontaminiert (einsatz.kont, Rußschleier, Punktabzug). */
+const KONT_TUER = 1,
+  KONT_LUEFTER = 2;
+
+// Liefert (und legt bei Bedarf an) die Rauch-Ursache je Kachel.
+const rauchUrsachen = einsatz => einsatz.rq || (einsatz.rq = Array(KACHEL_ANZAHL).fill(0));
+
+// Prüft, ob die Kachel eine vom Trupp geöffnete Innentür ist, die offen und ohne Rauchvorhang ist.
+const truppTuerOffen = kachel => {
+  const feld = MAP[kachel];
+  if (feld.t !== 'door' || feld.haus) return false;
+  const tuer = ZUSTAND.m.doors[kachel];
+  return !!tuer.trupp && doorOpen(kachel) && !tuer.v
+};
+
+// Ursache für Rauch, der von quelle nach ziel zieht: die der Quelle, durch eine Trupp-Tür mindestens KONT_TUER.
+const rauchErbe = (quelle, ziel) => {
+  const ursache = rauchUrsachen(ZUSTAND.m);
+  return Math.max(ursache[quelle], truppTuerOffen(quelle) || truppTuerOffen(ziel) ? KONT_TUER : 0)
+};
+
 /** Transportiert den Rauch einen Schritt mit dem Luftstrom des Lüfters.
  *  Jede Kachel im Luftstrom übernimmt den stärksten Rauch der Kacheln, die in sie hineinströmen;
  *  Kacheln ohne Zustrom (an der Haustür) bekommen Frischluft, am Fenster tritt der Rauch aus.
@@ -201,10 +226,13 @@ function fanPush(stroemung) {
     zustrom[ziel] = Math.max(zustrom[ziel], rauchAlt[i])
   }
 
-  const neuVerraucht = new Set();
+  const neuVerraucht = new Set(),
+    ursache = rauchUrsachen(ZUSTAND.m);
   for (let i = 0; i < KACHEL_ANZAHL; i++) {
     if (!stroemung.path[i]) continue;
     rauch[i] = hatZustrom[i] ? zustrom[i] : 0;
+    // Vom Lüfter herangetragener Rauch gilt als vom Trupp verursacht (Kontamination)
+    if (rauch[i] > rauchAlt[i]) ursache[i] = KONT_LUEFTER;
     if (rauch[i] && !rauchAlt[i] && MAP[i].room) neuVerraucht.add(MAP[i].room)
   }
 
@@ -306,6 +334,8 @@ function weltRunde(silent) {
     gegenStrom = (ziel, quelle) => stroemung && stroemung.nx && stroemung.nx[quelle] === ziel;
   einsatz.tick = (einsatz.tick | 0) + 1;
   einsatz.puffs = [];
+  const ursache = rauchUrsachen(einsatz),
+    rauchStart = rauch.slice();
 
   // Selbstschließende Türen (Brandschutztür) fallen zu, sobald nichts mehr darin ist (kein Schlauch, kein Rauchvorhang, niemand darin)
   for (const tuerKachel of DOORS) {
@@ -429,8 +459,13 @@ function weltRunde(silent) {
   for (let i = 0; i < KACHEL_ANZAHL; i++)
     if (einsatz.fire[i]) {
       rauch[i] = 3;
+      ursache[i] = 0;
       for (const nachbar of nachbarKacheln(i))
-        if (smokeSpace(nachbar) && !isOut(nachbar)) rauch[nachbar] = 3
+        if (smokeSpace(nachbar) && !isOut(nachbar)) {
+          // Brennt die offene Tür selbst, kommt der Rauch dahinter trotzdem durch die vom Trupp geöffnete Tür
+          if (rauch[nachbar] < 3) ursache[nachbar] = rauchErbe(i, nachbar);
+          rauch[nachbar] = 3
+        }
     }
 
   // Rauch wandert je Runde höchstens rauchSchritte Felder, aus dem Brandraum hinaus nur rauchSchritte − 1
@@ -440,8 +475,12 @@ function weltRunde(silent) {
     for (let i = 0; i < KACHEL_ANZAHL; i++)
       if (rauch[i] > 0 && smokeSpace(i))
         for (const nachbar of nachbarKacheln(i))
-          if (rauch[nachbar] === 0 && !isOut(nachbar) && smokeSpace(nachbar) && !gegenStrom(i, nachbar) && (schritt < rauchSchritte - 1 || (brandRaeume.has(MAP[i].room) && MAP[nachbar].room === MAP[i].room))) neuerRauch.push(nachbar);
-    neuerRauch.forEach(kachel => rauch[kachel] = brandRaeume.has(MAP[kachel].room) ? 2 : 1)
+          if (rauch[nachbar] === 0 && !isOut(nachbar) && smokeSpace(nachbar) && !gegenStrom(i, nachbar) && (schritt < rauchSchritte - 1 || (brandRaeume.has(MAP[i].room) && MAP[nachbar].room === MAP[i].room))) neuerRauch.push([nachbar, i]);
+    neuerRauch.forEach(([kachel, quelle]) => {
+      if (!rauch[kachel]) ursache[kachel] = rauchErbe(quelle, kachel);
+      else ursache[kachel] = Math.max(ursache[kachel], rauchErbe(quelle, kachel));
+      rauch[kachel] = brandRaeume.has(MAP[kachel].room) ? 2 : 1
+    })
   }
 
   // Rauch verdichtet sich: im Brandraum stark, sonst angeglichen an dichtere Nachbarn
@@ -454,10 +493,17 @@ function weltRunde(silent) {
         rauch[i] = Math.min(3, rauchAlt[i] + einsatzSchwellen().smg);
         continue
       }
-      let maxNachbar = 0;
+      let maxNachbar = 0,
+        dichtester = -1;
       for (const nachbar of nachbarKacheln(i))
-        if (smokeSpace(nachbar) && !gegenStrom(nachbar, i)) maxNachbar = Math.max(maxNachbar, rauchAlt[nachbar]);
-      if (maxNachbar > rauchAlt[i]) rauch[i] = Math.min(3, rauchAlt[i] + 1)
+        if (smokeSpace(nachbar) && !gegenStrom(nachbar, i) && rauchAlt[nachbar] > maxNachbar) {
+          maxNachbar = rauchAlt[nachbar];
+          dichtester = nachbar
+        }
+      if (maxNachbar > rauchAlt[i]) {
+        rauch[i] = Math.min(3, rauchAlt[i] + 1);
+        ursache[i] = Math.max(ursache[i], rauchErbe(dichtester, i))
+      }
     }
   }
 
@@ -485,6 +531,7 @@ function weltRunde(silent) {
         tuer.sp[von]++;
         if (tuer.sp[von] >= ritzenTakt) {
           tuer.sp[von] = 0;
+          if (!rauch[ziel]) ursache[ziel] = ursache[quelle];
           rauch[ziel] = Math.min(3, rauch[ziel] + 1)
         }
       }
@@ -508,9 +555,11 @@ function weltRunde(silent) {
           einsatz.opened[raum] = 1;
           if (!einsatz.fanBad[raum]) {
             einsatz.fanBad[raum] = 1;
-            if (!silent) say(ZUSTAND.sim ? 'sim' : 'ff', ZUSTAND.sim ? `Keine Abluftöffnung – der Lüfter drückt Rauch durch die Türritzen. Jetzt ist es auch ${RAUM_NAME_IN[raum]} verraucht.` : `Rauch ${RAUM_NAME_IN[raum]}! Ohne Abluft drückt der Lüfter ihn durch die Türen – falsche Taktik.`)
+            // Von draußen sieht das niemand: nur im Brandverlauf wird es erklärt, im Einsatz muss der Trupp es selbst bemerken
+            if (!silent && ZUSTAND.sim) say('sim', `Keine Abluftöffnung – der Lüfter drückt Rauch durch die Türritzen. Jetzt ist es auch ${RAUM_NAME_IN[raum]} verraucht.`)
           }
         }
+        ursache[ziel] = KONT_LUEFTER;
         rauch[ziel] = Math.min(3, rauch[ziel] + 1);
         einsatz.puffs.push([tuerKachel, ziel])
       })
@@ -537,7 +586,7 @@ function weltRunde(silent) {
         if (!rauchfrei[raum] || raum === einsatz.fireRoom || einsatz.fanThru[raum]) continue;
         einsatz.fanThru[raum] = 1;
         einsatz.opened[raum] = 1;
-        if (!silent) say('ff', ZUSTAND.sim ? `Der Lüfter zieht den Rauch ${RAUM_NAME_IN[raum]} zum Fenster hinaus – dort ist es jetzt auch verraucht.` : `Rauch ${RAUM_NAME_IN[raum]}! Der Lüfter zieht ihn auf dem Weg zum offenen Fenster dort hindurch.`)
+        if (!silent && ZUSTAND.sim) say('sim', `Der Lüfter zieht den Rauch ${RAUM_NAME_IN[raum]} zum Fenster hinaus – dort ist es jetzt auch verraucht.`)
       }
     }
   }
@@ -558,6 +607,23 @@ function weltRunde(silent) {
       if (rauch[i] < rauchVorher[i]) rauch[i] = rauchVorher[i];
   for (let i = 0; i < KACHEL_ANZAHL; i++)
     if (isOut(i) || !smokeSpace(i)) rauch[i] = 0;
+
+  // Kontamination: Bodenkacheln, die durch den Trupp (offene Tür, Lüfter) dichten Rauch bekommen haben
+  einsatz.kont = einsatz.kont || {};
+  einsatz.kontRaum = einsatz.kontRaum || {};
+  let neuKontaminiert = false;
+  for (let i = 0; i < KACHEL_ANZAHL; i++) {
+    if (!rauch[i]) {
+      ursache[i] = 0;
+      continue
+    }
+    const raum = MAP[i].room;
+    if (!ursache[i] || einsatz.kont[i] || rauch[i] < 2 || rauchStart[i] >= 2 || MAP[i].t !== 'floor' || !raum || raum === einsatz.fireRoom || brandRaeume.has(raum)) continue;
+    einsatz.kont[i] = ursache[i];
+    if (!einsatz.kontRaum[raum]) einsatz.kontRaum[raum] = ursache[i];
+    neuKontaminiert = true
+  }
+  if (neuKontaminiert) neuZeichnen();
 
   // Rauchschaden in geöffneten Räumen merken
   if (!silent)

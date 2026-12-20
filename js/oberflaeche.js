@@ -323,6 +323,7 @@ function buildBase(einsatz) {
   });
   for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
     if (einsatz.burnt[kachel]) scorch(kontext, kachelSpalte(kachel), kachelZeile(kachel));
+    else if (einsatz.kont && einsatz.kont[kachel]) russSchleier(kontext, kachelSpalte(kachel), kachelZeile(kachel));
   for (const kachel in einsatz.puddle || {}) puddle(kontext, kachelSpalte(+kachel), kachelZeile(+kachel), einsatz.puddle);
 
   if (!ZUSTAND.sim) {
@@ -995,8 +996,13 @@ function score() {
   if (einsatz.pen.trupp2) eintragen('Zweiter Trupp nötig', '', -200);
   if (einsatz.pen.sich) eintragen('Sicherheitstrupp musste retten', '', -1000);
   if (einsatz.pen.may) eintragen('Mayday: Sicherheitstrupp hat euch geholt', '', -1000);
-  const verrauchtDurchLuefter = Object.keys(einsatz.fanBad || {}).length;
-  if (verrauchtDurchLuefter) eintragen('Falsche Lüftungstaktik', `${verrauchtDurchLuefter} Raum${verrauchtDurchLuefter>1?'e':''} vom Lüfter verraucht`, -100 * verrauchtDurchLuefter);
+  // Kontamination: je Raum 100 Punkte, getrennt nach Ursache (die zuerst eingetretene zählt)
+  const kontRaeume = Object.values(einsatz.kontRaum || {}),
+    durchLuefter = kontRaeume.filter(ursache => ursache === KONT_LUEFTER).length,
+    durchTueren = kontRaeume.filter(ursache => ursache === KONT_TUER).length,
+    raeumeText = anzahl => `${anzahl} Raum${anzahl>1?'e':''}`.replace('Raume', 'Räume');
+  if (durchLuefter) eintragen('Falsche Lüftungstaktik', `Kontamination durch Lüfter: ${raeumeText(durchLuefter)}`, -100 * durchLuefter);
+  if (durchTueren) eintragen('Kontamination durch offene Türen', raeumeText(durchTueren), -100 * durchTueren);
   const verrauchteFelder = Object.keys(einsatz.dmg).length;
   if (einsatz.diff === 'l' && verrauchteFelder) eintragen('Unnötig verraucht', `${verrauchteFelder} Felder durch geöffnete Türen`, -Math.min(500, 10 * verrauchteFelder));
   const nochImHaus = anzahlPersonen - draussen.length;

@@ -342,6 +342,8 @@ function openDoor(kachel) {
 
   const raum = otherRoom(kachel);
   tuerGeoeffnetMerken(kachel);
+  // Vom Trupp geöffnet: Rauch, der hier hindurchzieht, gilt als Kontamination
+  tuer.trupp = 1;
   tuer.st = 'open';
   neuZeichnen();
   if (raum && einsatz.heat[raum] >= einsatzSchwellen().bd && !einsatz.cool[raum]) backdraft(raum, kachel)
@@ -355,6 +357,7 @@ function halligan(kachel, eintreten) {
     warAbgeschlossen = tuer.st === 'locked',
     raum = otherRoom(kachel);
   tuerGeoeffnetMerken(kachel);
+  tuer.trupp = 1;
   tuer.st = 'kaputt';
   neuZeichnen();
 
@@ -513,9 +516,15 @@ function fanOn() {
   neuZeichnen();
 
   const luftstrom = fanFlow();
-  if (luftstrom.press) say(ZUSTAND.sim ? 'sim' : 'warn', 'Lüfter läuft – aber es gibt keine freie Abluftöffnung! Er drückt den Rauch durch die Türen in die anderen Räume.');
-  else if (ZUSTAND.sim) say('sim', `Überdrucklüfter läuft.${luftstrom.k>1?` ${luftstrom.k} Fenster offen – die Kraft teilt sich auf.`:''} Liegt der Brandraum am Luftweg, facht er das Feuer an.`);
-  else say('ff', `Überdrucklüfter läuft!${luftstrom.k>1?` ${luftstrom.k} Fenster offen – die Kraft teilt sich auf.`:''}`)
+  if (ZUSTAND.sim) {
+    if (luftstrom.press) say('sim', 'Lüfter läuft – aber es gibt keine freie Abluftöffnung! Er drückt den Rauch durch die Türen in die anderen Räume.');
+    else say('sim', `Überdrucklüfter läuft.${luftstrom.k>1?` ${luftstrom.k} Fenster offen – die Kraft teilt sich auf.`:''} Liegt der Brandraum am Luftweg, facht er das Feuer an.`);
+    return
+  }
+  // Der Fahrzeugführer sieht von draußen nur, ob überhaupt ein Fenster offen oder geplatzt ist –
+  // nicht, ob der Weg im Haus frei ist. Das muss der Trupp selbst bemerken.
+  if (WINS.every(fenster => einsatz.wins[fenster] === 'zu')) say('warn', 'Lüfter läuft – aber ich sehe keine offene Abluftöffnung!');
+  else say('ff', 'Überdrucklüfter läuft!')
 }
 
 // Per Funk den Überdrucklüfter ausschalten.

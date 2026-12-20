@@ -816,6 +816,19 @@ function scorch(kontext, kachelX, kachelY) {
       if ((i + j * 3 + kachelX) % 5 < 2) rechteck(kachelX * KACHEL_PX + i, kachelY * KACHEL_PX + j, 1, 1, 'rgba(60,30,14,.85)')
 }
 
+// Zeichnet den Rußschleier einer kontaminierten Kachel: grau-brauner Belag mit dunkleren Rußflecken.
+// Bleibt bis zum Einsatzende sichtbar, auch wenn der Rauch längst abgezogen ist.
+function russSchleier(kontext, kachelX, kachelY) {
+  const {
+    rechteck
+  } = zeichenHelfer(kontext), X = kachelX * KACHEL_PX, Y = kachelY * KACHEL_PX;
+
+  rechteck(X, Y, 16, 16, 'rgba(70,60,52,.38)');
+  for (let j = 0; j < 16; j++)
+    for (let i = 0; i < 16; i++)
+      if ((i * 7 + j * 5 + kachelX * 3 + kachelY * 11) % 13 < 2) rechteck(X + i, Y + j, 1, 1, 'rgba(40,32,28,.55)')
+}
+
 // Holzfarben der Innenwände (WAND_HOLZ) und ihrer Lichtkante (WAND_LICHT)
 const WAND_HOLZ = '#8a5426',
   WAND_LICHT = '#b07a40';
