@@ -127,7 +127,7 @@ function checkDoor(kachel) {
     hitze = einsatz.heat[raum] || 0,
     ergebnis = hitze >= einsatzSchwellen().bd ? 'heiß' : hitze >= 2 ? 'warm' : 'kalt';
   einsatz.doors[kachel].chk = ergebnis;
-  say('tf', `${einsatz.wbk?'Wärmebild':'Handrücken an die Tür'}: ${tuerArt(einsatz.doors[kachel]).name} ${RAUM_NAME_ZU[raum]} ist ${ergebnis}.${ergebnis==='heiß'?' Gefahr einer Rauchgasexplosion – erst den Raum durch den Türspalt kühlen!':''}`)
+  say('tf', `${tuerArt(einsatz.doors[kachel]).name} ${RAUM_NAME_ZU[raum]} ist ${ergebnis}.`)
 }
 
 // Ein Leben verlieren (nicht im Zuschauen-Modus und nicht im Brandverlauf).

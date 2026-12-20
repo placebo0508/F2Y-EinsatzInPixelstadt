@@ -195,7 +195,7 @@ function radio() {
 }
 
 // Zeichnet das runde Manometer der Atemluft (0–300 bar, roter Bereich ab Warnsignal).
-// Malt Ziffernblatt, Skala, gelbe Rückzugsmarke und Zeiger auf das Canvas und schreibt den Druck als Zahl darunter.
+// Malt Ziffernblatt, Skala und Zeiger auf das Canvas und schreibt den Druck als Zahl darunter.
 function gauge() {
   const einsatz = ZUSTAND.m,
     leinwand = $('gauge'),
@@ -228,17 +228,6 @@ function gauge() {
     kontext.beginPath();
     kontext.moveTo(mitteX + Math.cos(richtung) * (radius - 4), mitteY + Math.sin(richtung) * (radius - 4));
     kontext.lineTo(mitteX + Math.cos(richtung) * (radius - 18), mitteY + Math.sin(richtung) * (radius - 18));
-    kontext.stroke()
-  }
-
-  const rueckzugDruck = Math.min(300, 2 * rueckwegLuft() + 10);
-  if (!isOut(einsatz.tf)) {
-    const richtung = winkelVon(rueckzugDruck);
-    kontext.strokeStyle = '#e8b000';
-    kontext.lineWidth = 7;
-    kontext.beginPath();
-    kontext.moveTo(mitteX + Math.cos(richtung) * (radius - 2), mitteY + Math.sin(richtung) * (radius - 2));
-    kontext.lineTo(mitteX + Math.cos(richtung) * (radius - 24), mitteY + Math.sin(richtung) * (radius - 24));
     kontext.stroke()
   }
 
