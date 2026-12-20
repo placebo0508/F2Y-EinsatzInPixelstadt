@@ -96,6 +96,10 @@ function zuendSchwelle(kachel) {
   // Fliesen in Fluren und Treppenräumen (VERKEHRSWEGE): erst bei großer Hitze fängt die Brandlast an Decke und Wänden Feuer
   if (VERKEHRSWEGE.has(feld.room) && einsatz.heat[feld.room] >= einsatzSchwellen().flz) return 3;
 
+  // Übrige Fliesen (Bad, Küche, Hauswirtschaftsraum): brennen nur sehr zäh, wenn der Raum
+  // noch heißer ist – dann kommen Deckenverkleidung, Fugen und Einbauten herunter
+  if (einsatz.heat[feld.room] >= einsatzSchwellen().flz + 1) return 5;
+
   return 99
 }
 
@@ -398,7 +402,11 @@ function weltRunde(silent) {
     } else if (!feuerZahl || geschlossen) delete einsatz.rollAt[raum];
     if (einsatz.heat[raum] >= einsatzSchwellen().fo && !VERKEHRSWEGE.has(raum) && !einsatz.fo[raum] && !geschlossen && feuerZahl && einsatz.rollAt[raum] != null && einsatz.tick - einsatz.rollAt[raum] >= 3) flashoverRoom(raum, silent);
 
-    if (einsatz.heat[raum] >= 9) RAUM_FENSTER[raum].forEach(fenster => {
+    // Fenster halten eine Weile durch: Sie platzen erst nach 3 Runden mit Hitze ab 9 im Raum
+    // (kühlt der Raum ab, erholt sich der Zähler langsam)
+    if (!einsatz.fensterHitze) einsatz.fensterHitze = {};
+    einsatz.fensterHitze[raum] = einsatz.heat[raum] >= 9 ? (einsatz.fensterHitze[raum] | 0) + 1 : Math.max(0, (einsatz.fensterHitze[raum] | 0) - 1);
+    if (einsatz.fensterHitze[raum] >= 3) RAUM_FENSTER[raum].forEach(fenster => {
       if (einsatz.wins[fenster] === 'zu') {
         einsatz.wins[fenster] = 'geplatzt';
         neuZeichnen();

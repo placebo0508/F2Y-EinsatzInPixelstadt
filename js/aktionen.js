@@ -1254,9 +1254,9 @@ function kachelAktionen() {
       });
       else knoepfe.push({
         l: funkText,
-        ap: 0,
+        ap: 1,
         fn: () => zusatzTruppRufen(einsatz.persons.indexOf(person)),
-        dis: einsatz.funk ? 'Nur ein Funkspruch pro Runde' : ''
+        dis: einsatz.funk ? 'Nur ein Funkspruch pro Runde' : einsatz.ap < 1 ? 'Zu wenig AP' : ''
       })
     }
   }
@@ -1295,7 +1295,7 @@ function kachelAktionen() {
   }
 
   // Leine an einer Tür anschlagen (auch an der Haustür), nur ohne Strahlrohr in der Hand
-  if (feld.t === 'door' && einsatz.kit.leine && !einsatz.leineOn && !einsatz.nozzle && (kachel === einsatz.tf || nebenan)) knoepfe.push(aktionsKnopf('Leine an der Tür anschlagen', 1, 1, () => tieLeine(kachel)));
+  if (feld.t === 'door' && einsatz.kit.leine && !einsatz.leineOn && !einsatz.nozzle && (kachel === einsatz.tf || nebenan)) knoepfe.push(aktionsKnopf('Leine an der Tür anschlagen', 2, 1, () => tieLeine(kachel)));
 
   // Türen
   if (feld.t === 'door' && !feld.haus) {
@@ -1314,7 +1314,7 @@ function kachelAktionen() {
         knoepfe.push(aktionsKnopf('Tür öffnen', 1, 1, () => openDoor(kachel)));
         if (einsatz.kit.halligan) knoepfe.push(aktionsKnopf('Aufbrechen mit Halligan', 2, 3, () => halligan(kachel)));
         else if (tuer.st === 'locked' && tuer.known) knoepfe.push(aktionsKnopf('Tür eintreten', 4, 3, () => halligan(kachel, true)));
-        if (einsatz.nozzle) knoepfe.push(aktionsKnopf('Raum durch Türspalt kühlen', 1, 2, () => spray(raum, true)))
+        if (einsatz.nozzle) knoepfe.push(aktionsKnopf('Raum durch Türspalt kühlen', 3, 2, () => spray(raum, true)))
       } else {
         if (tuer.st === 'open') knoepfe.push(aktionsKnopf('Tür schließen', 1, 1, () => {
           if (einsatz.tm === kachel) {
@@ -1328,7 +1328,7 @@ function kachelAktionen() {
         if (einsatz.nozzle && raum) knoepfe.push(aktionsKnopf('Sprühstoß in den Raum', 1, 2, () => spray(raum)))
       }
 
-      if (tuer.v) knoepfe.push(aktionsKnopf('Rauchvorhang abbauen', 1, 1, () => {
+      if (tuer.v) knoepfe.push(aktionsKnopf('Rauchvorhang abbauen', 2, 1, () => {
         tuer.v = false;
         tuer.vBrand = 0;
         einsatz.vUsed--;
@@ -1427,9 +1427,9 @@ function dauerAktionen() {
 
   if (!einsatz.may && trapped()) knoepfe.push({
     l: 'Funk: Mayday',
-    ap: 0,
+    ap: 1,
     fn: mayday,
-    dis: '',
+    dis: einsatz.ap < 1 ? 'Zu wenig AP' : '',
     cls: 'yel wide',
     note: 'Sicherheitstrupp holt euch'
   });
@@ -1440,11 +1440,12 @@ function dauerAktionen() {
 
   if (einsatz.kit.wbk) knoepfe.push({
     l: einsatz.wbk ? 'Wärmebild aus' : 'Wärmebild an',
-    ap: 0,
+    // Einschalten kostet 1 AP, Ausschalten nichts
+    ap: einsatz.wbk ? 0 : 1,
     fn: () => {
       einsatz.wbk = !einsatz.wbk
     },
-    dis: einsatz.bat <= 0 ? 'Akku leer' : ''
+    dis: einsatz.bat <= 0 ? 'Akku leer' : !einsatz.wbk && einsatz.ap < 1 ? 'Zu wenig AP' : ''
   });
 
   if (einsatz.nozzle) knoepfe.push({
@@ -1459,20 +1460,20 @@ function dauerAktionen() {
   });
   else if (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz)) knoepfe.push(aktionsKnopf('Strahlrohr aufnehmen', 1, 1, pickNozzle));
 
-  if (einsatz.kit.leine && !einsatz.leineOn && !einsatz.nozzle && (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz))) knoepfe.push(aktionsKnopf('Leine anschlagen', 1, 1, () => tieLeine()));
+  if (einsatz.kit.leine && !einsatz.leineOn && !einsatz.nozzle && (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz))) knoepfe.push(aktionsKnopf('Leine anschlagen', 2, 1, () => tieLeine()));
   // Am Anschlagpunkt (Strahlrohr oder Tür) lässt sich die Leine wieder einholen
-  if (einsatz.leineOn && einsatz.leine.length && (einsatz.tf === einsatz.leine[0] || nachbarKacheln(einsatz.tf).includes(einsatz.leine[0]))) knoepfe.push(aktionsKnopf('Leine einholen', 1, 1, leineEinholen));
+  if (einsatz.leineOn && einsatz.leine.length && (einsatz.tf === einsatz.leine[0] || nachbarKacheln(einsatz.tf).includes(einsatz.leine[0]))) knoepfe.push(aktionsKnopf('Leine einholen', 2, 1, leineEinholen));
 
   if (einsatz.kit.luefter) knoepfe.push(einsatz.fan ? {
     l: 'Funk: Lüfter aus',
-    ap: 0,
+    ap: 1,
     fn: fanOff,
-    dis: einsatz.funk ? 'Nur ein Funkspruch pro Runde' : ''
+    dis: einsatz.funk ? 'Nur ein Funkspruch pro Runde' : einsatz.ap < 1 ? 'Zu wenig AP' : ''
   } : {
     l: 'Funk: Lüfter starten',
-    ap: 0,
+    ap: 1,
     fn: fanOn,
-    dis: einsatz.funk ? 'Nur ein Funkspruch pro Runde' : ''
+    dis: einsatz.funk ? 'Nur ein Funkspruch pro Runde' : einsatz.ap < 1 ? 'Zu wenig AP' : ''
   });
 
   if (draussen && (einsatz.round > 1 || einsatz.used > 3)) {
