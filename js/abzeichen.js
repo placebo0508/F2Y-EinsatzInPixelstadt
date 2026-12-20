@@ -306,7 +306,7 @@ const ABZEICHEN = [
   { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Pflichtausrüstung in den Einsatz gegangen (1 C-Schlauch, Hohlstrahlrohr, Funkgerät) – „mir ham ja nix“' },
   { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'Alle Personen tot aus dem Haus gebracht (0 %)' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
-  { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'uhr', text: 'Alles erledigt innerhalb der Rundengrenze: EFH 20, EFH Lindenweg 22, Keller 18, Werkstatt 24, MFH 28, Gaststätte 30' },
+  { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'uhr', text: 'Alles erledigt innerhalb der Rundengrenze: EFH 20, EFH Lindenweg 22, Keller 18, Werkstatt 24, MFH 28, Mehrparteienhaus 30, Gaststätte 30' },
   { id: 'mehrnicht', name: 'Mehr ist nicht drin', band: 'dienst', emblem: 'balken', text: 'Den höchsten Dienstgrad der Freiwilligen Feuerwehr erreicht' },
 
   { id: 'leistung', name: 'Feuerwehr-Leistungsabzeichen', band: 'leistung', emblem: 'kranz', text: 'Einsätze gespielt', stufen: [10, 25, 50, 100] },
@@ -384,8 +384,8 @@ function uniformReihen(erreicht) {
 //   katzen  Namen der bisher geretteten Katzen
 
 const STUFEN = ['eisen', 'bronze', 'silber', 'gold'];
-const QUICKIE_RUNDEN = { efh: 20, efh2: 22, keller: 18, werkstatt: 24, mfh: 28, gaststaette: 30 };
-const EINSATZ_MEDAILLE = { efh: 'em_efh', efh2: 'em_efh', mfh: 'em_mfh', keller: 'em_keller', gaststaette: 'em_gaststaette', werkstatt: 'em_werkstatt' };
+const QUICKIE_RUNDEN = { efh: 20, efh2: 22, keller: 18, werkstatt: 24, mfh: 28, mfh2: 30, gaststaette: 30 };
+const EINSATZ_MEDAILLE = { efh: 'em_efh', efh2: 'em_efh', mfh: 'em_mfh', mfh2: 'em_mfh', keller: 'em_keller', gaststaette: 'em_gaststaette', werkstatt: 'em_werkstatt' };
 const GRAD_STUFE = { l: 'bronze', m: 'silber', s: 'gold' };
 
 // Liefert den Abzeichen-Spielstand und legt ihn bei Bedarf an.
