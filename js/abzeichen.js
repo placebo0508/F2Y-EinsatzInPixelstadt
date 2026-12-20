@@ -26,6 +26,7 @@ const BAENDER = {
   luft:     [['#2a56b8', 6], ['#f2f0ea', 14], ['#2a56b8', 6]],
   einsatz:  [['#f07a18', 7], ['#2440a8', 12], ['#f07a18', 7]],
   bestatter: [['#34343c', 8], ['#8a8a94', 10], ['#34343c', 8]],
+  grundaus: [['#8a8a94', 8], ['#c82424', 10], ['#8a8a94', 8]],
   dienst:   [['#e0b030', 2], ['#c82424', 4], ['#e0b030', 2], ['#c82424', 10], ['#e0b030', 2], ['#c82424', 4], ['#e0b030', 2]],
   // Nachbauten echter Bandschnallen
   leistung: [['#d02424', 4], ['#4a36b8', 18], ['#d02424', 4]],
@@ -36,6 +37,14 @@ const BAENDER = {
 };
 
 const EMBLEME = {
+  maske: [
+    '.kkkkk.',
+    'kGGGGGk',
+    'kGBBBGk',
+    'kGBBBGk',
+    '.kGzGk.',
+    '..kzk..',
+    '..kkk..'],
   kreuz: [
     '..kkk..',
     '.kwrwk.',
@@ -289,6 +298,7 @@ const EMBLEME = {
 // stufen: Schwellen für Eisern, Bronze, Silber, Gold (gezählt wird `zaehlt`).
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
 const ABZEICHEN = [
+  { id: 'grundausbildung', name: 'Atemschutz-Grundausbildung', band: 'grundaus', emblem: 'maske', text: 'Alle 12 Stationen des Übungsdienstes geschafft' },
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
   { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Eine Katze gerettet' },
@@ -362,7 +372,7 @@ function abdunkeln(hex, faktor) {
 }
 
 // Rangfolge an der Uniform: das wertigste Abzeichen zuerst.
-const RANGFOLGE = ['ehren', 'rettung', 'leistung', 'jugendflamme', 'mehrnicht', 'unverwundbar', 'regelfest',
+const RANGFOLGE = ['ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'mehrnicht', 'unverwundbar', 'regelfest',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh', 'fitness',
   'quickie', 'dosenoeffner', 'brandschutzhelfer', 'gummifutt', 'tiere', 'vorhang', 'packesel', 'dorf',
   'nummersicher', 'lowperformer', 'letztesloch', 'nassgeschwitzt', 'bestatter', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs'];
@@ -498,7 +508,7 @@ function abzeichenAuswerten(einsatz, bericht) {
 
 /* ---------- Anzeige: Titel, Uniform, Einsatzbericht ---------- */
 // Offizielle Abzeichen sind immer mit Bedingung zu sehen; alle anderen sind geheim, bis man sie hat.
-const OFFIZIELL = new Set(['ehren', 'rettung', 'leistung', 'jugendflamme', 'fitness',
+const OFFIZIELL = new Set(['ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'fitness',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh']);
 // Zähler, an dem man den Fortschritt der Abzeichen mit Stufen abliest
 const STUFEN_ZAEHLER = { leistung: 'einsaetze', rettung: 'gerettet', ehren: 'braende', fitness: 'getragen', regelfest: 'serieRegel', unverwundbar: 'serieLeben' };

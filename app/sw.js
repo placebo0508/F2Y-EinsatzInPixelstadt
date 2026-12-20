@@ -3,7 +3,8 @@
 
 <<<<<<< HEAD
 <<<<<<< HEAD
-const VERSION = '1556821ae8';
+<<<<<<< HEAD
+const VERSION = '987214ab96';
 =======
 <<<<<<< HEAD
 const VERSION = '73e75f4ebb';
@@ -11,6 +12,10 @@ const VERSION = '73e75f4ebb';
 <<<<<<< HEAD
 const VERSION = '830a0f05f3';
 >>>>>>> 74d431c (Übungsdienst Etappe 2: Stationen Türen, Löschen, Personensuche, Personenrettung)
+=======
+<<<<<<< HEAD
+const VERSION = '38d477f417';
+>>>>>>> 0b27188 (Übungsdienst Etappe 3: Stationen 9–12, Nachbesprechung, Abzeichen Atemschutz-Grundausbildung; Gude, Lagerecke, 3 Felder)
 =======
 <<<<<<< HEAD
 const VERSION = '727f055e86';
@@ -24,6 +29,9 @@ const VERSION = '2cb6b3bce5';
 =======
 <<<<<<< HEAD
 const VERSION = 'e0a9f36c50';
+=======
+const VERSION = '709ea05d9f';
+>>>>>>> 1e882ac (Übungsdienst Etappe 3: Stationen 9–12, Nachbesprechung, Abzeichen Atemschutz-Grundausbildung; Gude, Lagerecke, 3 Felder)
 =======
 const VERSION = '2cb6b3bce5';
 >>>>>>> ff2614e (Übungsdienst Etappe 1: Übungsanlage, Ausbilder, Stationen 1–4)

@@ -1047,7 +1047,7 @@ function score() {
 function endMission() {
   const einsatz = ZUSTAND.m;
   // Im Übungsdienst: Station abbrechen, kein Bericht
-  if (UEBUNG.aktiv) return uebungBeenden();
+  if (UEBUNG.aktiv) return uebungEinsatzEnde();
   if (einsatz.over) return;
 
   einsatz.over = true;

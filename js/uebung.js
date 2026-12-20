@@ -33,7 +33,7 @@ SONDER_LEVELS.uebung = {
     "WWoWWWWWWoWWWW",
     "B............W",
     "W............W",
-    "WWWoWWWWWW...W",
+    "WWWoWWWWWWW..W",
     "W.....W...W..W",
     "B.....W...o..W",
     "W.....W...W..W",
@@ -49,7 +49,7 @@ SONDER_LEVELS.uebung = {
     "              ",
     " gggggggggggg ",
     " gggggggggggg ",
-    "          ggg ",
+    "           gg ",
     " qqqqq lll gg ",
     " qqqqq lll gg ",
     " qqqqq lll gg ",
@@ -149,7 +149,7 @@ const STATIONEN = [{
     },
     merk: 'Packt, was die Lage verlangt – jedes Kilo kostet Luft. Vor dem Einsatz: Kurzprüfung, dann bei der Atemschutzüberwachung anmelden.',
     schritte: [{
-      text: 'Moin, ich bin <b>Fabian Meißner</b>, euer Ausbilder. Bevor es reingeht, wird gepackt. Alles, was ihr mitnehmt, wiegt – und je 12,5 kg braucht ihr jede Runde 1 bar mehr Luft.<br><b>Aufgabe:</b> Packt <b>2 C-Schläuche</b> und die <b>Wärmebildkamera</b> ein und rückt aus.',
+      text: 'Gude, ich bin <b>Fabian Meißner</b>, euer Ausbilder. Bevor es reingeht, wird gepackt. Alles, was ihr mitnehmt, wiegt – und je 12,5 kg braucht ihr jede Runde 1 bar mehr Luft.<br><b>Aufgabe:</b> Packt <b>2 C-Schläuche</b> und die <b>Wärmebildkamera</b> ein und rückt aus.',
       ausruecken: kit => {
         const fehlt = [];
         if (kit.schlauch < 2) fehlt.push('2 C-Schläuche');
@@ -208,8 +208,8 @@ const STATIONEN = [{
     kit: {
       schlauch: 1
     },
-    kurz: 'Schlauchlänge, Strahlrohr ablegen, 4-Felder-Regel',
-    merk: 'Der Schlauch ist euer Rückweg. Ohne Strahlrohr höchstens 4 Felder davon weg – am Schlauch oder an der Leine entlang dürft ihr immer.',
+    kurz: 'Schlauchlänge, Strahlrohr ablegen, 3-Felder-Regel',
+    merk: 'Der Schlauch ist euer Rückweg. Ohne Strahlrohr höchstens 3 Felder davon weg – am Schlauch oder an der Leine entlang dürft ihr immer.',
     schritte: [{
       text: 'Euer Schlauch liegt hinter euch und zeigt immer den Rückweg. Heute habt ihr nur <b>einen C-Schlauch: 15 m</b>.<br><b>Aufgabe:</b> Geht in den Übungsraum oben links.',
       ziel: () => [[2, 3]],
@@ -220,17 +220,17 @@ const STATIONEN = [{
       erlaubt: ['Strahlrohr ablegen'],
       fertig: einsatz => !einsatz.nozzle
     }, {
-      text: 'Ohne Strahlrohr gilt: höchstens <b>4 Felder</b> vom Strahlrohr weg. Am Schlauch entlang dürft ihr immer zurück.<br><b>Aufgabe:</b> Geht in den Übungsraum – aber nicht weiter als 4 Felder.',
-      ziel: () => [[2, 4]],
+      text: 'Ohne Strahlrohr gilt: höchstens <b>3 Felder</b> vom Strahlrohr weg. Am Schlauch entlang dürft ihr immer zurück.<br><b>Aufgabe:</b> Geht bis in die Tür des Übungsraums – nicht weiter als 3 Felder.',
+      ziel: () => [[2, 5]],
       erlaubt: ['gehen', 'Runde beenden'],
-      fertig: einsatz => MAP[einsatz.tf].room === 'raum1',
-      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 4 Felder vom Strahlrohr weg. Im Einsatz kostet das 100 Punkte je Runde – und ohne Schlauch findet ihr im Rauch nicht zurück.' : ''
+      fertig: einsatz => einsatz.tf === uebFeld(2, 5) || MAP[einsatz.tf].room === 'raum1',
+      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 3 Felder vom Strahlrohr weg. Im Einsatz kostet das 100 Punkte je Runde – und ohne Schlauch findet ihr im Rauch nicht zurück.' : ''
     }, {
       text: 'Gut. Ohne Strahlrohr könnt ihr kein Feuer löschen.<br><b>Aufgabe:</b> Geht zurück zum Strahlrohr und nehmt es auf.',
       ziel: einsatz => [[kachelSpalte(einsatz.noz), kachelZeile(einsatz.noz)]],
       erlaubt: ['gehen', 'Strahlrohr aufnehmen', 'Runde beenden'],
       fertig: einsatz => einsatz.nozzle,
-      fehler: () => offLine() ? 'Halt! Mehr als 4 Felder vom Strahlrohr weg. Zurück geht es am Schlauch entlang.' : ''
+      fehler: () => offLine() ? 'Halt! Mehr als 3 Felder vom Strahlrohr weg. Zurück geht es am Schlauch entlang.' : ''
     }]
   },
   {
@@ -420,19 +420,112 @@ const STATIONEN = [{
   },
   {
     titel: 'Rauch begrenzen',
-    kurz: 'Türen schließen, Rauchvorhang, Kontamination'
+    kurz: 'Rauchvorhang, Türen schließen, Kontamination',
+    kit: {
+      schlauch: 3,
+      vorhang: 1
+    },
+    merk: 'Rauch zieht durch jede offene Tür. Rauchvorhang setzen, bevor ihr in einen verrauchten Raum geht, und Türen hinter euch schließen – jeder verrauchte Raum ist ein Schaden.',
+    aufbau: einsatz => {
+      uebRauch(einsatz, 'rauch', 3);
+      uebTuer(einsatz, 3, 8).st = 'closed'
+    },
+    schritte: [{
+      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b> – im Einsatz 100 Punkte je Raum. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor ihr die Tür öffnet: <b>Rauchvorhang</b> setzen, 2 AP.<br><b>Aufgabe:</b> Setzt den Rauchvorhang in die Tür zum Rauchraum.',
+      ziel: () => [[3, 8]],
+      erlaubt: ['gehen', 'Runde beenden', 'Rauchvorhang setzen'],
+      fertig: einsatz => uebTuer(einsatz, 3, 8).v
+    }, {
+      text: 'Der Vorhang hält den Rauch im Raum und lässt euch und den Schlauch trotzdem durch.<br><b>Aufgabe:</b> Öffnet die Tür und geht zur Markierung im Rauchraum.',
+      ziel: () => [[1, 11]],
+      erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen', 'Tür öffnen'],
+      fertig: einsatz => einsatz.tf === uebFeld(1, 11)
+    }, {
+      text: 'Gut. Und jetzt zurück – die Tür braucht ihr nicht mehr.<br><b>Aufgabe:</b> Geht zurück in den Gang und schließt die Tür hinter euch.',
+      erlaubt: ['gehen', 'Runde beenden', 'Tür schließen'],
+      fertig: einsatz => uebTuer(einsatz, 3, 8).st === 'closed'
+    }]
   },
   {
     titel: 'Lüften',
-    kurz: 'Fenster öffnen, Lüfter per Funk'
+    kurz: 'Abluft öffnen, Lüfter per Funk',
+    kit: {
+      schlauch: 3,
+      luefter: 1
+    },
+    merk: 'Erst die Abluftöffnung im verrauchten Raum, dann den Lüfter – nie umgekehrt. Ohne Abluft drückt der Lüfter den Rauch in saubere Räume.',
+    aufbau: einsatz => {
+      uebRauch(einsatz, 'raum1', 3)
+    },
+    schritte: [{
+      text: 'Den Rauch bekommt ihr mit dem <b>Überdrucklüfter</b> hinaus. Er bläst durch den Eingang Luft ins Gebäude – der Rauch braucht aber eine Öffnung, durch die er abziehen kann. Ohne sie drückt der Lüfter ihn in saubere Räume.<br><b>Aufgabe:</b> Öffnet das Fenster im verrauchten Übungsraum.',
+      ziel: () => [[2, 0]],
+      erlaubt: ['gehen', 'Runde beenden', 'Fenster öffnen'],
+      fertig: einsatz => einsatz.wins[uebFeld(2, 0)] === 'offen'
+    }, {
+      text: 'Die Abluft ist offen. Den Lüfter fordert ihr per Funk an, 1 AP.<br><b>Aufgabe:</b> Startet den Lüfter.',
+      erlaubt: ['Lüfter starten', 'Runde beenden'],
+      fertig: einsatz => einsatz.fan
+    }, {
+      text: 'Der Rauch zieht durch das Fenster ab. Das dauert ein paar Runden.<br><b>Aufgabe:</b> Beendet Runden, bis im Übungsraum nur noch leichter Rauch ist.',
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => RAUM_KACHELN.raum1.every(kachel => einsatz.smoke[kachel] <= 1)
+    }]
   },
   {
     titel: 'Rückzug',
-    kurz: 'Luft einteilen, rechtzeitig umkehren'
+    kurz: 'Gelbe Marke, Warnsignal, Restdruck',
+    kit: {
+      schlauch: 3
+    },
+    merk: 'An der gelben Marke kehrt ihr um – egal was noch zu tun ist. Der Rückweg braucht Luft, dazu kommt die Reserve.',
+    aufbau: einsatz => {
+      einsatz.air = 70
+    },
+    schritte: [{
+      text: 'Eure Flasche hat nur noch <b>70 bar</b>. Die <b>gelbe Marke</b> am Manometer zeigt, wie viel Luft ihr für den Rückweg braucht, mit Reserve. Je tiefer ihr geht, desto höher wandert sie.<br><b>Aufgabe:</b> Geht in Richtung Brandcontainer und behaltet das Manometer im Blick.',
+      ziel: () => [[12, 4]],
+      erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen', 'Tür öffnen'],
+      fertig: einsatz => !isOut(einsatz.tf) && einsatz.air <= 2 * rueckwegLuft() + 10
+    }, {
+      text: '<b>Stopp – die Nadel steht an der gelben Marke!</b> Jetzt kehrt ihr um, egal was noch zu tun ist.<br><b>Aufgabe:</b> Geht zurück nach draußen.',
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => isOut(einsatz.tf),
+      fehler: einsatz => einsatz.air <= 0 ? 'Halt! Die Flasche ist leer – im Einsatz müsste euch der Sicherheitstrupp holen.' : ''
+    }]
   },
   {
     titel: 'Abschlussübung',
-    kurz: 'Ein ganzer Einsatz ohne Hilfen'
+    kurz: 'Ein ganzer Einsatz ohne Hilfen',
+    abschluss: true,
+    ohnePlan: true,
+    geraetehaus: true,
+    kit: {
+      schlauch: 2,
+      wbk: 1,
+      vorhang: 1,
+      haube: 1
+    },
+    merk: '',
+    aufbau: einsatz => {
+      uebTuer(einsatz, 9, 5).st = 'closed';
+      uebTuer(einsatz, 3, 8).st = 'closed';
+      uebTuer(einsatz, 10, 10).st = 'closed';
+      uebRauch(einsatz, 'brand', 3);
+      uebRauch(einsatz, 'lager', 2);
+      einsatz.fire[uebFeld(12, 3)] = 1;
+      einsatz.fire[uebFeld(12, 4)] = 1;
+      einsatz.heat.brand = 8;
+      uebPuppe(einsatz, 8, 11)
+    },
+    schritte: [{
+      text: '<b>Abschlussübung.</b> Lage: Brand in der Übungsanlage, eine Person wird vermisst. Packt, was ihr braucht, und rückt aus.',
+      ausruecken: () => ''
+    }, {
+      text: 'Ab jetzt sage ich nichts mehr – keine Hilfen, keine Markierungen. Person retten, Feuer löschen, und wenn ihr draußen seid: <b>Einsatz beenden</b>. Dann sprechen wir uns bei der Nachbesprechung.',
+      erlaubt: [''],
+      einweisung: true
+    }]
   }
 ];
 
@@ -604,6 +697,85 @@ function uebungFehler(text, zuruecksetzen) {
   if (ZUSTAND.scr === 'game') ui()
 }
 
+// „Einsatz beenden“ oder leere Flasche im Übungsdienst
+function uebungEinsatzEnde() {
+  if (uebungStation().abschluss && !UEBUNG.halt) return uebungNachbesprechung();
+  if (ZUSTAND.m && ZUSTAND.m.air <= 0 && !UEBUNG.halt) {
+    ZUSTAND.m.air = 0;
+    return uebungFehler('Halt! Die Flasche ist leer. Im Einsatz müsste euch jetzt der Sicherheitstrupp herausholen – und ihr verliert ein Leben. Behaltet das Manometer im Blick!', true)
+  }
+  uebungBeenden()
+}
+
+// Nachbesprechung der Abschlussübung: was gut lief, was nicht, bestanden oder nicht
+function uebungNachbesprechung() {
+  const einsatz = ZUSTAND.m;
+  UEBUNG.halt = true;
+  bewegungLaeuft = false;
+  const draussen = isOut(einsatz.tf),
+    person = einsatz.persons[0],
+    zustand = Math.round(person.hp / 5),
+    gerettet = person.st === 'out' && zustand > 0,
+    feuerAus = !einsatz.fire.some(Boolean),
+    explosion = einsatz.pen.durch > 0,
+    flashover = Object.keys(einsatz.fo || {}).length > 0,
+    luftLeer = einsatz.air <= 0;
+  const punkte = [
+    [gerettet, gerettet ? `Person gerettet, Zustand ${zustand} %` : person.st === 'out' ? 'Person nur tot geborgen' : 'Person nicht gerettet'],
+    [feuerAus, feuerAus ? 'Feuer gelöscht' : 'Das Feuer brennt noch'],
+    [draussen && !luftLeer, luftLeer ? 'Luft leer – der Sicherheitstrupp musste euch holen' : draussen ? 'Sicher wieder draußen' : 'Einsatz mitten im Gebäude abgebrochen'],
+    [!explosion, explosion ? 'Rauchgasexplosion: heiße Tür ungekühlt geöffnet' : 'Keine Rauchgasexplosion'],
+    [!flashover, flashover ? 'Flashover im Brandraum' : 'Kein Flashover']
+  ];
+  const bestanden = punkte.every(([gut]) => gut);
+
+  // Hinweise, die nicht durchfallen lassen
+  const hinweise = [],
+    ungeprueft = Object.values(einsatz.doors).filter(tuer => tuer.trupp && !tuer.chk).length,
+    kontaminiert = Object.keys(einsatz.kontRaum || {}).length;
+  if (ungeprueft) hinweise.push(`${ungeprueft === 1 ? 'Eine Tür' : ungeprueft + ' Türen'} ohne Prüfung geöffnet`);
+  if (einsatz.pen.regel) hinweise.push(`Abstandsregel ${einsatz.pen.regel}× verletzt (mehr als 3 Felder vom Strahlrohr)`);
+  if (kontaminiert) hinweise.push(`Kontamination: ${kontaminiert} ${kontaminiert === 1 ? 'Raum' : 'Räume'} verraucht`);
+  if (einsatz.red && einsatz.red.length) hinweise.push('Mit Restdruck im roten Bereich herausgekommen');
+  if (einsatz.pen.wasser) hinweise.push('Wasser ohne Feuer gegeben – Wasserschaden');
+  if (person.st === 'out' && !person.hood && einsatz.kit.haube) hinweise.push('Fluchthaube nicht benutzt');
+
+  let abzeichenNeu = false;
+  if (bestanden) {
+    SPIELSTAND.uebung = SPIELSTAND.uebung || {
+      fertig: []
+    };
+    if (!SPIELSTAND.uebung.fertig.includes(UEBUNG.nr)) SPIELSTAND.uebung.fertig.push(UEBUNG.nr);
+    const stand = abzeichenStand();
+    if (!stand.got.grundausbildung) {
+      stand.got.grundausbildung = {
+        stufe: null,
+        am: new Date().toISOString().slice(0, 10)
+      };
+      abzeichenNeu = true
+    }
+    saveStore()
+  }
+
+  uebungBox();
+  $('ausb').classList.remove('on');
+  $('uebBerK').innerHTML = `<h2 style="color:var(--yel)">Nachbesprechung</h2><div class="lgm"><img src="img/zf.webp" alt="Ausbilder"><div class="bub"><p><b>Ausbilder ${AUSBILDER_NAME}</b></p><p>${bestanden ? (hinweise.length ? 'Bestanden! Ein paar Dinge macht ihr beim nächsten Mal noch besser.' : 'Bestanden – sauber abgearbeitet, da gibt es nichts zu meckern!') : 'Leider nicht bestanden. Schaut euch an, was schiefging, und versucht es nochmal.'}</p></div></div><ul class="uebPunkte">${punkte.map(([gut, text]) => `<li class="${gut ? 'gut' : 'schlecht'}">${gut ? '✓' : '✗'} ${text}</li>`).join('')}${hinweise.map(text => `<li class="hinweis">! ${text}</li>`).join('')}</ul>${abzeichenNeu ? '<h3>Abzeichen erhalten</h3><div class="abzNeu"><div class="abz"><span id="uebAbz"></span><div><b>Atemschutz-Grundausbildung</b><small>Alle 12 Stationen des Übungsdienstes geschafft</small></div></div></div>' : ''}<div class="row"><button class="b${bestanden ? '' : ' pri'}" id="bUebNochmal">Nochmal</button><button class="b${bestanden ? ' pri' : ''}" id="bUebFertig">Zur Übersicht</button></div>`;
+  if (abzeichenNeu) {
+    $('uebAbz').replaceWith(spangeLeinwand('grundausbildung', null, 3));
+    setTimeout(() => GERAEUSCHE.fanfare(), 400)
+  } else if (bestanden) GERAEUSCHE.ok();
+  else GERAEUSCHE.warn();
+  $('bUebNochmal').onclick = () => {
+    $('uebBer').classList.remove('on');
+    uebungStarten(UEBUNG.nr)
+  };
+  $('bUebFertig').onclick = () => {
+    $('uebBer').classList.remove('on');
+    uebungBeenden()
+  };
+  $('uebBer').classList.add('on')
+}
+
 // Station verlassen und zur Übersicht
 function uebungBeenden() {
   UEBUNG = {
@@ -653,6 +825,8 @@ function uebungBox(text, knoepfe, halt) {
     text = schritt ? schritt.text : '';
     knoepfe = schritt && schritt.weiter ? [
       ['Weiter', uebungWeiter, 'pri']
+    ] : schritt && schritt.einweisung ? [
+      ['Los geht\'s', () => box.classList.add('klein'), 'pri']
     ] : []
   }
   box.classList.add('on');
@@ -665,6 +839,8 @@ function uebungBox(text, knoepfe, halt) {
 
 // Knöpfe im Spiel: nicht freigegebene sperren, freigegebene hervorheben
 function uebungKnoepfe() {
+  // Abschlussübung: keine Sperren, keine Hervorhebung, „Einsatz beenden“ bleibt
+  if (uebungStation().abschluss && !UEBUNG.halt) return;
   document.querySelectorAll('#acts button, #glob button').forEach(knopf => {
     const aktion = AKTUELLE_AKTIONEN[+knopf.dataset.k];
     if (!aktion) return;
@@ -713,7 +889,7 @@ function uebungZeichnen(kontext) {
 function renderUebSel() {
   const fertig = uebungFertig(),
     anzahl = fertig.length;
-  $('uebGruss').innerHTML = anzahl === 0 ? `<p>Moin! Ich bin <b>${AUSBILDER_NAME}</b>, euer Ausbilder. Hier in der Übungsanlage lernt ihr Schritt für Schritt, was ihr im Einsatz braucht. Keine Punkte, keine Leben – Fehler sind hier erlaubt.</p>` : anzahl < STATIONEN.length ? `<p>Weiter geht's! <b>${anzahl} von ${STATIONEN.length}</b> Stationen habt ihr geschafft. Jede Station könnt ihr beliebig oft wiederholen.</p>` : '<p>Alle Stationen geschafft – die Atemschutz-Grundausbildung ist bestanden! Üben dürft ihr trotzdem jederzeit.</p>';
+  $('uebGruss').innerHTML = anzahl === 0 ? `<p>Gude! Ich bin <b>${AUSBILDER_NAME}</b>, euer Ausbilder. Hier in der Übungsanlage lernt ihr Schritt für Schritt, was ihr im Einsatz braucht. Keine Punkte, keine Leben – Fehler sind hier erlaubt.</p>` : anzahl < STATIONEN.length ? `<p>Weiter geht's! <b>${anzahl} von ${STATIONEN.length}</b> Stationen habt ihr geschafft. Jede Station könnt ihr beliebig oft wiederholen.</p>` : '<p>Alle Stationen geschafft – die Atemschutz-Grundausbildung ist bestanden! Üben dürft ihr trotzdem jederzeit.</p>';
 
   $('uebListe').innerHTML = STATIONEN.map((station, index) => {
     const nr = index + 1,
