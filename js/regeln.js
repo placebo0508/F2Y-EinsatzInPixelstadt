@@ -955,7 +955,7 @@ function rueckwegLuft() {
   return rueckweg.cost * 1.5 + Math.ceil(rueckweg.cost / 6) * (2 + breathBase())
 }
 
-// Misst den Abstand einer Kachel zu Schlauch oder Leine (Abstandsregel: höchstens 4 Felder).
+// Misst den Abstand einer Kachel zu Schlauch oder Leine (Abstandsregel: höchstens 3 Felder vom Strahlrohr).
 // Breitensuche bis 5 Schritte über begehbare bzw. Bodenkacheln; 9 = weiter weg.
 function lineDist(kachel, schlauch, leine) {
   const ziele = new Set([...schlauch, ...leine]);
@@ -1110,14 +1110,14 @@ const rettetGerade = () => ZUSTAND.m.carry >= 0 || ZUSTAND.m.fol.length > 0;
 
 /** Prüft, ob der Trupp gegen die Abstandsregel verstößt.
  *  Mit Person (tragen oder führen) nie. Ohne Person und ohne Strahlrohr nur, wenn er
- *  mehr als 4 Felder vom Strahlrohr UND mehr als 1 Feld von Schlauch oder Leine weg ist –
+ *  mehr als 3 Felder vom Strahlrohr UND mehr als 1 Feld von Schlauch oder Leine weg ist –
  *  am Schlauch entlang zurück zum Strahlrohr ist also immer erlaubt.
  *  Misst dazu mit lineDist die Abstände zum abgelegten Strahlrohr und zu Schlauch und Leine. */
 const offLine = () => {
   const einsatz = ZUSTAND.m;
   if (einsatz.nozzle || isOut(einsatz.tf) || rettetGerade() || einsatz.may) return false;
 
-  return lineDist(einsatz.tf, einsatz.noz >= 0 ? [einsatz.noz] : [], []) > 4 && lineDist(einsatz.tf, einsatz.hose, einsatz.leine) > 1
+  return lineDist(einsatz.tf, einsatz.noz >= 0 ? [einsatz.noz] : [], []) > 3 && lineDist(einsatz.tf, einsatz.hose, einsatz.leine) > 1
 };
 
 // Warnt bei einem Verstoß gegen die Abstandsregel (einmal je Verstoß).
@@ -1126,7 +1126,7 @@ function lineCheck() {
   const einsatz = ZUSTAND.m,
     verstoss = offLine();
 
-  if (verstoss && !einsatz.offWas) say('warn', 'Mehr als 4 Felder vom Strahlrohr entfernt und nicht am Schlauch oder an der Leine – Verstoß gegen die Einsatzregeln! (−100 Punkte je Runde)');
+  if (verstoss && !einsatz.offWas) say('warn', 'Mehr als 3 Felder vom Strahlrohr entfernt und nicht am Schlauch oder an der Leine – Verstoß gegen die Einsatzregeln! (−100 Punkte je Runde)');
   einsatz.offWas = verstoss
 }
 

@@ -1463,7 +1463,7 @@ function dauerAktionen() {
     fn: () => {
       einsatz.nozzle = false;
       einsatz.noz = einsatz.tf;
-      say('tf', 'Strahlrohr abgelegt. Höchstens 4 Felder davon oder von der Leine entfernen.')
+      say('tf', 'Strahlrohr abgelegt. Höchstens 3 Felder davon oder von der Leine entfernen.')
     },
     dis: ''
   });
