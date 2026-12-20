@@ -941,17 +941,24 @@ function draw() {
 // Sammelt Plus- und Minuspunkte als Berichtszeilen, summiert sie, leitet daraus den Dienstgrad ab und begrenzt ihn je nach Schwierigkeitsgrad.
 // Gewertet werden Luft × Aufgaben, Personen (1000, durch zusätzlichen Trupp 600), Zustand, Fluchthauben,
 // Katze, Feuer aus, rauchfreie Räume, Tempo – abzüglich Strafen.
+// Tot geborgene Personen: Punkte und Anteil am Einsatzauftrag (lebend gerettet: 1000 Punkte und 1500 Auftragsanteil)
+const TOT_GEBORGEN_PUNKTE = 300,
+  TOT_GEBORGEN_AUFTRAG = 500;
+
 function score() {
   const einsatz = ZUSTAND.m,
     zeilen = [],
     eintragen = (titel, wert, punkte) => zeilen.push([titel, wert, punkte]);
 
-  const gerettete = einsatz.persons.filter(person => person.st === 'out'),
+  const draussen = einsatz.persons.filter(person => person.st === 'out'),
+    // Gerettet zählt nur, wer lebend herauskommt (Zustand über 0 %); tot Geborgene zählen weniger
+    gerettete = draussen.filter(person => Math.round(person.hp / 5) > 0),
+    totGeborgen = draussen.length - gerettete.length,
     anzahlPersonen = einsatz.persons.length,
     feuerAus = !einsatz.fire.some(Boolean),
     katzeGerettet = !!einsatz.cat && einsatz.cat.st === 'out';
   const rauchfreiAnzahl = feuerAus ? Object.keys(RAUM_NAME).filter(raum => RAUM_KACHELN[raum].every(kachel => !einsatz.smoke[kachel])).length : 0;
-  const auftragAnteil = Math.min(1, (gerettete.length * 1500 + (katzeGerettet ? 250 : 0) + (feuerAus ? 500 : 0) + rauchfreiAnzahl * 100) / (anzahlPersonen * 1500 + 500 + Object.keys(RAUM_NAME).length * 100));
+  const auftragAnteil = Math.min(1, (gerettete.length * 1500 + totGeborgen * TOT_GEBORGEN_AUFTRAG + (katzeGerettet ? 250 : 0) + (feuerAus ? 500 : 0) + rauchfreiAnzahl * 100) / (anzahlPersonen * 1500 + 500 + Object.keys(RAUM_NAME).length * 100));
 
   // Auftrag: bis 1800 Punkte je nach erledigtem Anteil. Luftverbrauch zählt nicht mehr –
   // nur wer im roten Bereich (≤ 45 bar) das Haus verlässt, verliert Punkte (siehe unten).
@@ -964,6 +971,7 @@ function score() {
 
   const durchZusatzTrupp = gerettete.filter(person => person.rt).length;
   eintragen('Personen gerettet', `${gerettete.length} / ${anzahlPersonen}${durchZusatzTrupp?` (${durchZusatzTrupp} durch zus. Trupp)`:''}`, 1000 * (gerettete.length - durchZusatzTrupp) + 600 * durchZusatzTrupp);
+  if (totGeborgen) eintragen('Tot geborgen', `${totGeborgen} Person${totGeborgen>1?'en':''}`, TOT_GEBORGEN_PUNKTE * totGeborgen);
   if (gerettete.length) eintragen('Zustand der Geretteten', `${Math.round(gerettete.reduce((summe,person)=>summe+person.hp,0)/gerettete.length/5)} %`, gerettete.reduce((summe, person) => summe + Math.round(person.hp), 0));
   const mitHaube = gerettete.filter(person => person.hood).length;
   if (mitHaube) eintragen('Mit Fluchthaube gerettet', mitHaube, 100 * mitHaube);
@@ -991,7 +999,7 @@ function score() {
   if (verrauchtDurchLuefter) eintragen('Falsche Lüftungstaktik', `${verrauchtDurchLuefter} Raum${verrauchtDurchLuefter>1?'e':''} vom Lüfter verraucht`, -100 * verrauchtDurchLuefter);
   const verrauchteFelder = Object.keys(einsatz.dmg).length;
   if (einsatz.diff === 'l' && verrauchteFelder) eintragen('Unnötig verraucht', `${verrauchteFelder} Felder durch geöffnete Türen`, -Math.min(500, 10 * verrauchteFelder));
-  const nochImHaus = einsatz.persons.filter(person => person.st !== 'out').length;
+  const nochImHaus = anzahlPersonen - draussen.length;
   if (nochImHaus) eintragen('Noch im Haus: kritisch', `${nochImHaus} Person${nochImHaus>1?'en':''}`, 0);
 
   const gesamt = Math.max(0, zeilen.reduce((summe, zeile) => summe + zeile[2], 0)),

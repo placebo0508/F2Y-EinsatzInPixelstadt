@@ -291,8 +291,8 @@ const EMBLEME = {
 const ABZEICHEN = [
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
-  { id: 'tiere', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: 'Eine Katze gerettet' },
-  { id: 'dosenoeffner', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
+  { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'herz', text: 'Eine Katze gerettet' },
+  { id: 'dosenoeffner', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'katze', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
   { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Geretteten eines Einsatzes mit Fluchthaube' },
   { id: 'nachwuchs', name: 'Nachwuchstalent', band: 'loeschen', emblem: 'flamme', text: 'Den ersten Brand gelöscht' },
   { id: 'brandschutzhelfer', name: 'Brandschutzhelfer', band: 'loeschen', emblem: 'loescher', text: 'Einen Brand nur mit dem Feuerlöscher gelöscht' },
@@ -448,7 +448,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   const gerettete = einsatz.persons.filter(person => person.st === 'out'),
     // Lebend gerettet: Zustand über 0 % (wer tot hinausgebracht wird, zählt nicht als Rettung)
     lebend = gerettete.filter(person => Math.round(person.hp / 5) > 0),
-    alleRaus = gerettete.length === einsatz.persons.length,
+    alleRaus = lebend.length === einsatz.persons.length,
     feuerAus = !einsatz.fire.some(Boolean),
     geloescht = feuerAus && abz.geloescht > 0,
     verstoss = !!(einsatz.pen.feuer || einsatz.pen.regel || (einsatz.red || []).some(druck => druck != null)),
@@ -468,7 +468,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (lebend.some(person => person.k === 'child')) geben('jugendflamme');
   if (einsatz.cat && einsatz.cat.st === 'out') geben('tiere');
   if (['Gnöm', 'Stöpsel'].every(name => stand.katzen.includes(name))) geben('dosenoeffner');
-  if (gerettete.length && gerettete.every(person => person.hood)) geben('gummifutt');
+  if (lebend.length && lebend.every(person => person.hood)) geben('gummifutt');
   if (geloescht) geben('nachwuchs');
   if (geloescht && abz.mitLoescher === abz.geloescht) geben('brandschutzhelfer');
   if (Object.values(einsatz.doors).some(tuer => tuer.v)) geben('vorhang');
