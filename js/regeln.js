@@ -1033,7 +1033,7 @@ function schrittAusfuehren(ziel) {
     einsatz.red = einsatz.red || [];
     if (einsatz.red[flaschenNr] == null || restDruck < einsatz.red[flaschenNr]) {
       einsatz.red[flaschenNr] = restDruck;
-      say('zf', `„Mit ${restDruck} bar raus? Der Restdruckwarner pfeift bei 50 bar!“ (−${ROT_STRAFE_JE_BAR * (50 - restDruck)} Punkte)`)
+      say('zf', `„Mit ${restDruck} bar raus? Der Restdruckwarner pfeift bei 50 bar!“ (−${zahlDeutsch(rotStrafe(restDruck))} Punkte)`)
     }
   }
 }

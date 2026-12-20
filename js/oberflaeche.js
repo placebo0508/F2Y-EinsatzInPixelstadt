@@ -987,7 +987,7 @@ function score() {
   if (einsatz.pen.regel) eintragen('Grundsatz: Abstand zu Strahlrohr, Schlauch, Leine', `${einsatz.pen.regel} Runde${einsatz.pen.regel>1?'n':''} zu weit entfernt`, -Math.min(500, 50 * einsatz.pen.regel));
   // Restdruck: je Flasche der niedrigste Druck beim Verlassen des Hauses, wenn er ≤ 45 bar war
   (einsatz.red || []).forEach((druck, nummer) => {
-    if (druck != null) eintragen('Grundsatz: Rückzug zu spät' + (einsatz.red.length > 1 ? ` (${nummer ? 'zweiter' : 'erster'} Trupp)` : ''), `mit ${druck} bar draußen – Restdruckwarner pfeift bei 50 bar`, -ROT_STRAFE_JE_BAR * (50 - druck))
+    if (druck != null) eintragen('Grundsatz: Rückzug zu spät' + (einsatz.red.length > 1 ? ` (${nummer ? 'zweiter' : 'erster'} Trupp)` : ''), `mit ${druck} bar draußen – Restdruckwarner pfeift bei 50 bar`, -rotStrafe(druck))
   });
   if (einsatz.pen.wasser) eintragen('Wasserschaden', `${einsatz.pen.wasser}×`, -Math.min(500, 25 * einsatz.pen.wasser));
   if (einsatz.pen.halligan) eintragen('Unnötig aufgebrochen', `${einsatz.pen.halligan}×`, -50 * einsatz.pen.halligan);

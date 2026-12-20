@@ -127,8 +127,14 @@ const DIFF = {
 
 // Ab dieser Hitze züngeln in einem belüfteten Brandraum Flammen durch die Rauchschicht (Rollover)
 const ROLLOVER_HITZE = 8;
-// Punkte je bar unter 50, wenn ein Trupp mit ≤ 45 bar (roter Bereich) das Haus verlässt
-const ROT_STRAFE_JE_BAR = 30;
+// Strafe, wenn ein Trupp mit ≤ 45 bar (roter Bereich) das Haus verlässt: Sie steigt mit jedem bar
+// unter 50 an – das 1. bar kostet ROT_STRAFE_ANSTIEG Punkte, das 2. doppelt so viel, das 3. dreimal …
+// (45 bar: −30, 40 bar: −110, 30 bar: −420, 20 bar: −930, 10 bar: −1.640)
+const ROT_STRAFE_ANSTIEG = 2;
+const rotStrafe = druck => {
+  const unter = Math.max(0, 50 - druck);
+  return ROT_STRAFE_ANSTIEG * unter * (unter + 1) / 2
+};
 // Restluft-Bonus: Punkte je bar über 50 beim letzten Verlassen des Hauses (höchstens RESTLUFT_PUNKTE_MAX)
 const RESTLUFT_PUNKTE_JE_BAR = 2,
   RESTLUFT_PUNKTE_MAX = 500;
