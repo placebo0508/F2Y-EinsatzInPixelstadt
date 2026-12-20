@@ -571,6 +571,9 @@ function rescue() {
   }
 }
 
+// Druck, bei dem die Atemschutzüberwachung zum Rückweg ruft: Rückweg plus 60 bar, tief im Gebäude mindestens doppelter Rückweg plus 10.
+const rueckzugSchwelle = rueckwegBar => Math.max(2 * rueckwegBar + 10, rueckwegBar + 60);
+
 // Den Luftvorrat prüfen: Warnsignal bei 55 bar, Rückzugsgrenze, bei 0 bar rettet der Sicherheitstrupp.
 // Vergleicht den Druck mit den Grenzen, gibt die passenden Meldungen und liefert true, wenn der Einsatz dadurch endet.
 function checkAir() {
@@ -592,7 +595,8 @@ function checkAir() {
   }
 
   const rueckwegBar = rueckwegLuft();
-  if (!isOut(einsatz.tf) && einsatz.air <= 2 * rueckwegBar + 10 && einsatz.round - einsatz.retSaid >= 3) {
+  // Früh genug, dass der Trupp nach dem Rückweg noch mit mindestens 50 bar (Restdruckwarner) draußen ist
+  if (!isOut(einsatz.tf) && einsatz.air <= rueckzugSchwelle(rueckwegBar) && einsatz.round - einsatz.retSaid >= 3) {
     einsatz.retSaid = einsatz.round;
     say('asu', `„${truppName()}, euer Atemluftvorrat geht zur Neige. Rückweg antreten!“`)
   }
