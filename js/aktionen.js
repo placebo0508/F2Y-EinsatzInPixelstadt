@@ -408,6 +408,7 @@ function spray(raum, vonTuer, kachel) {
 function extinguish(kachel) {
   const einsatz = ZUSTAND.m;
   einsatz.ext = einsatz.round;
+  if (einsatz.fire[kachel]) einsatzAbz(einsatz).geloescht++;
   einsatz.fire[kachel] = 0;
   einsatz.burnt[kachel] = 1;
   einsatz.expo[kachel] = 0;
@@ -428,6 +429,7 @@ function extinguish(kachel) {
 function loescherBenutzen(kachel) {
   const einsatz = ZUSTAND.m;
   einsatz.loescherRest--;
+  if (einsatz.fire[kachel]) einsatzAbz(einsatz).mitLoescher++;
   extinguish(kachel);
   if (einsatz.loescherRest <= 0) say('tm', 'Feuerlöscher ist leer.')
 }
@@ -886,6 +888,7 @@ function swapTrupp() {
   weltRunde(false);
 
   einsatz.round += 1;
+  einsatzAbz(einsatz).wechselLuft = Math.round(einsatz.air);
   einsatz.air = 300;
   einsatz.ap = 6;
   einsatz.warned = false;

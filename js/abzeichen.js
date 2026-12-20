@@ -364,3 +364,119 @@ function uniformReihen(erreicht) {
   for (let i = 0; i < sortiert.length; i += SPANGEN_JE_REIHE) reihen.push(sortiert.slice(i, i + SPANGEN_JE_REIHE));
   return reihen;
 }
+
+/* ---------- Abzeichen im Spiel: Zählen, Prüfen, Speichern ---------- */
+// Gespeichert in SPIELSTAND.abz; bleibt erhalten, wenn der Dienst neu beginnt.
+//   got   { id: { stufe, am } } erreichte Abzeichen (stufe null bei Abzeichen ohne Stufen)
+//   z     Zähler über alle Einsätze
+//   katzen  Namen der bisher geretteten Katzen
+
+const STUFEN = ['eisen', 'bronze', 'silber', 'gold'];
+const QUICKIE_RUNDEN = { efh: 20, keller: 18, werkstatt: 24, mfh: 28, gaststaette: 30 };
+const EINSATZ_MEDAILLE = { efh: 'em_efh', mfh: 'em_mfh', keller: 'em_keller', gaststaette: 'em_gaststaette', werkstatt: 'em_werkstatt' };
+const GRAD_STUFE = { l: 'bronze', m: 'silber', s: 'gold' };
+
+// Liefert den Abzeichen-Spielstand und legt ihn bei Bedarf an.
+function abzeichenStand() {
+  const stand = SPIELSTAND.abz = SPIELSTAND.abz || {};
+  stand.got = stand.got || {};
+  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, ...(stand.z || {}) };
+  stand.katzen = stand.katzen || [];
+  return stand
+}
+
+// Liefert die Abzeichen-Zähler des laufenden Einsatzes (ältere Einsätze kennen sie noch nicht).
+function einsatzAbz(einsatz) {
+  return einsatz.abz = einsatz.abz || { getragen: 0, geloescht: 0, mitLoescher: 0, wechselLuft: null, nummersicher: false, letztesLoch: false, nass: false }
+}
+
+// Ein Schritt des Truppführers: getragene Felder, Verlassen und Betreten des Hauses.
+function abzeichenSchritt(einsatz, von, nach) {
+  const abz = einsatzAbz(einsatz),
+    luft = Math.round(einsatz.air);
+  if (einsatz.carry >= 0) abz.getragen++;
+  if (!isOut(von) && isOut(nach) && !einsatz.may) {
+    if (luft >= 50 && luft <= 60 && !einsatz.warned) abz.nummersicher = true;
+    if (luft < 5) abz.letztesLoch = true
+  }
+  if (isOut(von) && !isOut(nach) && luft < 60) abz.nass = true
+}
+
+// Jede Runde: merkt sich, ob eine Brandschutztür geöffnet war und ob Rauch auf die andere Seite kam.
+function abzeichenRunde(einsatz) {
+  if (!einsatz.doors) return;
+  for (const kachel in einsatz.doors) {
+    const tuer = einsatz.doors[kachel];
+    if (tuer.art !== 'brandschutz') continue;
+    if (tuer.st !== 'closed') tuer.warOffen = 1;
+    const seiten = (MAP[kachel].sides || []).map(seite => einsatz.smoke[seite] | 0);
+    if (seiten.length === 2 && Math.max(...seiten) >= 2 && Math.min(...seiten) > 0) tuer.rauchDurch = 1
+  }
+}
+
+// Wertet am Einsatzende alle Abzeichen aus. Liefert die neu erreichten (auch höhere Stufen) als [{ id, stufe }].
+function abzeichenAuswerten(einsatz, bericht) {
+  const stand = abzeichenStand(),
+    z = stand.z,
+    abz = einsatzAbz(einsatz),
+    neu = [];
+  const geben = (id, stufe = null) => {
+    const bisher = stand.got[id];
+    if (bisher && (stufe == null || STUFEN.indexOf(bisher.stufe) >= STUFEN.indexOf(stufe))) return;
+    stand.got[id] = { stufe, am: new Date().toISOString().slice(0, 10) };
+    neu.push({ id, stufe })
+  };
+  const stufeNachZahl = (id, wert) => {
+    const schwellen = ABZEICHEN.find(a => a.id === id).stufen;
+    let stufe = null;
+    schwellen.forEach((schwelle, i) => { if (wert >= schwelle) stufe = STUFEN[i] });
+    if (stufe) geben(id, stufe)
+  };
+
+  const gerettete = einsatz.persons.filter(person => person.st === 'out'),
+    alleRaus = gerettete.length === einsatz.persons.length,
+    feuerAus = !einsatz.fire.some(Boolean),
+    geloescht = feuerAus && abz.geloescht > 0,
+    verstoss = !!(einsatz.pen.feuer || einsatz.pen.regel || (einsatz.red || []).some(druck => druck != null)),
+    extraTeile = Object.keys(FAHRZEUG_BELADUNG).reduce((summe, teil) => summe + (einsatz.kit[teil] | 0), 0) - 1;
+
+  // Zähler über alle Einsätze
+  z.einsaetze++;
+  z.gerettet += gerettete.length;
+  if (geloescht) z.braende++;
+  z.getragen += abz.getragen;
+  z.serieRegel = verstoss ? 0 : z.serieRegel + 1;
+  z.serieLeben = einsatz.lost || einsatz.dead ? 0 : z.serieLeben + 1;
+  if (einsatz.cat && einsatz.cat.st === 'out' && einsatz.cat.name && !stand.katzen.includes(einsatz.cat.name)) stand.katzen.push(einsatz.cat.name);
+
+  // Abzeichen ohne Stufen
+  if (gerettete.some(person => !person.awake && person.hp > 0)) geben('ersthelfer');
+  if (gerettete.some(person => person.k === 'child')) geben('jugendflamme');
+  if (einsatz.cat && einsatz.cat.st === 'out') geben('tiere');
+  if (['Gnöm', 'Stöpsel'].every(name => stand.katzen.includes(name))) geben('dosenoeffner');
+  if (gerettete.length && gerettete.every(person => person.hood)) geben('gummifutt');
+  if (geloescht) geben('nachwuchs');
+  if (geloescht && abz.mitLoescher === abz.geloescht) geben('brandschutzhelfer');
+  if (Object.values(einsatz.doors).some(tuer => tuer.v)) geben('vorhang');
+  if (Object.values(einsatz.doors).some(tuer => tuer.art === 'brandschutz' && !tuer.warOffen && tuer.rauchRunden > 0 && !tuer.rauchDurch)) geben('vb');
+  if (abz.wechselLuft != null && abz.wechselLuft > 150) geben('lowperformer');
+  if (abz.nummersicher) geben('nummersicher');
+  if (abz.letztesLoch && !einsatz.pen.sich) geben('letztesloch');
+  if (abz.nass) geben('nassgeschwitzt');
+  if (einsatz.pen.may) geben('schutzengel');
+  if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) geben('quickie');
+  if (bericht.rank >= DIENSTGRADE.findIndex(grad => grad[0] === 'Hauptbrandmeister')) geben('mehrnicht');
+  if (extraTeile > 6) geben('packesel');
+  if (extraTeile === 0) geben('dorf');
+
+  // Abzeichen mit Stufen
+  stufeNachZahl('leistung', z.einsaetze);
+  stufeNachZahl('rettung', z.gerettet);
+  stufeNachZahl('ehren', z.braende);
+  stufeNachZahl('fitness', z.getragen);
+  stufeNachZahl('regelfest', z.serieRegel);
+  stufeNachZahl('unverwundbar', z.serieLeben);
+  if (alleRaus && feuerAus && EINSATZ_MEDAILLE[einsatz.lvl]) geben(EINSATZ_MEDAILLE[einsatz.lvl], GRAD_STUFE[einsatz.diff || 'm']);
+
+  return neu
+}

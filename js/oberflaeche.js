@@ -1047,6 +1047,8 @@ function endMission() {
   bewegungLaeuft = false;
   const bericht = score();
   bericht.watch = !!ZUSTAND.watch;
+  // Abzeichen bleiben auch beim Neubeginn erhalten; der Spielstand wird unten gespeichert
+  if (!bericht.watch) bericht.abzeichenNeu = abzeichenAuswerten(einsatz, bericht);
 
   if (!bericht.watch && einsatz.dead) {
     bericht.dead = true;
