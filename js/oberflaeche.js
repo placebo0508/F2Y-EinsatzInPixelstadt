@@ -144,6 +144,7 @@ function ui() {
   AKTUELLE_AKTIONEN = [...aktionen, ...globaleAktionen];
   $('acts').innerHTML = aktionen.map((aktion, nummer) => knopfHtml(aktion, nummer)).join('');
   $('glob').innerHTML = globaleAktionen.map((aktion, nummer) => knopfHtml(aktion, nummer + aktionen.length)).join('');
+  if (UEBUNG.aktiv) uebungKnoepfe();
 
   gauge();
   radio()
@@ -924,6 +925,7 @@ function draw() {
     kontext.lineWidth = 2;
     kontext.strokeRect(x + 1, y + 1, KACHEL_PX - 2, KACHEL_PX - 2)
   }
+  if (UEBUNG.aktiv) uebungZeichnen(kontext)
 }
 
 /* ---------- Einsatzbericht ---------- */
@@ -1044,6 +1046,8 @@ function score() {
 // Holt die Wertung, setzt nach dem letzten Leben den Spielstand zurück oder trägt Bestwerte und Budget ein, speichert und zeigt den Bericht.
 function endMission() {
   const einsatz = ZUSTAND.m;
+  // Im Übungsdienst: Station abbrechen, kein Bericht
+  if (UEBUNG.aktiv) return uebungBeenden();
   if (einsatz.over) return;
 
   einsatz.over = true;
@@ -1196,6 +1200,7 @@ function renderTitle() {
   }
 
   $('uniTxt').textContent = 'Abzeichen: ' + abzeichenAnzahl();
+  $('uebTxt').textContent = `Atemschutz-Grundausbildung · ${uebungFertig().length} von ${STATIONEN.length} Stationen`;
   $('who').innerHTML = profil.name || profil.ff ? `<b>${htmlSicher(profil.name||'')}</b>${profil.ff?' · '+htmlSicher(profil.ff):''}` : ''
 }
 

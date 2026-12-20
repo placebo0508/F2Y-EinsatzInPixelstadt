@@ -134,7 +134,7 @@ function checkDoor(kachel) {
 // Zählt den Verlust im Einsatz, zieht ein Leben im Speicher ab und beendet das Spiel, wenn keines mehr übrig ist.
 function loseLife() {
   const einsatz = ZUSTAND.m;
-  if (ZUSTAND.watch || ZUSTAND.sim) return;
+  if (ZUSTAND.watch || ZUSTAND.sim || UEBUNG.aktiv) return;
 
   einsatz.lost++;
   SPIELSTAND.lives = Math.max(0, (SPIELSTAND.lives ?? 3) - 1);
@@ -913,7 +913,7 @@ function swapTrupp() {
 // Lässt Lauf-Handlungen direkt laufen, prüft sonst die AP, zieht AP und Luft ab, führt die Handlung aus und frischt danach alles auf.
 function act(knopf) {
   const einsatz = ZUSTAND.m;
-  if (bewegungLaeuft || (einsatz.over && !ZUSTAND.sim)) return;
+  if (bewegungLaeuft || (einsatz.over && !ZUSTAND.sim) || (UEBUNG.aktiv && UEBUNG.halt)) return;
   einsatz.batch = (einsatz.batch | 0) + 1;
 
   if (knopf.go) {
@@ -949,7 +949,8 @@ function after() {
 
   preview();
   ui();
-  draw()
+  draw();
+  if (UEBUNG.aktiv) uebungPruefen()
 }
 
 // bewegungLaeuft: gerade läuft eine Bewegung – Eingaben werden so lange ignoriert
@@ -1436,6 +1437,7 @@ function dauerAktionen() {
   const einsatz = ZUSTAND.m,
     knoepfe = [],
     draussen = isOut(einsatz.tf);
+  if (UEBUNG.aktiv) knoepfe.push(...uebungZusatzKnoepfe());
   knoepfe.push(aktionsKnopf('Rufen', 1, 1, shout));
 
   if (!einsatz.may && trapped()) knoepfe.push({

@@ -47,6 +47,7 @@
           <button class="b" id="bProf" style="flex:1"><span>Profil</span><small>Name, Wehr</small></button>
         </div>
         <button class="b" id="bUni"><span>Uniform ansehen</span><small id="uniTxt">Abzeichen: 0</small></button>
+        <button class="b" id="bUeb"><span>Übungsdienst</span><small id="uebTxt">Atemschutz-Grundausbildung</small></button>
         <button class="b bonusb" id="bBonus">Bonus</button>
       </div>
     </section>
@@ -102,6 +103,20 @@
         <div class="lbl" id="uniOffenLbl">Noch offen</div>
         <div class="abzListe" id="uniOffen"></div>
         <button class="b pri c" id="bUniZurueck">Zurück</button>
+      </div>
+    </section>
+
+    <section id="uebSel" class="scr" style="align-items:flex-start;justify-content:center;overflow:auto">
+      <img class="bgi" src="img/titel.webp" alt="" style="filter:brightness(.45)">
+      <div class="card" style="margin:auto">
+        <h2 style="color:var(--yel);font-size:clamp(30px,7vw,44px)">Übungsdienst</h2>
+        <div class="lgm">
+          <img src="img/zf.webp" alt="Ausbilder">
+          <div class="bub" id="uebGruss"></div>
+        </div>
+        <div class="lbl">Atemschutz-Übungsanlage · Stationen</div>
+        <div class="uebListe" id="uebListe"></div>
+        <button class="b pri c" id="bUebZurueck">Zurück</button>
       </div>
     </section>
 
@@ -216,6 +231,22 @@
       </div>
     </div>
 
+    <!-- Ausbilder im Übungsdienst: wandert ins Gerätehaus oder aufs Spielfeld -->
+    <div class="ausb" id="ausb"></div>
+
+    <!-- Nach dem ersten Dienstantritt: erst zum Übungsdienst? -->
+    <div id="uebFrage">
+      <div class="card">
+        <h2 style="color:var(--yel)">Übungsdienst</h2>
+        <div class="lgm">
+          <img src="img/zf.webp" alt="Ausbilder">
+          <div class="bub"><p>Moin, ich bin <b>Fabian Meißner</b>, euer Ausbilder. Bevor ihr zum ersten Einsatz fahrt: Wollt ihr erst in die Atemschutz-Übungsanlage?</p></div>
+        </div>
+        <button class="b pri" id="bUebJa"><span>Erst zum Übungsdienst</span><small>12 Stationen</small></button>
+        <button class="b" id="bUebNein"><span>Direkt zum Dienst</span><small>geht auch später</small></button>
+      </div>
+    </div>
+
     <!-- Einweisung beim Einsatzbeginn: deckt Spielfeld und Manometer ab, bis man bestätigt -->
     <div id="intro">
       <div class="card">
@@ -280,6 +311,7 @@
     <script src="js/oberflaeche.js"></script>
     <script src="js/computer.js"></script>
     <script src="js/brandverlauf.js"></script>
+    <script src="js/uebung.js"></script>
     <script src="js/start.js"></script>
     <script src="app/app.js"></script>
   </body>

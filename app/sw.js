@@ -1,7 +1,19 @@
 // Offline-Speicher der App-Version: legt beim ersten Besuch alle Spieldateien ab und liefert sie danach ohne Internet aus.
 // VERSION und DATEIEN schreibt app/app-bauen.py; eine neue VERSION lädt beim nächsten Öffnen alles neu.
 
-const VERSION = 'a21800bd7b';
+<<<<<<< HEAD
+const VERSION = '13006e9541';
+=======
+<<<<<<< HEAD
+const VERSION = '73e75f4ebb';
+=======
+<<<<<<< HEAD
+const VERSION = '727f055e86';
+=======
+const VERSION = '2cb6b3bce5';
+>>>>>>> ff2614e (Übungsdienst Etappe 1: Übungsanlage, Ausbilder, Stationen 1–4)
+>>>>>>> f1be4ee (Übungsdienst Etappe 1: Übungsanlage, Ausbilder, Stationen 1–4)
+>>>>>>> 4ba956d (Übungsdienst Etappe 1: Übungsanlage, Ausbilder, Stationen 1–4)
 const DATEIEN = [
   "../js/abzeichen.js",
   "../js/aktionen.js",
@@ -23,6 +35,7 @@ const DATEIEN = [
   "../js/sprites.js",
   "../js/start.js",
   "../js/ton.js",
+  "../js/uebung.js",
   "../css/style.css",
   "../img/asu.webp",
   "../img/autos.png",

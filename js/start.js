@@ -12,7 +12,7 @@ let zeichenTakt = null;
 // Schaltet die passenden Bereiche sichtbar, hält laufende Zeitgeber an und baut den neuen Bildschirm auf (im Spiel samt Zeichenschleife).
 function show(bildschirm) {
   ZUSTAND.scr = bildschirm;
-  ['prof', 'title', 'uniform', 'pack', 'game', 'report'].forEach(elementId => $(elementId).classList.toggle('on', elementId === bildschirm));
+  ['prof', 'title', 'uniform', 'uebSel', 'pack', 'game', 'report'].forEach(elementId => $(elementId).classList.toggle('on', elementId === bildschirm));
 
   clearInterval(zeichenTakt);
   clearTimeout(BOT.tm);
@@ -22,6 +22,8 @@ function show(bildschirm) {
   if (bildschirm === 'prof') renderProf();
   if (bildschirm === 'title') renderTitle();
   if (bildschirm === 'uniform') renderUniform();
+  if (bildschirm === 'uebSel') renderUebSel();
+  if (bildschirm !== 'game' && bildschirm !== 'pack') $('ausb').classList.remove('on');
   if (bildschirm === 'pack') renderPack();
   if (bildschirm === 'game') {
     $('game').classList.toggle('watching', !!ZUSTAND.watch);
@@ -392,7 +394,9 @@ $('bProfOk').onclick = () => {
   }
 
   saveStore();
-  show('title')
+  show('title');
+  // Neues Profil ohne Übungsdienst: Ausbilder fragt, ob es erst in die Übungsanlage geht
+  if (neuesProfil && !uebungFertig().length) $('uebFrage').classList.add('on')
 };
 $('bNew').onclick = () => {
   if (!neustartGedrueckt) {
@@ -451,7 +455,7 @@ $('wStop').onclick = () => {
 };
 
 // Gerätehaus: zurück, kaufen, packen, ausrücken
-$('bBack').onclick = () => show('title');
+$('bBack').onclick = () => UEBUNG.aktiv ? uebungBeenden() : show('title');
 $('items').onclick = ereignis => {
   const knopf = ereignis.target.closest('button');
   if (!knopf) return;
@@ -491,6 +495,7 @@ $('items').onclick = ereignis => {
   renderPack()
 };
 $('bGo').onclick = () => {
+  if (UEBUNG.aktiv) return uebungAusruecken();
   if (weight(ZUSTAND.kit) > MAX_GEWICHT) return;
   GERAEUSCHE.tatuetata();
 
@@ -685,7 +690,8 @@ function tapAt(ereignis) {
   if (!imSpielfeld(x, y)) return;
 
   const kachel = kachelNr(x, y);
-  if (einsatz.sel === kachel && einsatz.prev && einsatz.prev.k > 0) {
+  if (UEBUNG.aktiv && UEBUNG.halt) return;
+  if (einsatz.sel === kachel && einsatz.prev && einsatz.prev.k > 0 && uebungErlaubt('gehen')) {
     const weg = einsatz.prev.path.slice(0, einsatz.prev.k);
     funkSichtbar = false;
     doMove(weg);
@@ -709,6 +715,7 @@ addEventListener('keydown', ereignis => {
     ArrowUp: -SPALTEN,
     ArrowDown: SPALTEN
   } [ereignis.key];
+  if (UEBUNG.aktiv && (UEBUNG.halt || (schritt && !uebungErlaubt('gehen')) || (ereignis.key === 'Enter' && !uebungErlaubt('Runde beenden')))) return;
   if (schritt) {
     ereignis.preventDefault();
     const x = kachelSpalte(einsatz.tf) + (ereignis.key === 'ArrowLeft' ? -1 : ereignis.key === 'ArrowRight' ? 1 : 0),
@@ -745,7 +752,12 @@ function start(gesichert) {
     ZUSTAND = gesichert.S;
     if (ZUSTAND.scr === 'game' && !ZUSTAND.m) ZUSTAND.scr = 'title';
     if (ZUSTAND.scr === 'report' && !ZUSTAND.rep) ZUSTAND.scr = 'title';
-    if (ZUSTAND.scr === 'pack' && !ZUSTAND.m) ZUSTAND.scr = 'title'
+    if (ZUSTAND.scr === 'pack' && !ZUSTAND.m) ZUSTAND.scr = 'title';
+    // Übungsdienst wird nach einem Update nicht fortgesetzt
+    if (ZUSTAND.m && ZUSTAND.m.lvl === 'uebung') {
+      ZUSTAND.m = null;
+      ZUSTAND.scr = 'uebSel'
+    }
   } else if (!SPIELSTAND.prof.set) ZUSTAND.scr = 'prof';
 
   show(ZUSTAND.scr)

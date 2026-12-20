@@ -1,0 +1,599 @@
+/* =====================================================================
+   F2Y – Feuer in Pixelstadt · uebung.js
+   ---------------------------------------------------------------------
+   Übungsdienst: geführte Atemschutz-Grundausbildung in der Übungsanlage
+   der Feuerwehrschule. Ausbilder Fabian Meißner führt Station für Station
+   durch die Grundlagen. Keine Punkte, keine Leben, kein Budget.
+
+   Eine Station besteht aus Schritten. Jeder Schritt hat
+     text          was der Ausbilder sagt (HTML)
+     weiter        true: Schritt endet mit „Weiter“
+     erlaubt       freigegebene Knöpfe (Textteile, z. B. 'gehen', 'Runde beenden')
+     ziel(e)       Felder, die blau markiert werden ([[x, y], …])
+     fertig(e)     Erfolgsprüfung nach jeder Handlung
+     fehler(e)     Fehlerprüfung: liefert den Text des Ausbilders; die Übung hält an
+                   und setzt auf den Anfang des Schritts zurück
+     knoepfe       eigene Übungsknöpfe [{l, note, fn}]
+     ausruecken(k) nur im Gerätehaus: Prüfung beim Ausrücken, liefert Fehlertext
+   Der Fortschritt steht in SPIELSTAND.uebung.fertig (bleibt beim Neubeginn erhalten).
+   ===================================================================== */
+
+/* ---------- Übungsanlage ---------- */
+SONDER_LEVELS.uebung = {
+  key: 'uebung',
+  name: 'Atemschutz-Übungsanlage',
+  stich: 'Übungsdienst – Atemschutz-Grundausbildung',
+  info: ['Atemschutz-Übungsanlage'],
+  plan: [
+    "WWAWWWWWWWAWWW",
+    "W....W.......W",
+    "W....W.......B",
+    "W....W.......W",
+    "W....W.......W",
+    "WWoWWWWWWoWWWW",
+    "B............W",
+    "W............W",
+    "WWWoWWWWWW...W",
+    "W.....W...W..W",
+    "B.....W...o..W",
+    "W.....W...W..W",
+    "W.....W...W..W",
+    "WWWWWWWWWWWHHW"
+  ],
+  raum: [
+    "              ",
+    " rrrr bbbbbbb ",
+    " rrrr bbbbbbb ",
+    " rrrr bbbbbbb ",
+    " rrrr bbbbbbb ",
+    "              ",
+    " gggggggggggg ",
+    " gggggggggggg ",
+    "          ggg ",
+    " qqqqq lll gg ",
+    " qqqqq lll gg ",
+    " qqqqq lll gg ",
+    " qqqqq lll gg ",
+    "              "
+  ],
+  rooms: {
+    r: ['raum1', 'Übungsraum', 'im Übungsraum', 'zum Übungsraum', 'holz'],
+    b: ['brand', 'Brandcontainer', 'im Brandcontainer', 'zum Brandcontainer', 'beton'],
+    g: ['gang', 'Übungsgang', 'im Übungsgang', 'zum Übungsgang', 'flur'],
+    q: ['rauch', 'Rauchraum', 'im Rauchraum', 'zum Rauchraum', 'beton'],
+    l: ['lager', 'Lager', 'im Lager', 'zum Lager', 'beton']
+  },
+  boden: [],
+  flure: ['gang'],
+  moebel: [
+    // Übungsraum: Wohnungsattrappe
+    ['bett', 1, 1],
+    ['schrank', 3, 1],
+    ['sessel', 4, 4],
+    // Brandcontainer
+    ['sofa', 7, 1],
+    ['regal', 11, 1],
+    ['couchtisch', 8, 3],
+    ['sessel', 6, 4],
+    // Rauchraum
+    ['schrank', 1, 9],
+    ['esstisch', 3, 11],
+    ['kartons', 5, 12],
+    // Lager
+    ['kartons', 7, 9],
+    ['kisten', 9, 9],
+    ['kisten', 7, 12]
+  ],
+  truck: 5,
+  luefter: [12, 15],
+  plane: [
+    [9, 14],
+    [10, 14],
+    [9, 15],
+    [10, 15]
+  ],
+  vert: [11, 14],
+  start: [
+    [11, 14],
+    [11, 15]
+  ],
+  feuer: [
+    ['brand', [[12, 4]], 1]
+  ],
+  personen: [],
+  katze: [],
+  nb: '',
+  lage: () => 'Übungsdienst in der Atemschutz-Übungsanlage.'
+};
+
+/* ---------- Hilfen für die Stationen ---------- */
+const AUSBILDER_NAME = 'Fabian Meißner';
+
+// Feld (x, y) des laufenden Einsatzes
+const uebFeld = (x, y) => kachelNr(x, y);
+
+// Füllt alle Bodenkacheln eines Raums mit Rauch der Stufe stufe
+function uebRauch(einsatz, raum, stufe) {
+  for (const kachel of RAUM_KACHELN[raum]) einsatz.smoke[kachel] = stufe
+}
+
+// Legt eine Übungspuppe (bewusstlose Person) auf das Feld (x, y)
+function uebPuppe(einsatz, x, y) {
+  const person = {
+    k: 'adult',
+    n: 'Übungspuppe',
+    look: '',
+    flee: false,
+    i: uebFeld(x, y),
+    st: 'lying',
+    awake: false,
+    hp: 500,
+    hood: false,
+    furn: -1,
+    found: false
+  };
+  einsatz.persons.push(person);
+  return person
+}
+
+// Liefert die Tür zwischen zwei Feldern als Objekt im Einsatz
+const uebTuer = (einsatz, x, y) => einsatz.doors[uebFeld(x, y)];
+
+/* ---------- Die Stationen ---------- */
+const STATIONEN = [{
+    titel: 'Ausrüsten und Anmelden',
+    kurz: 'Packen, Einsatzkurzprüfung, Atemschutzüberwachung',
+    geraetehaus: true,
+    kit: {
+      schlauch: 1
+    },
+    merk: 'Packt, was die Lage verlangt – jedes Kilo kostet Luft. Vor dem Einsatz: Kurzprüfung, dann bei der Atemschutzüberwachung anmelden.',
+    schritte: [{
+      text: 'Moin, ich bin <b>Fabian Meißner</b>, euer Ausbilder. Bevor es reingeht, wird gepackt. Alles, was ihr mitnehmt, wiegt – und je 12,5 kg braucht ihr jede Runde 1 bar mehr Luft.<br><b>Aufgabe:</b> Packt <b>2 C-Schläuche</b> und die <b>Wärmebildkamera</b> ein und rückt aus.',
+      ausruecken: kit => {
+        const fehlt = [];
+        if (kit.schlauch < 2) fehlt.push('2 C-Schläuche');
+        if (!kit.wbk) fehlt.push('die Wärmebildkamera');
+        return fehlt.length ? `Halt! Es fehlen noch ${fehlt.join(' und ')}. Mit „+“ packt ihr ein.` : ''
+      }
+    }, {
+      text: 'Gut gepackt. Vor jedem Einsatz kommt die <b>Einsatzkurzprüfung</b>: Flaschendruck ablesen, Maske dicht, Warnsignal hören.<br><b>Aufgabe:</b> Tippt auf „Einsatzkurzprüfung“.',
+      knoepfe: [{
+        l: 'Einsatzkurzprüfung',
+        note: 'Druck · Dichtheit · Warnsignal',
+        fn: () => {
+          UEBUNG.merk.ekp = 1;
+          say('tf', 'Flaschendruck 300 bar, Maske ist dicht, Warnsignal pfeift.')
+        }
+      }],
+      fertig: () => UEBUNG.merk.ekp
+    }, {
+      text: '300 bar – das zeigt auch euer <b>Manometer</b>. Die gelbe Marke zeigt, wann ihr umkehren müsst. Bei 55 bar pfeift das Warnsignal.<br><b>Aufgabe:</b> Meldet euch bei der Atemschutzüberwachung an.',
+      knoepfe: [{
+        l: 'Bei der Atemschutzüberwachung anmelden',
+        note: 'Name, Druck, Uhrzeit',
+        fn: () => {
+          UEBUNG.merk.anm = 1;
+          say('asu', `„${truppName()}, angemeldet mit 300 bar. Viel Erfolg!“`)
+        }
+      }],
+      fertig: () => UEBUNG.merk.anm
+    }]
+  },
+  {
+    titel: 'Vorgehen',
+    kurz: 'Aktionspunkte, Runden und Luft',
+    kit: {
+      schlauch: 2
+    },
+    merk: 'Jede Runde hat 6 AP, bis zu 3 wandern mit. Wer mit 3 AP oder mehr beendet, verschnauft und spart Luft.',
+    schritte: [{
+      text: 'Im Einsatz läuft alles in Runden. Jede Runde hat euer Trupp <b>6 Aktionspunkte (AP)</b>. Ein Schritt kostet 1 AP, im dichten Rauch kriecht ihr: 2 AP.<br><b>Aufgabe:</b> Tippt das blau markierte Feld im Gang an und geht hin.',
+      ziel: () => [[11, 10]],
+      erlaubt: ['gehen'],
+      fertig: einsatz => einsatz.tf === uebFeld(11, 10)
+    }, {
+      text: 'Die gelben Punkte zeigen eure AP. Übrige AP – höchstens 3 – nehmt ihr in die nächste Runde mit. Wer mit <b>3 AP oder mehr</b> beendet, <b>verschnauft</b> und braucht weniger Luft.<br><b>Aufgabe:</b> Beendet die Runde.',
+      erlaubt: ['Runde beenden'],
+      fertig: einsatz => einsatz.round > UEBUNG.beginn.round
+    }, {
+      text: 'Längere Wege geht ihr über mehrere Runden – der Trupp läuft dann von selbst, bis etwas passiert.<br><b>Aufgabe:</b> Geht bis zur Markierung am Ende des Gangs.',
+      ziel: () => [[1, 7]],
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => einsatz.tf === uebFeld(1, 7)
+    }]
+  },
+  {
+    titel: 'Schlauch und Abstand',
+    kit: {
+      schlauch: 1
+    },
+    kurz: 'Schlauchlänge, Strahlrohr ablegen, 4-Felder-Regel',
+    merk: 'Der Schlauch ist euer Rückweg. Ohne Strahlrohr höchstens 4 Felder davon weg – am Schlauch oder an der Leine entlang dürft ihr immer.',
+    schritte: [{
+      text: 'Euer Schlauch liegt hinter euch und zeigt immer den Rückweg. Heute habt ihr nur <b>einen C-Schlauch: 15 m</b>.<br><b>Aufgabe:</b> Geht in den Übungsraum oben links.',
+      ziel: () => [[2, 3]],
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => hoseLen() >= einsatz.maxHose || MAP[einsatz.tf].room === 'raum1'
+    }, {
+      text: 'Der Schlauch ist zu Ende, bis in den Raum reicht er nicht. Ihr dürft das <b>Strahlrohr ablegen</b> und ohne es weitergehen.<br><b>Aufgabe:</b> Legt das Strahlrohr ab.',
+      erlaubt: ['Strahlrohr ablegen'],
+      fertig: einsatz => !einsatz.nozzle
+    }, {
+      text: 'Ohne Strahlrohr gilt: höchstens <b>4 Felder</b> vom Strahlrohr weg. Am Schlauch entlang dürft ihr immer zurück.<br><b>Aufgabe:</b> Geht in den Übungsraum – aber nicht weiter als 4 Felder.',
+      ziel: () => [[2, 4]],
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => MAP[einsatz.tf].room === 'raum1',
+      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 4 Felder vom Strahlrohr weg. Im Einsatz kostet das 100 Punkte je Runde – und ohne Schlauch findet ihr im Rauch nicht zurück.' : ''
+    }, {
+      text: 'Gut. Ohne Strahlrohr könnt ihr kein Feuer löschen.<br><b>Aufgabe:</b> Geht zurück zum Strahlrohr und nehmt es auf.',
+      ziel: einsatz => [[kachelSpalte(einsatz.noz), kachelZeile(einsatz.noz)]],
+      erlaubt: ['gehen', 'Strahlrohr aufnehmen', 'Runde beenden'],
+      fertig: einsatz => einsatz.nozzle,
+      fehler: () => offLine() ? 'Halt! Mehr als 4 Felder vom Strahlrohr weg. Zurück geht es am Schlauch entlang.' : ''
+    }]
+  },
+  {
+    titel: 'Rauch und Sicht',
+    kurz: 'Sicht im Rauch, Wärmebildkamera',
+    kit: {
+      schlauch: 2,
+      wbk: 1
+    },
+    merk: 'Im dichten Rauch seht ihr fast nichts. Die Wärmebildkamera gezielt einschalten und wieder aus – der Akku hält 12 Runden.',
+    aufbau: einsatz => {
+      uebRauch(einsatz, 'rauch', 3);
+      uebTuer(einsatz, 3, 8).st = 'closed';
+      uebPuppe(einsatz, 1, 12)
+    },
+    schritte: [{
+      text: 'Rauch nimmt euch die Sicht. Im dichten Rauch seht ihr nur, was direkt neben euch ist. Hinter der Tür unten links liegt der <b>Rauchraum</b>.<br><b>Aufgabe:</b> Geht zur Tür und öffnet sie.',
+      ziel: () => [[3, 8]],
+      erlaubt: ['gehen', 'Runde beenden', 'Tür öffnen', 'öffnen'],
+      fertig: einsatz => uebTuer(einsatz, 3, 8).st === 'open'
+    }, {
+      text: 'Seht ihr was? Kaum. Hier hilft die <b>Wärmebildkamera</b>: Sie sieht durch Rauch, zeigt Personen und Glut. Einschalten kostet 1 AP.<br><b>Aufgabe:</b> Schaltet das Wärmebild an.',
+      erlaubt: ['Wärmebild an'],
+      fertig: einsatz => einsatz.wbk
+    }, {
+      text: 'Irgendwo im Rauchraum liegt unsere Übungspuppe.<br><b>Aufgabe:</b> Sucht sie mit dem Wärmebild.',
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => einsatz.persons.some(person => einsatz.vis[person.i])
+    }, {
+      text: 'Da liegt sie. Ohne Kamera hättet ihr sie erst gesehen, wenn ihr direkt danebensteht. Der Akku hält aber nur <b>12 Runden</b>.<br><b>Aufgabe:</b> Schaltet das Wärmebild wieder aus.',
+      erlaubt: ['Wärmebild aus'],
+      fertig: einsatz => !einsatz.wbk
+    }]
+  },
+  {
+    titel: 'Türen',
+    kurz: 'Tür prüfen, Türspalt kühlen, Rauchgasexplosion'
+  },
+  {
+    titel: 'Löschen',
+    kurz: 'Sprühstrahl, Sprühstoß, Rollover'
+  },
+  {
+    titel: 'Personensuche',
+    kurz: 'Rufen und Durchsuchen'
+  },
+  {
+    titel: 'Personenrettung',
+    kurz: 'Tragen, Mitnehmen, Fluchthaube'
+  },
+  {
+    titel: 'Rauch begrenzen',
+    kurz: 'Türen schließen, Rauchvorhang, Kontamination'
+  },
+  {
+    titel: 'Lüften',
+    kurz: 'Fenster öffnen, Lüfter per Funk'
+  },
+  {
+    titel: 'Rückzug',
+    kurz: 'Luft einteilen, rechtzeitig umkehren'
+  },
+  {
+    titel: 'Abschlussübung',
+    kurz: 'Ein ganzer Einsatz ohne Hilfen'
+  }
+];
+
+/* ---------- Ablauf ---------- */
+// UEBUNG (daten.js): {aktiv, nr, schritt, halt, merk, beginn, sicherung}
+
+// Fortschritt: Liste der geschafften Stationsnummern (1–12)
+const uebungFertig = () => (SPIELSTAND.uebung && SPIELSTAND.uebung.fertig) || [];
+const stationGebaut = nr => !!(STATIONEN[nr - 1] && STATIONEN[nr - 1].schritte);
+const stationOffen = nr => nr < STATIONEN.length || STATIONEN.slice(0, -1).every((station, index) => uebungFertig().includes(index + 1));
+
+const uebungStation = () => STATIONEN[UEBUNG.nr - 1];
+const uebungAktuell = () => uebungStation().schritte[UEBUNG.schritt];
+
+// Prüft, ob ein Knopf mit diesem Text im aktuellen Schritt freigegeben ist
+function uebungErlaubt(text) {
+  if (!UEBUNG.aktiv) return true;
+  if (UEBUNG.halt) return false;
+  const schritt = uebungAktuell();
+  return !!schritt && (schritt.erlaubt || []).some(teil => text.toLowerCase().includes(teil.toLowerCase()))
+}
+
+// Startet eine Station: baut die Übungsanlage auf und geht ins Gerätehaus oder direkt ins Spiel
+function uebungStarten(nr) {
+  const station = STATIONEN[nr - 1];
+  if (!station || !station.schritte) return;
+  audioKontext();
+  UEBUNG = {
+    aktiv: true,
+    nr,
+    schritt: 0,
+    halt: false,
+    merk: {},
+    beginn: null,
+    sicherung: null
+  };
+  ZUSTAND.watch = false;
+  ZUSTAND.rep = null;
+
+  useLevel('uebung');
+  const kit = {
+    ...startBestand(),
+    ...station.kit
+  };
+  // Im Modus Brandverlauf brennt nichts vor
+  ZUSTAND.sim = true;
+  const einsatz = makeMission(kit);
+  ZUSTAND.sim = false;
+
+  einsatz.diff = 'm';
+  einsatz.fire.fill(0);
+  einsatz.allSaid = true;
+  einsatz.lage = [];
+  einsatz.alarm.str = 'Feuerwehrschule';
+  einsatz.alarm.info = `Station ${nr}: ${station.titel}`;
+  for (const kachel in einsatz.doors)
+    if (einsatz.doors[kachel].st !== 'haus') einsatz.doors[kachel].st = 'open';
+  // Den Grundriss der Übungsanlage kennt der Trupp (außer in der Abschlussübung)
+  if (!station.ohnePlan) einsatz.seen.fill(1);
+  ZUSTAND.m = einsatz;
+  if (station.aufbau) station.aufbau(einsatz);
+
+  if (station.geraetehaus) {
+    ZUSTAND.kit = kit;
+    show('pack');
+    uebungSchrittBeginnen(0)
+  } else {
+    uebungInsSpiel(kit);
+    uebungSchrittBeginnen(0)
+  }
+}
+
+// Der Trupp rückt in die Übungsanlage aus (ohne Einweisung)
+function uebungInsSpiel(kit) {
+  const einsatz = ZUSTAND.m;
+  einsatz.kit = {
+    ...kit
+  };
+  einsatz.maxHose = kit.schlauch * 15;
+  einsatz.rt = null;
+  einsatz.msgs = [];
+  funkSichtbar = false;
+  show('game')
+}
+
+// Beginnt den Schritt nummer der laufenden Station
+function uebungSchrittBeginnen(nummer) {
+  UEBUNG.schritt = nummer;
+  UEBUNG.halt = false;
+  const einsatz = ZUSTAND.m;
+  UEBUNG.beginn = {
+    round: einsatz.round
+  };
+  UEBUNG.sicherung = structuredClone(einsatz);
+  UEBUNG.merkSicherung = {
+    ...UEBUNG.merk
+  };
+  uebungBox();
+  if (ZUSTAND.scr === 'game') {
+    ui();
+    draw()
+  }
+}
+
+// Nach jeder Handlung: Fehler und Erfolg des aktuellen Schritts prüfen
+function uebungPruefen() {
+  if (!UEBUNG.aktiv || UEBUNG.halt || ZUSTAND.scr !== 'game') return;
+  const einsatz = ZUSTAND.m,
+    schritt = uebungAktuell();
+  if (!schritt || schritt.weiter) return;
+
+  const fehler = schritt.fehler && schritt.fehler(einsatz);
+  if (fehler) return uebungFehler(fehler, true);
+  if (schritt.fertig && schritt.fertig(einsatz)) uebungWeiter()
+}
+
+// Nächster Schritt oder Station geschafft
+function uebungWeiter() {
+  const station = uebungStation();
+  if (UEBUNG.schritt + 1 < station.schritte.length) {
+    GERAEUSCHE.ok();
+    uebungSchrittBeginnen(UEBUNG.schritt + 1);
+    return
+  }
+
+  // Station geschafft
+  SPIELSTAND.uebung = SPIELSTAND.uebung || {
+    fertig: []
+  };
+  if (!SPIELSTAND.uebung.fertig.includes(UEBUNG.nr)) SPIELSTAND.uebung.fertig.push(UEBUNG.nr);
+  saveStore();
+  GERAEUSCHE.ok();
+  UEBUNG.halt = true;
+  const naechste = UEBUNG.nr + 1,
+    weiterMoeglich = stationGebaut(naechste) && stationOffen(naechste);
+  uebungBox(`<b>Station ${UEBUNG.nr} geschafft!</b><br>Merkt euch: ${station.merk}`, [
+    weiterMoeglich ? ['Nächste Station', () => uebungStarten(naechste), 'pri'] : null,
+    ['Zur Übersicht', uebungBeenden, weiterMoeglich ? '' : 'pri']
+  ].filter(Boolean));
+  if (ZUSTAND.scr === 'game') ui()
+}
+
+// Fehler: der Ausbilder hält an; zuruecksetzen = auf den Anfang des Schritts zurück
+function uebungFehler(text, zuruecksetzen) {
+  UEBUNG.halt = true;
+  GERAEUSCHE.warn();
+  uebungBox(text, [
+    [zuruecksetzen ? 'Nochmal' : 'Verstanden', () => {
+      if (zuruecksetzen) {
+        if (AUTO_LAUF) AUTO_LAUF.stop = true;
+        bewegungLaeuft = false;
+        ZUSTAND.m = structuredClone(UEBUNG.sicherung);
+        UEBUNG.merk = {
+          ...UEBUNG.merkSicherung
+        };
+        basisVersion = -1;
+        calcVis()
+      }
+      UEBUNG.halt = false;
+      uebungBox();
+      if (ZUSTAND.scr === 'game') {
+        ui();
+        draw()
+      }
+    }, 'pri']
+  ], true);
+  if (ZUSTAND.scr === 'game') ui()
+}
+
+// Station verlassen und zur Übersicht
+function uebungBeenden() {
+  UEBUNG = {
+    aktiv: false
+  };
+  clearTimeout(BOT.tm);
+  bewegungLaeuft = false;
+  ZUSTAND.m = null;
+  uebungBox();
+  show('uebSel')
+}
+
+// Ausrücken aus dem Gerätehaus (Station 1)
+function uebungAusruecken() {
+  if (weight(ZUSTAND.kit) > MAX_GEWICHT) return;
+  const schritt = uebungAktuell(),
+    fehler = schritt && schritt.ausruecken ? schritt.ausruecken(ZUSTAND.kit) : '';
+  if (fehler) return uebungFehler(fehler, false);
+
+  GERAEUSCHE.tatuetata();
+  uebungInsSpiel({
+    ...ZUSTAND.kit
+  });
+  uebungWeiter()
+}
+
+/* ---------- Anzeige ---------- */
+// Sprechblase des Ausbilders. Ohne Text: Text des aktuellen Schritts.
+// knoepfe: [[Beschriftung, Funktion, Klasse], …]
+function uebungBox(text, knoepfe, halt) {
+  const box = $('ausb');
+  if (!UEBUNG.aktiv) {
+    box.classList.remove('on');
+    return
+  }
+
+  // Im Gerätehaus oben in der Liste, im Spiel unten auf dem Spielfeld
+  const ziel = ZUSTAND.scr === 'pack' ? $('packH').parentNode : $('stage');
+  if (box.parentNode !== ziel) {
+    if (ZUSTAND.scr === 'pack') ziel.insertBefore(box, $('alz'));
+    else ziel.appendChild(box)
+  }
+
+  const schritt = uebungAktuell(),
+    station = uebungStation();
+  if (text == null) {
+    text = schritt ? schritt.text : '';
+    knoepfe = schritt && schritt.weiter ? [
+      ['Weiter', uebungWeiter, 'pri']
+    ] : []
+  }
+  box.classList.add('on');
+  box.classList.remove('klein');
+  box.classList.toggle('halt', !!halt);
+  box.innerHTML = `<img src="img/zf.webp" alt="Ausbilder"><div class="bub"><p class="kopf"><b>Ausbilder ${AUSBILDER_NAME}</b> · Station ${UEBUNG.nr}: ${station.titel}<span>▾</span></p><div class="txt"><p>${text}</p>${knoepfe&&knoepfe.length?`<div class="row">${knoepfe.map(([beschriftung,funktion,klasse],nummer)=>`<button class="b ${klasse||''}" data-n="${nummer}">${beschriftung}</button>`).join('')}</div>`:''}</div></div>`;
+  box.querySelector('.kopf').onclick = () => box.classList.toggle('klein');
+  (knoepfe || []).forEach(([beschriftung, funktion], nummer) => box.querySelector(`[data-n="${nummer}"]`).onclick = funktion)
+}
+
+// Knöpfe im Spiel: nicht freigegebene sperren, freigegebene hervorheben
+function uebungKnoepfe() {
+  document.querySelectorAll('#acts button, #glob button').forEach(knopf => {
+    const aktion = AKTUELLE_AKTIONEN[+knopf.dataset.k];
+    if (!aktion) return;
+    if (aktion.l === 'Einsatz beenden' || aktion.l === 'Wirklich beenden?') {
+      knopf.querySelector('span').textContent = aktion.l === 'Einsatz beenden' ? 'Übung abbrechen' : 'Wirklich abbrechen?';
+      knopf.querySelector('small').textContent = 'zur Übersicht';
+      return
+    }
+    const frei = !UEBUNG.halt && (aktion.ueb || uebungErlaubt(aktion.l));
+    if (!frei) {
+      knopf.disabled = true;
+      knopf.classList.add('uebAus')
+    } else if (!aktion.dis) knopf.classList.add('uebHl')
+  })
+}
+
+// Eigene Übungsknöpfe des aktuellen Schritts (für dauerAktionen)
+function uebungZusatzKnoepfe() {
+  const schritt = uebungAktuell();
+  if (!schritt || !schritt.knoepfe || UEBUNG.halt) return [];
+  return schritt.knoepfe.map(knopf => ({
+    l: knopf.l,
+    ap: 0,
+    fn: knopf.fn,
+    cls: 'yel wide',
+    note: knopf.note,
+    ueb: 1,
+    dis: ''
+  }))
+}
+
+// Zielfelder blau blinkend markieren
+function uebungZeichnen(kontext) {
+  const schritt = uebungAktuell();
+  if (!schritt || !schritt.ziel || UEBUNG.halt) return;
+  kontext.strokeStyle = bildZaehler % 4 < 2 ? '#5ad1ff' : '#1a7ad8';
+  kontext.lineWidth = 2;
+  for (const [x, y] of schritt.ziel(ZUSTAND.m)) {
+    kontext.strokeRect(x * KACHEL_PX + 2, y * KACHEL_PX + 2, KACHEL_PX - 4, KACHEL_PX - 4);
+    kontext.fillStyle = 'rgba(90,209,255,.22)';
+    kontext.fillRect(x * KACHEL_PX + 3, y * KACHEL_PX + 3, KACHEL_PX - 6, KACHEL_PX - 6)
+  }
+}
+
+/* ---------- Übersicht ---------- */
+function renderUebSel() {
+  const fertig = uebungFertig(),
+    anzahl = fertig.length;
+  $('uebGruss').innerHTML = anzahl === 0 ? `<p>Moin! Ich bin <b>${AUSBILDER_NAME}</b>, euer Ausbilder. Hier in der Übungsanlage lernt ihr Schritt für Schritt, was ihr im Einsatz braucht. Keine Punkte, keine Leben – Fehler sind hier erlaubt.</p>` : anzahl < STATIONEN.length ? `<p>Weiter geht's! <b>${anzahl} von ${STATIONEN.length}</b> Stationen habt ihr geschafft. Jede Station könnt ihr beliebig oft wiederholen.</p>` : '<p>Alle Stationen geschafft – die Atemschutz-Grundausbildung ist bestanden! Üben dürft ihr trotzdem jederzeit.</p>';
+
+  $('uebListe').innerHTML = STATIONEN.map((station, index) => {
+    const nr = index + 1,
+      gebaut = stationGebaut(nr),
+      offen = stationOffen(nr),
+      geschafft = fertig.includes(nr);
+    const status = !gebaut ? 'in Vorbereitung' : !offen ? 'erst nach allen Stationen' : geschafft ? '✓ geschafft' : station.kurz;
+    return `<button class="b${geschafft?' fertig':''}" data-st="${nr}" ${gebaut&&offen?'':'disabled'}><span>${nr} · ${station.titel}</span><small>${status}</small></button>`
+  }).join('')
+}
+
+$('uebListe').onclick = ereignis => {
+  const knopf = ereignis.target.closest('button');
+  if (knopf && !knopf.disabled) uebungStarten(+knopf.dataset.st)
+};
+$('bUebZurueck').onclick = () => show('title');
+$('bUeb').onclick = () => show('uebSel');
+$('bUebJa').onclick = () => {
+  $('uebFrage').classList.remove('on');
+  show('uebSel')
+};
+$('bUebNein').onclick = () => $('uebFrage').classList.remove('on');

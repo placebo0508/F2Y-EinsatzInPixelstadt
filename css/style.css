@@ -1436,3 +1436,103 @@ canvas.spange {
 .paper .abz small {
   color: #5e4f78
 }
+
+/* Übungsdienst: Ausbilder, Stationsliste, Hervorhebung */
+.ausb {
+  display: none;
+  gap: 10px;
+  align-items: flex-end;
+  z-index: 6
+}
+
+.ausb.on {
+  display: flex
+}
+
+#stage>.ausb {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  margin: 0 auto;
+  max-width: 600px
+}
+
+.ausb>img {
+  width: 64px;
+  flex: none;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4))
+}
+
+.ausb .bub {
+  font-size: 15px;
+  padding: 8px 11px
+}
+
+.ausb .kopf {
+  font-size: 13px;
+  color: #6a5a6a;
+  cursor: pointer
+}
+
+.ausb .kopf span {
+  float: right
+}
+
+.ausb.klein .txt {
+  display: none
+}
+
+.ausb.klein>img {
+  width: 36px
+}
+
+.ausb .row {
+  margin-top: 8px
+}
+
+.ausb.halt .bub {
+  border-color: #e82a2a;
+  background: #ffe6dc
+}
+
+.b.uebHl {
+  outline: 3px solid #5ad1ff;
+  outline-offset: 1px;
+  animation: uebPuls 1.2s infinite
+}
+
+@keyframes uebPuls {
+  50% {
+    outline-color: rgba(90, 209, 255, .15)
+  }
+}
+
+.uebListe {
+  display: grid;
+  gap: 8px
+}
+
+.uebListe .b.fertig {
+  border-color: #3a9a4a
+}
+
+#uebFrage {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 6, 20, .8);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 30;
+  overflow: auto
+}
+
+#uebFrage.on {
+  display: flex
+}
+
+#uebFrage .card {
+  max-width: 560px
+}

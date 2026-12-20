@@ -115,8 +115,11 @@ const ersteMoebelKachel = moebelNr => kachelNr(MOEBEL_LISTE[moebelNr][1], MOEBEL
 // Lädt einen Einsatz: setzt die Spielfeldgröße und baut alle Tabellen (MAP, Räume, Türen, Fenster …) neu auf.
 // Liest Grundriss, Raumplan und Möbel aus LEVELS und leitet daraus Kacheldaten, Nachbarn und Raumlisten ab.
 // Danach müssen gezwischenspeicherte Zeichenebenen neu entstehen (resetLayers).
+// Einsätze, die nicht zufällig gewählt werden (Übungsanlage, siehe uebung.js)
+const SONDER_LEVELS = {};
+
 function useLevel(key) {
-  const levelDaten = LEVELS[key] || LEVELS.efh;
+  const levelDaten = LEVELS[key] || SONDER_LEVELS[key] || LEVELS.efh;
   LEVEL = levelDaten;
   HAUS_REIHEN = levelDaten.plan.length;
   SPALTEN = levelDaten.plan[0].length;

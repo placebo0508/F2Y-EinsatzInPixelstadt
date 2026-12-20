@@ -200,7 +200,12 @@ if (SPIELSTAND.lives == null) SPIELSTAND.lives = 3;
 
 // Prüft, ob Ausrüstung gekauft werden muss (nicht auf Leicht und nicht im Zuschauen-Modus).
 // Fragt dazu Zuschauen-Modus und Schwierigkeitsgrad ab.
-const mussKaufen = () => !ZUSTAND.watch && schwierigkeitsKey() !== 'l';
+const mussKaufen = () => !ZUSTAND.watch && !UEBUNG.aktiv && schwierigkeitsKey() !== 'l';
+
+// Laufender Übungsdienst (uebung.js): {aktiv, nr, schritt, halt, …}
+let UEBUNG = {
+  aktiv: false
+};
 
 // Liefert, wie viel von jedem Teil eingepackt werden darf.
 // Gibt je nach mussKaufen() eine Kopie des Gerätehaus-Bestands oder der vollen Fahrzeugbeladung zurück.
