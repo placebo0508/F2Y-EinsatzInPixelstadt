@@ -100,6 +100,29 @@ const GERAEUSCHE = {
     [[784, 0], [784, .12], [1047, .24]].forEach(([frequenz, zeit], nummer) => tone(frequenz, nummer < 2 ? .1 : .35, 'square', .045, zeit))
   },
 
+  // Martinshorn beim Ausrücken: Tatü-tata, zweimal.
+  // Ein Oszillator wechselt zwischen a' (440 Hz) und d'' (587 Hz), mit weichem Ein- und Ausblenden.
+  tatuetata() {
+    const audio = audioKontext();
+    if (!audio) return;
+    const oszillator = audio.createOscillator(),
+      verstaerker = audio.createGain(),
+      start = audio.currentTime + .05,
+      laenge = .62,
+      folge = [440, 587, 440, 587];
+    oszillator.type = 'square';
+    folge.forEach((frequenz, nummer) => oszillator.frequency.setValueAtTime(frequenz, start + nummer * laenge));
+    const ende = start + folge.length * laenge;
+    verstaerker.gain.setValueAtTime(.0001, start);
+    verstaerker.gain.exponentialRampToValueAtTime(.035, start + .06);
+    verstaerker.gain.setValueAtTime(.035, ende - .15);
+    verstaerker.gain.exponentialRampToValueAtTime(.0001, ende);
+    oszillator.connect(verstaerker);
+    verstaerker.connect(audio.destination);
+    oszillator.start(start);
+    oszillator.stop(ende + .05)
+  },
+
   // Funkgeräusch bei Funksprüchen.
   // Kurzes Rauschen, gefolgt von einem leisen Piep.
   radio() {

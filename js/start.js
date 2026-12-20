@@ -492,6 +492,7 @@ $('items').onclick = ereignis => {
 };
 $('bGo').onclick = () => {
   if (weight(ZUSTAND.kit) > MAX_GEWICHT) return;
+  GERAEUSCHE.tatuetata();
 
   const lage = ZUSTAND.m.lage;
   ZUSTAND.m.kit = {
