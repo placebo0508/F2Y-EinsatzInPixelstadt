@@ -253,7 +253,7 @@ const EMBLEME = {
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
 const ABZEICHEN = [
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste Person nach draußen gebracht' },
-  { id: 'jugendflamme', name: 'Jugendflamme', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
+  { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
   { id: 'tiere', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: 'Eine Katze gerettet' },
   { id: 'dosenoeffner', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
   { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Geretteten eines Einsatzes mit Fluchthaube' },
@@ -318,4 +318,20 @@ function abdunkeln(hex, faktor) {
   const n = parseInt(hex.slice(1), 16);
   const k = v => Math.round(v * faktor).toString(16).padStart(2, '0');
   return '#' + k(n >> 16) + k((n >> 8) & 255) + k(n & 255);
+}
+
+// Rangfolge an der Uniform: das wertigste Abzeichen zuerst.
+const RANGFOLGE = ['ehren', 'rettung', 'leistung', 'jugendflamme', 'fitness', 'mehrnicht', 'unverwundbar', 'regelfest',
+  'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh',
+  'schutzengel', 'quickie', 'dosenoeffner', 'vb', 'ersthelfer', 'nachwuchs', 'brandschutzhelfer',
+  'gummifutt', 'tiere', 'vorhang', 'nummersicher', 'lowperformer', 'letztesloch'];
+const SPANGEN_JE_REIHE = 4;
+
+// Ordnet erreichte Abzeichen ([{id, stufe}]) nach Rang und teilt sie in Reihen zu 4.
+// Die letzte, nicht volle Reihe wird später mittig gesetzt, wie an der Uniform üblich.
+function uniformReihen(erreicht) {
+  const sortiert = [...erreicht].sort((a, b) => RANGFOLGE.indexOf(a.id) - RANGFOLGE.indexOf(b.id));
+  const reihen = [];
+  for (let i = 0; i < sortiert.length; i += SPANGEN_JE_REIHE) reihen.push(sortiert.slice(i, i + SPANGEN_JE_REIHE));
+  return reihen;
 }

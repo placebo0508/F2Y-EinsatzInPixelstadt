@@ -25,7 +25,7 @@
 <h1>Musterbogen Abzeichen</h1>
 <p class="hinweis">Entwurf zur Freigabe. Jede Spange ist 32 × 11 Pixel groß, hier vierfach vergrößert.
 Nachgebaut sind die Bänder des hessischen Feuerwehr-Leistungsabzeichens, der Rettungsmedaille und
-des Brandschutzehrenzeichens sowie die Leistungsspange der Deutschen Jugendfeuerwehr (für die Jugendflamme), alle anderen sind ausgedacht.</p>
+des Brandschutzehrenzeichens sowie die Leistungsspange der Deutschen Jugendfeuerwehr, alle anderen sind ausgedacht.</p>
 
 <h2>Abzeichen ohne Stufen</h2>
 <div class="raster" id="ohne"></div>
@@ -36,8 +36,11 @@ des Brandschutzehrenzeichens sowie die Leistungsspange der Deutschen Jugendfeuer
 <h2>Noch nicht erreicht (so erscheinen fehlende Abzeichen)</h2>
 <div class="raster" id="grau"></div>
 
-<h2>So hängen sie an der Uniform (Beispiel, je Reihe 3)</h2>
+<h2>So hängen sie an der Uniform (Beispiel, je Reihe 4, das wertigste oben links)</h2>
 <div class="uniform" id="uniform"></div>
+
+<h2>Rangfolge (wertigstes zuerst)</h2>
+<ol id="rang" style="columns:3;max-width:900px"></ol>
 
 <script src="js/abzeichen.js"></script>
 <script>
@@ -79,15 +82,18 @@ des Brandschutzehrenzeichens sowie die Leistungsspange der Deutschen Jugendfeuer
     const a = ABZEICHEN.find(x => x.id === id);
     document.getElementById('grau').appendChild(karte(a, leinwand(a, 'silber', PX, true)));
   }
-  const beispiel = [['leistung', 'silber'], ['rettung', 'bronze'], ['ehren', 'gold'], ['em_efh', 'gold'], ['em_keller', 'silber'],
-    ['ersthelfer'], ['tiere'], ['quickie']];
+  const beispiel = [{ id: 'ersthelfer' }, { id: 'em_efh', stufe: 'gold' }, { id: 'rettung', stufe: 'bronze' }, { id: 'tiere' },
+    { id: 'leistung', stufe: 'silber' }, { id: 'quickie' }, { id: 'em_keller', stufe: 'silber' }, { id: 'ehren', stufe: 'eisen' },
+    { id: 'jugendflamme' }, { id: 'nachwuchs' }, { id: 'regelfest', stufe: 'bronze' }];
   const uni = document.getElementById('uniform');
-  for (let i = 0; i < beispiel.length; i += 3) {
+  for (const reihe of uniformReihen(beispiel)) {
     const r = document.createElement('div');
     r.className = 'reihe';
-    for (const [id, stufe] of beispiel.slice(i, i + 3)) r.appendChild(leinwand(ABZEICHEN.find(x => x.id === id), stufe, 3));
+    for (const { id, stufe } of reihe) r.appendChild(leinwand(ABZEICHEN.find(x => x.id === id), stufe, 3));
     uni.appendChild(r);
   }
+  const rang = document.getElementById('rang');
+  RANGFOLGE.forEach((id, i) => { const li = document.createElement('li'); li.textContent = ABZEICHEN.find(x => x.id === id).name; rang.appendChild(li); });
 </script>
 </body>
 </html>
