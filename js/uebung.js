@@ -224,7 +224,7 @@ const STATIONEN = [{
       ziel: () => [[2, 5]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.tf === uebFeld(2, 5) || MAP[einsatz.tf].room === 'raum1',
-      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 3 Felder vom Strahlrohr weg. Im Einsatz kostet das 100 Punkte je Runde – und ohne Schlauch findet ihr im Rauch nicht zurück.' : ''
+      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 3 Felder vom Strahlrohr weg. Ohne Schlauch findet ihr im Rauch nicht zurück.' : ''
     }, {
       text: 'Gut. Ohne Strahlrohr könnt ihr kein Feuer löschen.<br><b>Aufgabe:</b> Geht zurück zum Strahlrohr und nehmt es auf.',
       ziel: einsatz => [[kachelSpalte(einsatz.noz), kachelZeile(einsatz.noz)]],
@@ -298,7 +298,7 @@ const STATIONEN = [{
       ziel: () => [[9, 5]],
       erlaubt: ['Türspalt', 'Tür öffnen', 'Runde beenden'],
       fertig: einsatz => einsatz.cool.brand > 0,
-      fehler: einsatz => einsatz.pen.durch > UEBUNG.beginn.durch ? 'Halt! Das war eine <b>Rauchgasexplosion</b> – die heiße Tür ungekühlt geöffnet. Im Einsatz kostet euch das ein Leben. Erst durch den Türspalt kühlen!' : ''
+      fehler: einsatz => einsatz.pen.durch > UEBUNG.beginn.durch ? 'Halt! Das war eine <b>Rauchgasexplosion</b> – die heiße Tür ungekühlt geöffnet. Im Einsatz wäre das lebensgefährlich. Erst durch den Türspalt kühlen!' : ''
     }, {
       text: 'Gut, die Rauchgase sind gekühlt. Jetzt dürft ihr öffnen – aber nicht trödeln, die Kühlung hält nicht lange.<br><b>Aufgabe:</b> Öffnet die Tür zum Brandcontainer.',
       erlaubt: ['Tür öffnen', 'Runde beenden'],
@@ -331,7 +331,7 @@ const STATIONEN = [{
       text: 'Jetzt das Feuer selbst: Der <b>Sprühstrahl</b> löscht ein Feuerfeld bis 3 Felder weit in freier Sicht, 2 AP. Wird es wieder heiß, zwischendurch erneut kühlen.<br><b>Aufgabe:</b> Löscht alle Feuerfelder.',
       erlaubt: ['gehen', 'Runde beenden', 'Sprühstrahl', 'Sprühstoß'],
       fertig: einsatz => !einsatz.fire.some(Boolean),
-      fehler: einsatz => einsatz.fo.brand ? 'Halt! <b>Flashover</b> – der Raum ist durchgezündet. Im Einsatz kostet euch das ein Leben. Zwischendurch mit Sprühstößen kühlen!' : ''
+      fehler: einsatz => einsatz.fo.brand ? 'Halt! <b>Flashover</b> – der Raum ist durchgezündet. Im Einsatz wäre das lebensgefährlich. Zwischendurch mit Sprühstößen kühlen!' : ''
     }]
   },
   {
@@ -425,13 +425,13 @@ const STATIONEN = [{
       schlauch: 3,
       vorhang: 1
     },
-    merk: 'Rauch zieht durch jede offene Tür. Rauchvorhang setzen, bevor ihr in einen verrauchten Raum geht, und Türen hinter euch schließen – jeder verrauchte Raum ist ein Schaden.',
+    merk: 'Rauch zieht durch jede offene Tür. Rauchvorhang setzen, bevor ihr in einen verrauchten Raum geht, und Türen hinter euch schließen – Kontamination muss verhindert werden.',
     aufbau: einsatz => {
       uebRauch(einsatz, 'rauch', 3);
       uebTuer(einsatz, 3, 8).st = 'closed'
     },
     schritte: [{
-      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b> – im Einsatz 100 Punkte je Raum. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor ihr die Tür öffnet: <b>Rauchvorhang</b> setzen, 2 AP.<br><b>Aufgabe:</b> Setzt den Rauchvorhang in die Tür zum Rauchraum.',
+      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b>. Die müsst ihr verhindern. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor ihr die Tür öffnet: <b>Rauchvorhang</b> setzen, 2 AP.<br><b>Aufgabe:</b> Setzt den Rauchvorhang in die Tür zum Rauchraum.',
       ziel: () => [[3, 8]],
       erlaubt: ['gehen', 'Runde beenden', 'Rauchvorhang setzen'],
       fertig: einsatz => uebTuer(einsatz, 3, 8).v
@@ -702,7 +702,7 @@ function uebungEinsatzEnde() {
   if (uebungStation().abschluss && !UEBUNG.halt) return uebungNachbesprechung();
   if (ZUSTAND.m && ZUSTAND.m.air <= 0 && !UEBUNG.halt) {
     ZUSTAND.m.air = 0;
-    return uebungFehler('Halt! Die Flasche ist leer. Im Einsatz müsste euch jetzt der Sicherheitstrupp herausholen – und ihr verliert ein Leben. Behaltet das Manometer im Blick!', true)
+    return uebungFehler('Halt! Die Flasche ist leer. Im Einsatz müsste euch jetzt der Sicherheitstrupp herausholen. Behaltet das Manometer im Blick!', true)
   }
   uebungBeenden()
 }
