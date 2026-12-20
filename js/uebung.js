@@ -209,7 +209,7 @@ const STATIONEN = [{
       schlauch: 1
     },
     kurz: 'Schlauchlänge, Strahlrohr ablegen, 3-Felder-Regel',
-    merk: 'Der Schlauch ist euer Rückweg. Ohne Strahlrohr höchstens 3 Felder davon weg – am Schlauch oder an der Leine entlang dürft ihr immer.',
+    merk: 'Der Schlauch ist euer Rückweg. Ohne Strahlrohr höchstens 3 Felder davon weg – am Schlauch oder an der Leine entlang dürft ihr immer. Alles andere widerspricht unseren Einsatzgrundsätzen.',
     schritte: [{
       text: 'Euer Schlauch liegt hinter euch und zeigt immer den Rückweg. Heute habt ihr nur <b>einen C-Schlauch: 15 m</b>.<br><b>Aufgabe:</b> Geht in den Übungsraum oben links.',
       ziel: () => [[2, 3]],
@@ -224,7 +224,7 @@ const STATIONEN = [{
       ziel: () => [[2, 5]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.tf === uebFeld(2, 5) || MAP[einsatz.tf].room === 'raum1',
-      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 3 Felder vom Strahlrohr weg. Ohne Schlauch findet ihr im Rauch nicht zurück.' : ''
+      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 3 Felder vom Strahlrohr weg. Das ist gefährlich und widerspricht unseren Einsatzgrundsätzen – ohne Schlauch findet ihr im Rauch nicht zurück.' : ''
     }, {
       text: 'Gut. Ohne Strahlrohr könnt ihr kein Feuer löschen.<br><b>Aufgabe:</b> Geht zurück zum Strahlrohr und nehmt es auf.',
       ziel: einsatz => [[kachelSpalte(einsatz.noz), kachelZeile(einsatz.noz)]],
@@ -312,7 +312,7 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, bis 3 Felder in freier Sicht). Flammen in der Rauchschicht heißt: sofort kühlen!',
+    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, bis 3 Felder in freier Sicht). Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist – alles andere ist Wasserschaden. Und an einem Feuer geht ihr nie vorbei.',
     aufbau: einsatz => {
       uebRauch(einsatz, 'brand', 2);
       for (const [x, y] of [[11, 3], [12, 3], [12, 4]]) einsatz.fire[uebFeld(x, y)] = 1;
@@ -453,7 +453,7 @@ const STATIONEN = [{
       schlauch: 3,
       luefter: 1
     },
-    merk: 'Erst die Abluftöffnung im verrauchten Raum, dann den Lüfter – nie umgekehrt. Ohne Abluft drückt der Lüfter den Rauch in saubere Räume.',
+    merk: 'Erst die Abluftöffnung im verrauchten Raum, dann den Lüfter – nie umgekehrt. Ohne Abluft drückt der Lüfter den Rauch in saubere Räume: Kontamination, die müsst ihr verhindern.',
     aufbau: einsatz => {
       uebRauch(einsatz, 'raum1', 3)
     },
@@ -478,7 +478,7 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist.',
+    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist. Wer erst mit pfeifendem Restdruckwarner herauskommt, hat zu lange gewartet: Das ist gefährlich und widerspricht unseren Einsatzgrundsätzen.',
     aufbau: einsatz => {
       einsatz.air = 110
     },
