@@ -395,7 +395,7 @@ $('bProfOk').onclick = () => {
 
   saveStore();
   show('title');
-  // Neues Profil ohne Übungsdienst: Ausbilder fragt, ob es erst in die Übungsanlage geht
+  // Neues Profil ohne Atemschutzlehrgang: Ausbilder fragt, ob es erst in die Übungsanlage geht
   if (neuesProfil && !uebungFertig().length) $('uebFrage').classList.add('on')
 };
 $('bNew').onclick = () => {
@@ -753,7 +753,7 @@ function start(gesichert) {
     if (ZUSTAND.scr === 'game' && !ZUSTAND.m) ZUSTAND.scr = 'title';
     if (ZUSTAND.scr === 'report' && !ZUSTAND.rep) ZUSTAND.scr = 'title';
     if (ZUSTAND.scr === 'pack' && !ZUSTAND.m) ZUSTAND.scr = 'title';
-    // Übungsdienst wird nach einem Update nicht fortgesetzt
+    // Atemschutzlehrgang wird nach einem Update nicht fortgesetzt
     if (ZUSTAND.m && ZUSTAND.m.lvl === 'uebung') {
       ZUSTAND.m = null;
       ZUSTAND.scr = 'uebSel'

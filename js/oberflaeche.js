@@ -1046,7 +1046,7 @@ function score() {
 // Holt die Wertung, setzt nach dem letzten Leben den Spielstand zurück oder trägt Bestwerte und Budget ein, speichert und zeigt den Bericht.
 function endMission() {
   const einsatz = ZUSTAND.m;
-  // Im Übungsdienst: Station abbrechen, kein Bericht
+  // Im Atemschutzlehrgang: Station abbrechen, kein Bericht
   if (UEBUNG.aktiv) return uebungEinsatzEnde();
   if (einsatz.over) return;
 

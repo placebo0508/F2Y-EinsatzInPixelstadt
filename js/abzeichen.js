@@ -298,7 +298,7 @@ const EMBLEME = {
 // stufen: Schwellen für Eisern, Bronze, Silber, Gold (gezählt wird `zaehlt`).
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
 const ABZEICHEN = [
-  { id: 'grundausbildung', name: 'Atemschutz-Grundausbildung', band: 'grundaus', emblem: 'maske', text: 'Alle 12 Stationen des Übungsdienstes geschafft' },
+  { id: 'grundausbildung', name: 'Atemschutz-Grundausbildung', band: 'grundaus', emblem: 'maske', text: 'Alle 12 Stationen des Atemschutzlehrgangs geschafft' },
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
   { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Eine Katze gerettet' },

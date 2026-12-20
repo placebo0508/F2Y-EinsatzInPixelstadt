@@ -1,7 +1,7 @@
 /* =====================================================================
    F2Y – Feuer in Pixelstadt · uebung.js
    ---------------------------------------------------------------------
-   Übungsdienst: geführte Atemschutz-Grundausbildung in der Übungsanlage
+   Atemschutzlehrgang: geführte Atemschutz-Grundausbildung in der Übungsanlage
    der Feuerwehrschule. Ausbilder Fabian Meißner führt Station für Station
    durch die Grundlagen. Keine Punkte, keine Leben, kein Budget.
 
@@ -22,7 +22,7 @@
 SONDER_LEVELS.uebung = {
   key: 'uebung',
   name: 'Atemschutz-Übungsanlage',
-  stich: 'Übungsdienst – Atemschutz-Grundausbildung',
+  stich: 'Atemschutzlehrgang – Übungsanlage der Feuerwehrschule',
   info: ['Atemschutz-Übungsanlage'],
   plan: [
     "WWAWWWWWWWAWWW",
@@ -103,7 +103,7 @@ SONDER_LEVELS.uebung = {
   personen: [],
   katze: [],
   nb: '',
-  lage: () => 'Übungsdienst in der Atemschutz-Übungsanlage.'
+  lage: () => 'Atemschutzlehrgang in der Atemschutz-Übungsanlage.'
 };
 
 /* ---------- Hilfen für die Stationen ---------- */
@@ -697,7 +697,7 @@ function uebungFehler(text, zuruecksetzen) {
   if (ZUSTAND.scr === 'game') ui()
 }
 
-// „Einsatz beenden“ oder leere Flasche im Übungsdienst
+// „Einsatz beenden“ oder leere Flasche im Atemschutzlehrgang
 function uebungEinsatzEnde() {
   if (uebungStation().abschluss && !UEBUNG.halt) return uebungNachbesprechung();
   if (ZUSTAND.m && ZUSTAND.m.air <= 0 && !UEBUNG.halt) {
@@ -759,7 +759,7 @@ function uebungNachbesprechung() {
 
   uebungBox();
   $('ausb').classList.remove('on');
-  $('uebBerK').innerHTML = `<h2 style="color:var(--yel)">Nachbesprechung</h2><div class="lgm"><img src="img/zf.webp" alt="Ausbilder"><div class="bub"><p><b>Ausbilder ${AUSBILDER_NAME}</b></p><p>${bestanden ? (hinweise.length ? 'Bestanden! Ein paar Dinge macht ihr beim nächsten Mal noch besser.' : 'Bestanden – sauber abgearbeitet, da gibt es nichts zu meckern!') : 'Leider nicht bestanden. Schaut euch an, was schiefging, und versucht es nochmal.'}</p></div></div><ul class="uebPunkte">${punkte.map(([gut, text]) => `<li class="${gut ? 'gut' : 'schlecht'}">${gut ? '✓' : '✗'} ${text}</li>`).join('')}${hinweise.map(text => `<li class="hinweis">! ${text}</li>`).join('')}</ul>${abzeichenNeu ? '<h3>Abzeichen erhalten</h3><div class="abzNeu"><div class="abz"><span id="uebAbz"></span><div><b>Atemschutz-Grundausbildung</b><small>Alle 12 Stationen des Übungsdienstes geschafft</small></div></div></div>' : ''}<div class="row"><button class="b${bestanden ? '' : ' pri'}" id="bUebNochmal">Nochmal</button><button class="b${bestanden ? ' pri' : ''}" id="bUebFertig">Zur Übersicht</button></div>`;
+  $('uebBerK').innerHTML = `<h2 style="color:var(--yel)">Nachbesprechung</h2><div class="lgm"><img src="img/zf.webp" alt="Ausbilder"><div class="bub"><p><b>Ausbilder ${AUSBILDER_NAME}</b></p><p>${bestanden ? (hinweise.length ? 'Bestanden! Ein paar Dinge macht ihr beim nächsten Mal noch besser.' : 'Bestanden – sauber abgearbeitet, da gibt es nichts zu meckern!') : 'Leider nicht bestanden. Schaut euch an, was schiefging, und versucht es nochmal.'}</p></div></div><ul class="uebPunkte">${punkte.map(([gut, text]) => `<li class="${gut ? 'gut' : 'schlecht'}">${gut ? '✓' : '✗'} ${text}</li>`).join('')}${hinweise.map(text => `<li class="hinweis">! ${text}</li>`).join('')}</ul>${abzeichenNeu ? '<h3>Abzeichen erhalten</h3><div class="abzNeu"><div class="abz"><span id="uebAbz"></span><div><b>Atemschutz-Grundausbildung</b><small>Alle 12 Stationen des Atemschutzlehrgangs geschafft</small></div></div></div>' : ''}<div class="row"><button class="b${bestanden ? '' : ' pri'}" id="bUebNochmal">Nochmal</button><button class="b${bestanden ? ' pri' : ''}" id="bUebFertig">Zur Übersicht</button></div>`;
   if (abzeichenNeu) {
     $('uebAbz').replaceWith(spangeLeinwand('grundausbildung', null, 3));
     setTimeout(() => GERAEUSCHE.fanfare(), 400)

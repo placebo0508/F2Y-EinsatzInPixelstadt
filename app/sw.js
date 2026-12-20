@@ -5,7 +5,8 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-const VERSION = 'fafcef1500';
+<<<<<<< HEAD
+const VERSION = 'dcba5d5a7c';
 =======
 <<<<<<< HEAD
 const VERSION = '73e75f4ebb';
@@ -20,6 +21,9 @@ const VERSION = '38d477f417';
 =======
 const VERSION = 'e646cebbfc';
 >>>>>>> 54fd364 (Übungsdienst: Rückzug über Durchsage der Atemschutzüberwachung statt gelber Marke)
+=======
+const VERSION = 'a06be9e452';
+>>>>>>> b63838f (Übungsdienst heißt jetzt Atemschutzlehrgang)
 =======
 <<<<<<< HEAD
 const VERSION = '727f055e86';

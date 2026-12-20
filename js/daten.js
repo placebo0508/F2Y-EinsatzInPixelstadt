@@ -202,7 +202,7 @@ if (SPIELSTAND.lives == null) SPIELSTAND.lives = 3;
 // Fragt dazu Zuschauen-Modus und Schwierigkeitsgrad ab.
 const mussKaufen = () => !ZUSTAND.watch && !UEBUNG.aktiv && schwierigkeitsKey() !== 'l';
 
-// Laufender Übungsdienst (uebung.js): {aktiv, nr, schritt, halt, …}
+// Laufender Atemschutzlehrgang (uebung.js): {aktiv, nr, schritt, halt, …}
 let UEBUNG = {
   aktiv: false
 };
