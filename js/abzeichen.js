@@ -291,8 +291,8 @@ const EMBLEME = {
 const ABZEICHEN = [
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
-  { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'herz', text: 'Eine Katze gerettet' },
-  { id: 'dosenoeffner', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'katze', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
+  { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Eine Katze gerettet' },
+  { id: 'dosenoeffner', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
   { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Geretteten eines Einsatzes mit Fluchthaube' },
   { id: 'nachwuchs', name: 'Nachwuchstalent', band: 'loeschen', emblem: 'flamme', text: 'Den ersten Brand gelöscht' },
   { id: 'brandschutzhelfer', name: 'Brandschutzhelfer', band: 'loeschen', emblem: 'loescher', text: 'Einen Brand nur mit dem Feuerlöscher gelöscht' },
