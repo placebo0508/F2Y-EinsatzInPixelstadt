@@ -168,7 +168,7 @@ const STATIONEN = [{
       }],
       fertig: () => UEBUNG.merk.ekp
     }, {
-      text: '300 bar – das zeigt auch euer <b>Manometer</b>. Die gelbe Marke zeigt, wann ihr umkehren müsst. Bei 55 bar pfeift das Warnsignal.<br><b>Aufgabe:</b> Meldet euch bei der Atemschutzüberwachung an.',
+      text: '300 bar – das zeigt auch euer <b>Manometer</b>. Wann ihr umkehren müsst, sagt euch die Atemschutzüberwachung per Funk. Bei 55 bar pfeift das Warnsignal.<br><b>Aufgabe:</b> Meldet euch bei der Atemschutzüberwachung an.',
       knoepfe: [{
         l: 'Bei der Atemschutzüberwachung anmelden',
         note: 'Name, Druck, Uhrzeit',
@@ -474,21 +474,21 @@ const STATIONEN = [{
   },
   {
     titel: 'Rückzug',
-    kurz: 'Gelbe Marke, Warnsignal, Restdruck',
+    kurz: 'Durchsage der Atemschutzüberwachung, umkehren',
     kit: {
       schlauch: 3
     },
-    merk: 'An der gelben Marke kehrt ihr um – egal was noch zu tun ist. Der Rückweg braucht Luft, dazu kommt die Reserve.',
+    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist.',
     aufbau: einsatz => {
       einsatz.air = 70
     },
     schritte: [{
-      text: 'Eure Flasche hat nur noch <b>70 bar</b>. Die <b>gelbe Marke</b> am Manometer zeigt, wie viel Luft ihr für den Rückweg braucht, mit Reserve. Je tiefer ihr geht, desto höher wandert sie.<br><b>Aufgabe:</b> Geht in Richtung Brandcontainer und behaltet das Manometer im Blick.',
+      text: 'Eure Flasche hat nur noch <b>70 bar</b>. Die <b>Atemschutzüberwachung</b> rechnet mit: Reicht die Luft nur noch für den Rückweg mit Reserve, meldet sie sich per Funk.<br><b>Aufgabe:</b> Geht in Richtung Brandcontainer und hört auf den Funk.',
       ziel: () => [[12, 4]],
       erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen', 'Tür öffnen'],
-      fertig: einsatz => !isOut(einsatz.tf) && einsatz.air <= 2 * rueckwegLuft() + 10
+      fertig: einsatz => einsatz.msgs.slice(UEBUNG.beginn.msgs).some(meldung => meldung.t === 'asu')
     }, {
-      text: '<b>Stopp – die Nadel steht an der gelben Marke!</b> Jetzt kehrt ihr um, egal was noch zu tun ist.<br><b>Aufgabe:</b> Geht zurück nach draußen.',
+      text: '<b>Da ist die Durchsage!</b> Jetzt kehrt ihr um, egal was noch zu tun ist.<br><b>Aufgabe:</b> Geht zurück nach draußen.',
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => isOut(einsatz.tf),
       fehler: einsatz => einsatz.air <= 0 ? 'Halt! Die Flasche ist leer – im Einsatz müsste euch der Sicherheitstrupp holen.' : ''

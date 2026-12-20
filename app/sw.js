@@ -4,7 +4,8 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-const VERSION = '987214ab96';
+<<<<<<< HEAD
+const VERSION = 'fafcef1500';
 =======
 <<<<<<< HEAD
 const VERSION = '73e75f4ebb';
@@ -16,6 +17,9 @@ const VERSION = '830a0f05f3';
 <<<<<<< HEAD
 const VERSION = '38d477f417';
 >>>>>>> 0b27188 (Übungsdienst Etappe 3: Stationen 9–12, Nachbesprechung, Abzeichen Atemschutz-Grundausbildung; Gude, Lagerecke, 3 Felder)
+=======
+const VERSION = 'e646cebbfc';
+>>>>>>> 54fd364 (Übungsdienst: Rückzug über Durchsage der Atemschutzüberwachung statt gelber Marke)
 =======
 <<<<<<< HEAD
 const VERSION = '727f055e86';
