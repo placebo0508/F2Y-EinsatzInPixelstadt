@@ -12,7 +12,7 @@ let zeichenTakt = null;
 // Schaltet die passenden Bereiche sichtbar, hält laufende Zeitgeber an und baut den neuen Bildschirm auf (im Spiel samt Zeichenschleife).
 function show(bildschirm) {
   ZUSTAND.scr = bildschirm;
-  ['prof', 'title', 'pack', 'game', 'report'].forEach(elementId => $(elementId).classList.toggle('on', elementId === bildschirm));
+  ['prof', 'title', 'uniform', 'pack', 'game', 'report'].forEach(elementId => $(elementId).classList.toggle('on', elementId === bildschirm));
 
   clearInterval(zeichenTakt);
   clearTimeout(BOT.tm);
@@ -21,6 +21,7 @@ function show(bildschirm) {
 
   if (bildschirm === 'prof') renderProf();
   if (bildschirm === 'title') renderTitle();
+  if (bildschirm === 'uniform') renderUniform();
   if (bildschirm === 'pack') renderPack();
   if (bildschirm === 'game') {
     $('game').classList.toggle('watching', !!ZUSTAND.watch);
@@ -350,6 +351,8 @@ addEventListener('keydown', ereignis => {
 
 // Profil: Geschlecht, Schwierigkeitsgrad, speichern, neu beginnen
 $('bProf').onclick = () => show('prof');
+$('bUni').onclick = () => show('uniform');
+$('bUniZurueck').onclick = () => show('title');
 $('seg').onclick = ereignis => {
   const knopf = ereignis.target.closest('button');
   if (knopf) profSeg(knopf.dataset.g)
@@ -395,7 +398,7 @@ $('bNew').onclick = () => {
   if (!neustartGedrueckt) {
     neustartGedrueckt = true;
     $('bNew').classList.add('warn');
-    $('bNew').textContent = 'Wirklich? Abzeichen, Kasse und Geräte werden gelöscht';
+    $('bNew').textContent = 'Wirklich? Dienstgrade, Kasse und Geräte werden gelöscht – die Uniform bleibt';
     return
   }
 

@@ -1380,3 +1380,59 @@ h3 {
   padding: 8px 12px;
   font-size: 15px
 }
+
+/* ---------- Uniform und Abzeichen ---------- */
+canvas.spange {
+  image-rendering: pixelated;
+  display: block;
+  flex: none
+}
+
+.uniSpange {
+  background: #1f2b4a;
+  border: 3px solid var(--k);
+  border-radius: 8px;
+  padding: 14px 8px;
+  display: grid;
+  gap: 0;
+  justify-items: center
+}
+
+.uniSpange .reihe {
+  display: flex;
+  justify-content: center
+}
+
+.uniSpange .leer {
+  color: var(--mut);
+  margin: 0
+}
+
+.abzListe,
+.abzNeu {
+  display: grid;
+  gap: 8px
+}
+
+.abz {
+  display: flex;
+  align-items: center;
+  gap: 12px
+}
+
+.abz b {
+  display: block
+}
+
+.abz small {
+  color: var(--mut);
+  font-size: 13px
+}
+
+.abz.fehlt b {
+  color: var(--mut)
+}
+
+.paper .abz small {
+  color: #5e4f78
+}

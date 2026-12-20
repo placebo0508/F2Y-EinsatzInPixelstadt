@@ -94,6 +94,12 @@ const GERAEUSCHE = {
     [523, 659, 784, 1047].forEach((frequenz, nummer) => tone(frequenz, .12, 'triangle', .08, nummer * .08))
   },
 
+  // Fanfare für ein neues Abzeichen im Einsatzbericht.
+  // Kurz-kurz-lang auf G und hohem C.
+  fanfare() {
+    [[784, 0], [784, .12], [1047, .24]].forEach(([frequenz, zeit], nummer) => tone(frequenz, nummer < 2 ? .1 : .35, 'square', .045, zeit))
+  },
+
   // Funkgeräusch bei Funksprüchen.
   // Kurzes Rauschen, gefolgt von einem leisen Piep.
   radio() {

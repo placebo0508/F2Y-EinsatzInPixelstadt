@@ -292,6 +292,7 @@ const neuZeichnen = () => ZUSTAND.m.ver++;
  *  Arbeitet die Schritte nacheinander ab: Feuer, Türen, Hitze, Rauch, Lüfter, Fenster, Personen, Katze.
  *  silent = true beim Vorbrennen vor Einsatzbeginn (keine Meldungen). */
 function weltRunde(silent) {
+  abzeichenRunde(ZUSTAND.m);
   const einsatz = ZUSTAND.m,
     rauch = einsatz.smoke,
     stroemung = fanFlow(),
@@ -1015,6 +1016,7 @@ function schrittAusfuehren(ziel) {
   einsatz.tf = ziel;
 
   if (!isOut(tfAlt) && isOut(ziel)) einsatz.lastAir = Math.max(0, Math.round(einsatz.air));
+  abzeichenSchritt(einsatz, tfAlt, ziel);
 
   // Verlässt der Trupp im roten Bereich das Haus, wird der Restdruck je Flasche notiert
   if (!isOut(tfAlt) && isOut(ziel) && !einsatz.may && einsatz.air <= 45) {
