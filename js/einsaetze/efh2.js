@@ -27,7 +27,7 @@ LEVELS.efh2 = {
     "B.....o..WWoWW",
     "W.....W..W...W",
     "W.....W..W...W",
-    "WWAWWWWHHWWAWW"
+    "WWAWWWWHHWWWWW"
   ],
   raum: [
     "              ",
