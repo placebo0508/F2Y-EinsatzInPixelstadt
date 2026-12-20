@@ -25,6 +25,7 @@ const BAENDER = {
   loeschen: [['#2440a8', 8], ['#c82424', 10], ['#2440a8', 8]],
   luft:     [['#2a56b8', 6], ['#f2f0ea', 14], ['#2a56b8', 6]],
   einsatz:  [['#f07a18', 7], ['#2440a8', 12], ['#f07a18', 7]],
+  bestatter: [['#34343c', 8], ['#8a8a94', 10], ['#34343c', 8]],
   dienst:   [['#e0b030', 2], ['#c82424', 4], ['#e0b030', 2], ['#c82424', 10], ['#e0b030', 2], ['#c82424', 4], ['#e0b030', 2]],
   // Nachbauten echter Bandschnallen
   leistung: [['#d02424', 4], ['#4a36b8', 18], ['#d02424', 4]],
@@ -183,6 +184,16 @@ const EMBLEME = {
     '.krrRk.',
     '.krrRk.',
     '..kkk..'],
+  totenkopf: [
+    '..kkkkk..',
+    '.kwwwwwk.',
+    'kwwwwwwwk',
+    'kwkkwkkwk',
+    'kwkkwkkwk',
+    'kwwwkwwwk',
+    '.kwwwwwk.',
+    '..kwkwk..',
+    '..kkkkk..'],
   // Embleme in der Metallfarbe der Stufe
   kranz: [
     '..kkk..',
@@ -293,6 +304,7 @@ const ABZEICHEN = [
   { id: 'nassgeschwitzt', name: 'Nassgeschwitzt', band: 'luft', emblem: 'tropfen', text: 'Mit weniger als 60 bar wieder ins Haus gegangen' },
   { id: 'packesel', name: 'Packesel', band: 'dienst', emblem: 'rucksack', text: 'Mehr als 6 Ausrüstungsteile zusätzlich zur Pflichtausrüstung mitgenommen' },
   { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Pflichtausrüstung in den Einsatz gegangen (1 C-Schlauch, Hohlstrahlrohr, Funkgerät) – „mir ham ja nix“' },
+  { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'Alle Personen tot aus dem Haus gebracht (0 %)' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
   { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'uhr', text: 'Alles erledigt innerhalb der Rundengrenze: EFH 20, Keller 18, Werkstatt 24, MFH 28, Gaststätte 30' },
   { id: 'mehrnicht', name: 'Mehr ist nicht drin', band: 'dienst', emblem: 'balken', text: 'Den höchsten Dienstgrad der Freiwilligen Feuerwehr erreicht' },
@@ -353,7 +365,7 @@ function abdunkeln(hex, faktor) {
 const RANGFOLGE = ['ehren', 'rettung', 'leistung', 'jugendflamme', 'mehrnicht', 'unverwundbar', 'regelfest',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh', 'fitness',
   'quickie', 'dosenoeffner', 'brandschutzhelfer', 'gummifutt', 'tiere', 'vorhang', 'packesel', 'dorf',
-  'nummersicher', 'lowperformer', 'letztesloch', 'nassgeschwitzt', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs'];
+  'nummersicher', 'lowperformer', 'letztesloch', 'nassgeschwitzt', 'bestatter', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs'];
 const SPANGEN_JE_REIHE = 4;
 
 // Ordnet erreichte Abzeichen ([{id, stufe}]) nach Rang und teilt sie in Reihen zu 4.
@@ -434,6 +446,8 @@ function abzeichenAuswerten(einsatz, bericht) {
   };
 
   const gerettete = einsatz.persons.filter(person => person.st === 'out'),
+    // Lebend gerettet: Zustand über 0 % (wer tot hinausgebracht wird, zählt nicht als Rettung)
+    lebend = gerettete.filter(person => Math.round(person.hp / 5) > 0),
     alleRaus = gerettete.length === einsatz.persons.length,
     feuerAus = !einsatz.fire.some(Boolean),
     geloescht = feuerAus && abz.geloescht > 0,
@@ -442,7 +456,7 @@ function abzeichenAuswerten(einsatz, bericht) {
 
   // Zähler über alle Einsätze
   z.einsaetze++;
-  z.gerettet += gerettete.length;
+  z.gerettet += lebend.length;
   if (geloescht) z.braende++;
   z.getragen += abz.getragen;
   z.serieRegel = verstoss ? 0 : z.serieRegel + 1;
@@ -451,7 +465,7 @@ function abzeichenAuswerten(einsatz, bericht) {
 
   // Abzeichen ohne Stufen
   if (gerettete.some(person => !person.awake && person.hp > 0)) geben('ersthelfer');
-  if (gerettete.some(person => person.k === 'child')) geben('jugendflamme');
+  if (lebend.some(person => person.k === 'child')) geben('jugendflamme');
   if (einsatz.cat && einsatz.cat.st === 'out') geben('tiere');
   if (['Gnöm', 'Stöpsel'].every(name => stand.katzen.includes(name))) geben('dosenoeffner');
   if (gerettete.length && gerettete.every(person => person.hood)) geben('gummifutt');
@@ -463,6 +477,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (abz.nummersicher) geben('nummersicher');
   if (abz.letztesLoch && !einsatz.pen.sich) geben('letztesloch');
   if (abz.nass) geben('nassgeschwitzt');
+  if (einsatz.persons.length && einsatz.persons.every(person => person.st === 'out' && Math.round(person.hp / 5) === 0)) geben('bestatter');
   if (einsatz.pen.may) geben('schutzengel');
   if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) geben('quickie');
   if (bericht.rank >= DIENSTGRADE.findIndex(grad => grad[0] === 'Hauptbrandmeister')) geben('mehrnicht');
@@ -537,29 +552,28 @@ function renderUniform() {
     div.insertAdjacentHTML('beforeend', `<div><b>${erreichtEintrag ? abzeichenTitel(a.id, erreichtEintrag.stufe) : a.name}</b><small>${text}${erreichtEintrag ? ' · seit ' + datumDeutsch(erreichtEintrag.am) : ''}</small></div>`);
     return div
   };
-  const liste = $('uniListe');
-  liste.innerHTML = '';
-  RANGFOLGE.filter(id => OFFIZIELL.has(id)).forEach(id => {
-    const a = abzeichenDaten(id);
-    liste.appendChild(eintrag(a, stand.got[id], a.stufen || a.schwer ? abzeichenFortschritt(a, stand.got[id]) : a.text))
-  });
-
-  const geheim = RANGFOLGE.filter(id => !OFFIZIELL.has(id) && stand.got[id]);
-  $('uniGeheimLbl').textContent = `Geheime Abzeichen: ${geheim.length} entdeckt`;
-  const geheimListe = $('uniGeheim');
-  geheimListe.innerHTML = '';
-  geheim.forEach(id => {
-    const a = abzeichenDaten(id);
-    geheimListe.appendChild(eintrag(a, stand.got[id], a.stufen ? abzeichenFortschritt(a, stand.got[id]) : a.text))
-  })
+  // Erst alle erreichten Abzeichen (offizielle und geheime) in der Rangfolge, dann die offenen offiziellen
+  const mitText = (a, erreichtEintrag) => a.stufen || a.schwer ? abzeichenFortschritt(a, erreichtEintrag) : a.text;
+  const erreichtIds = RANGFOLGE.filter(id => stand.got[id]),
+    offenIds = RANGFOLGE.filter(id => OFFIZIELL.has(id) && !stand.got[id]);
+  $('uniErreichtLbl').textContent = `Erreicht: ${erreichtIds.length}`;
+  $('uniErreichtLbl').style.display = erreichtIds.length ? '' : 'none';
+  $('uniOffenLbl').style.display = offenIds.length ? '' : 'none';
+  const fuellen = (elementId, ids) => {
+    const liste = $(elementId);
+    liste.innerHTML = '';
+    ids.forEach(id => liste.appendChild(eintrag(abzeichenDaten(id), stand.got[id], mitText(abzeichenDaten(id), stand.got[id]))))
+  };
+  fuellen('uniErreicht', erreichtIds);
+  fuellen('uniOffen', offenIds)
 }
 
-// HTML-Abschnitt „Neue Abzeichen“ für den Einsatzbericht; die Spangen malt abzeichenBerichtMalen().
+// HTML-Abschnitt „Abzeichen erhalten“ für den Einsatzbericht; die Spangen malt abzeichenBerichtMalen().
 function abzeichenBerichtHtml(neu) {
   if (!neu || !neu.length) return '';
-  return `<h3>Neue Abzeichen</h3><div class="abzNeu">${neu.map(({ id, stufe }, i) => {
+  return `<h3>Abzeichen erhalten</h3><div class="abzNeu">${neu.map(({ id, stufe }, i) => {
     const a = abzeichenDaten(id);
-    return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${OFFIZIELL.has(id) ? '' : 'Geheimes Abzeichen entdeckt! · '}${a.text}</small></div></div>`
+    return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${a.text}</small></div></div>`
   }).join('')}</div>`
 }
 
