@@ -500,12 +500,8 @@ const STATIONEN = [{
     abschluss: true,
     ohnePlan: true,
     geraetehaus: true,
-    kit: {
-      schlauch: 2,
-      wbk: 1,
-      vorhang: 1,
-      haube: 1
-    },
+    // Nichts vorausgewählt: Der Trupp packt selbst (nur der Pflichtschlauch liegt bereit)
+    kit: {},
     merk: '',
     aufbau: einsatz => {
       uebTuer(einsatz, 9, 5).st = 'closed';
