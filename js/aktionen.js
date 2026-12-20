@@ -851,7 +851,7 @@ function zusatzTruppRufen(personIndex) {
   einsatz.funk = true;
   einsatz.rt.st = 'in';
   einsatz.rt.p = personIndex;
-  say('zf', 'Zusätzlicher Trupp geht vor – er folgt dem Schlauch zur Person.')
+  say('zf', 'Schlauchtrupp geht vor – er folgt dem Schlauch zur Person.')
 }
 
 // Den zusätzlichen Trupp eine Runde lang bewegen: am Schlauch zur Person, mit ihr hinaus und zurück zur Plane (6 AP pro Runde).
@@ -883,7 +883,7 @@ function zusatzTruppBewegen() {
         person.st = 'rt';
         person.i = trupp.a;
         trupp.st = 'carry';
-        say('zf', 'Der zusätzliche Trupp hat die Person aufgenommen und bringt sie raus.');
+        say('zf', 'Der Schlauchtrupp hat die Person aufgenommen und bringt sie raus.');
         continue
       }
       ziel = kachel => nachbarKacheln(person.i).includes(kachel)
@@ -893,7 +893,7 @@ function zusatzTruppBewegen() {
         person.rt = true;
         trupp.st = 'home';
         trupp.done = 1;
-        say('zf', 'Der zusätzliche Trupp hat die Person dem Rettungsdienst übergeben.');
+        say('zf', 'Der Schlauchtrupp hat die Person dem Rettungsdienst übergeben.');
         GERAEUSCHE.ok();
         rescue();
         continue
@@ -912,7 +912,7 @@ function zusatzTruppBewegen() {
     if (!weg) {
       if (!trupp.stuck) {
         trupp.stuck = 1;
-        say('zf', 'Der zusätzliche Trupp kommt nicht weiter – der Weg am Schlauch ist versperrt.')
+        say('zf', 'Der Schlauchtrupp kommt nicht weiter – der Weg am Schlauch ist versperrt.')
       }
       break
     }
@@ -1300,7 +1300,7 @@ function kachelAktionen() {
     } else if (person.st === 'follow' && erreichbar && !person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)));
 
     if (einsatz.rt && person.st === 'lying') {
-      const funkText = 'Funk: Zusätzlichen Trupp anfordern';
+      const funkText = 'Funk: Schlauchtrupp anfordern';
       if (einsatz.rt.st !== 'ready') knoepfe.push({
         l: funkText,
         dis: einsatz.rt.st === 'used' ? 'War schon im Einsatz' : 'Ist schon unterwegs'
