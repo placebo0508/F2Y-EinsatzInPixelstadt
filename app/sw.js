@@ -6,7 +6,7 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
-const VERSION = '7f6134e926';
+const VERSION = '4d81d3fc91';
 =======
 <<<<<<< HEAD
 const VERSION = '73e75f4ebb';
