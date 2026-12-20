@@ -252,7 +252,7 @@ const EMBLEME = {
 // stufen: Schwellen für Eisern, Bronze, Silber, Gold (gezählt wird `zaehlt`).
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
 const ABZEICHEN = [
-  { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste Person nach draußen gebracht' },
+  { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
   { id: 'tiere', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: 'Eine Katze gerettet' },
   { id: 'dosenoeffner', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
@@ -323,8 +323,8 @@ function abdunkeln(hex, faktor) {
 // Rangfolge an der Uniform: das wertigste Abzeichen zuerst.
 const RANGFOLGE = ['ehren', 'rettung', 'leistung', 'jugendflamme', 'fitness', 'mehrnicht', 'unverwundbar', 'regelfest',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh',
-  'schutzengel', 'quickie', 'dosenoeffner', 'vb', 'ersthelfer', 'nachwuchs', 'brandschutzhelfer',
-  'gummifutt', 'tiere', 'vorhang', 'nummersicher', 'lowperformer', 'letztesloch'];
+  'quickie', 'dosenoeffner', 'brandschutzhelfer', 'gummifutt', 'tiere', 'vorhang',
+  'nummersicher', 'lowperformer', 'letztesloch', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs'];
 const SPANGEN_JE_REIHE = 4;
 
 // Ordnet erreichte Abzeichen ([{id, stufe}]) nach Rang und teilt sie in Reihen zu 4.
