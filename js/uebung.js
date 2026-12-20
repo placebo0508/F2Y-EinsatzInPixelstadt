@@ -267,19 +267,156 @@ const STATIONEN = [{
   },
   {
     titel: 'Türen',
-    kurz: 'Tür prüfen, Türspalt kühlen, Rauchgasexplosion'
+    kurz: 'Tür prüfen, Türspalt kühlen, Rauchgasexplosion',
+    kit: {
+      schlauch: 3
+    },
+    merk: 'Jede geschlossene Tür erst prüfen. Ist sie heiß: durch den Türspalt kühlen, dann öffnen – sonst droht eine Rauchgasexplosion.',
+    aufbau: einsatz => {
+      uebTuer(einsatz, 2, 5).st = 'closed';
+      uebTuer(einsatz, 9, 5).st = 'closed';
+      uebRauch(einsatz, 'brand', 3);
+      einsatz.fire[uebFeld(12, 4)] = 1;
+      einsatz.heat.brand = 9
+    },
+    schritte: [{
+      text: 'Hinter einer geschlossenen Tür kann alles sein. Darum: <b>erst prüfen</b> – mit dem Handrücken oder der Wärmebildkamera.<br><b>Aufgabe:</b> Prüft die Tür zum Übungsraum oben links.',
+      ziel: () => [[2, 5]],
+      erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen'],
+      fertig: einsatz => !!uebTuer(einsatz, 2, 5).chk
+    }, {
+      text: 'Kalt – dahinter brennt es nicht.<br><b>Aufgabe:</b> Öffnet die Tür.',
+      erlaubt: ['Tür öffnen', 'Runde beenden'],
+      fertig: einsatz => uebTuer(einsatz, 2, 5).st === 'open'
+    }, {
+      text: 'Jetzt der <b>Brandcontainer</b> oben rechts.<br><b>Aufgabe:</b> Prüft auch diese Tür.',
+      ziel: () => [[9, 5]],
+      erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen'],
+      fertig: einsatz => !!uebTuer(einsatz, 9, 5).chk
+    }, {
+      text: '<b>Heiß!</b> Dahinter stehen heiße Rauchgase, denen nur der Sauerstoff fehlt. Reißt ihr die Tür auf, zünden sie schlagartig durch: eine <b>Rauchgasexplosion</b>. Erst kühlen – das Strahlrohr durch den Türspalt, 3 AP.<br><b>Aufgabe:</b> Kühlt den Raum durch den Türspalt.',
+      ziel: () => [[9, 5]],
+      erlaubt: ['Türspalt', 'Tür öffnen', 'Runde beenden'],
+      fertig: einsatz => einsatz.cool.brand > 0,
+      fehler: einsatz => einsatz.pen.durch > UEBUNG.beginn.durch ? 'Halt! Das war eine <b>Rauchgasexplosion</b> – die heiße Tür ungekühlt geöffnet. Im Einsatz kostet euch das ein Leben. Erst durch den Türspalt kühlen!' : ''
+    }, {
+      text: 'Gut, die Rauchgase sind gekühlt. Jetzt dürft ihr öffnen – aber nicht trödeln, die Kühlung hält nicht lange.<br><b>Aufgabe:</b> Öffnet die Tür zum Brandcontainer.',
+      erlaubt: ['Tür öffnen', 'Runde beenden'],
+      fertig: einsatz => uebTuer(einsatz, 9, 5).st === 'open',
+      fehler: einsatz => einsatz.pen.durch > UEBUNG.beginn.durch ? 'Halt! Die Kühlung war schon verflogen – Rauchgasexplosion. Nach dem Kühlen gleich öffnen.' : ''
+    }]
   },
   {
     titel: 'Löschen',
-    kurz: 'Sprühstrahl, Sprühstoß, Rollover'
+    kurz: 'Sprühstoß, Sprühstrahl, Rollover',
+    kit: {
+      schlauch: 3
+    },
+    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, bis 3 Felder in freier Sicht). Flammen in der Rauchschicht heißt: sofort kühlen!',
+    aufbau: einsatz => {
+      uebRauch(einsatz, 'brand', 2);
+      for (const [x, y] of [[11, 3], [12, 3], [12, 4]]) einsatz.fire[uebFeld(x, y)] = 1;
+      einsatz.heat.brand = 5
+    },
+    schritte: [{
+      text: 'Im Brandcontainer brennt es. Die Tür steht offen.<br><b>Aufgabe:</b> Geht bis vor die Tür des Brandcontainers.',
+      ziel: () => [[9, 6]],
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => einsatz.tf === uebFeld(9, 6)
+    }, {
+      text: 'Unter der Decke sammeln sich heiße Rauchgase. Werden sie zu heiß, züngeln Flammen durch den Rauch (<b>Rollover</b>) – kurz danach zündet der ganze Raum durch (<b>Flashover</b>). Ein <b>Sprühstoß</b> kühlt sie, 1 AP.<br><b>Aufgabe:</b> Gebt einen Sprühstoß in den Raum.',
+      erlaubt: ['Sprühstoß'],
+      fertig: einsatz => einsatz.cool.brand > 0
+    }, {
+      text: 'Jetzt das Feuer selbst: Der <b>Sprühstrahl</b> löscht ein Feuerfeld bis 3 Felder weit in freier Sicht, 2 AP. Wird es wieder heiß, zwischendurch erneut kühlen.<br><b>Aufgabe:</b> Löscht alle Feuerfelder.',
+      erlaubt: ['gehen', 'Runde beenden', 'Sprühstrahl', 'Sprühstoß'],
+      fertig: einsatz => !einsatz.fire.some(Boolean),
+      fehler: einsatz => einsatz.fo.brand ? 'Halt! <b>Flashover</b> – der Raum ist durchgezündet. Im Einsatz kostet euch das ein Leben. Zwischendurch mit Sprühstößen kühlen!' : ''
+    }]
   },
   {
     titel: 'Personensuche',
-    kurz: 'Rufen und Durchsuchen'
+    kurz: 'Rufen, Durchsuchen, Mitnehmen',
+    kit: {
+      schlauch: 4
+    },
+    merk: 'Ruft! Wache Personen antworten, Kinder weinen nur leise und verstecken sich – unter Betten, in Schränken. Ansprechbare Personen nehmt ihr mit.',
+    aufbau: einsatz => {
+      // Lagertür zu: Der Darsteller ist nicht zu sehen, er antwortet nur auf Rufen
+      uebTuer(einsatz, 10, 10).st = 'closed';
+      einsatz.persons.push({
+        k: 'adult',
+        n: 'Übungsdarsteller',
+        look: '',
+        flee: false,
+        i: uebFeld(8, 11),
+        st: 'crouch',
+        awake: true,
+        hp: 500,
+        hood: false,
+        furn: -1,
+        found: false
+      });
+      const bett = MOEBEL_LISTE.findIndex(moebel => moebel[0] === 'bett');
+      einsatz.persons.push({
+        k: 'child',
+        n: 'Kind',
+        i: ersteMoebelKachel(bett),
+        st: 'hidden',
+        hp: 500,
+        hood: false,
+        furn: bett,
+        found: false
+      })
+    },
+    schritte: [{
+      text: 'In der Anlage sind zwei Übungsdarsteller versteckt. Vermisste findet ihr nicht durch Zufall – <b>ruft</b>! Wer wach ist, antwortet.<br><b>Aufgabe:</b> Geht in den Gang und ruft.',
+      erlaubt: ['gehen', 'Runde beenden', 'Rufen'],
+      fertig: einsatz => einsatz.msgs.slice(UEBUNG.beginn.msgs).some(meldung => meldung.x.includes('Ist hier jemand'))
+    }, {
+      text: 'Gehört? Ein Erwachsener sagt euch, wo er ist. Das Kind weint nur – Kinder verstecken sich aus Angst.<br><b>Aufgabe:</b> Holt zuerst den Erwachsenen: Tür prüfen, öffnen, hingehen und mitnehmen.',
+      erlaubt: ['gehen', 'Runde beenden', 'Rufen', 'Tür prüfen', 'Tür öffnen', 'mitnehmen'],
+      fertig: einsatz => einsatz.persons[0].st === 'follow'
+    }, {
+      text: 'Er hält sich an euch fest und folgt. Jetzt das Kind: Ruft noch einmal, wenn ihr die Richtung braucht.<br><b>Aufgabe:</b> Durchsucht die Verstecke und findet das Kind.',
+      erlaubt: ['gehen', 'Runde beenden', 'Rufen', 'durchsuchen'],
+      fertig: einsatz => einsatz.persons[1].found
+    }, {
+      text: 'Gefunden! Beide folgen euch.<br><b>Aufgabe:</b> Bringt sie nach draußen.',
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => einsatz.persons.every(person => person.st === 'out')
+    }]
   },
   {
     titel: 'Personenrettung',
-    kurz: 'Tragen, Mitnehmen, Fluchthaube'
+    kurz: 'Fluchthaube, Tragen, am Schlauch hinaus',
+    kit: {
+      schlauch: 2,
+      haube: 1
+    },
+    merk: 'Bewusstlose: Fluchthaube über, aufnehmen und am Schlauch entlang hinaus. Jede Runde im Rauch kostet die Person Kraft.',
+    aufbau: einsatz => {
+      uebRauch(einsatz, 'rauch', 3);
+      uebPuppe(einsatz, 2, 10)
+    },
+    schritte: [{
+      text: 'Im Rauchraum liegt eine <b>bewusstlose Person</b>. Jede Runde im Rauch kostet sie Kraft – beeilt euch.<br><b>Aufgabe:</b> Geht zu ihr.',
+      ziel: () => [[2, 10]],
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => [einsatz.tf, ...nachbarKacheln(einsatz.tf)].includes(einsatz.persons[0].i)
+    }, {
+      text: 'Zuerst die <b>Fluchthaube</b>: Damit atmet die Person keinen Rauch mehr, 2 AP.<br><b>Aufgabe:</b> Zieht ihr die Fluchthaube über.',
+      erlaubt: ['Fluchthaube', 'Runde beenden'],
+      fertig: einsatz => einsatz.persons[0].hood
+    }, {
+      text: 'Bewusstlose werden <b>getragen</b>. Dafür legt ihr das Strahlrohr ab – es bleibt hier liegen.<br><b>Aufgabe:</b> Nehmt die Person auf.',
+      erlaubt: ['aufnehmen', 'Runde beenden'],
+      fertig: einsatz => einsatz.carry >= 0
+    }, {
+      text: 'Raus mit ihr! Mit einer Person dürft ihr ohne Strahlrohr gehen – bleibt aber am Schlauch, er zeigt euch den Weg.<br><b>Aufgabe:</b> Bringt die Person nach draußen.',
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => einsatz.persons[0].st === 'out'
+    }]
   },
   {
     titel: 'Rauch begrenzen',
@@ -387,7 +524,9 @@ function uebungSchrittBeginnen(nummer) {
   UEBUNG.halt = false;
   const einsatz = ZUSTAND.m;
   UEBUNG.beginn = {
-    round: einsatz.round
+    round: einsatz.round,
+    msgs: einsatz.msgs.length,
+    durch: einsatz.pen.durch
   };
   UEBUNG.sicherung = structuredClone(einsatz);
   UEBUNG.merkSicherung = {

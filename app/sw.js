@@ -2,10 +2,15 @@
 // VERSION und DATEIEN schreibt app/app-bauen.py; eine neue VERSION lädt beim nächsten Öffnen alles neu.
 
 <<<<<<< HEAD
-const VERSION = '13006e9541';
+<<<<<<< HEAD
+const VERSION = '1556821ae8';
 =======
 <<<<<<< HEAD
 const VERSION = '73e75f4ebb';
+=======
+<<<<<<< HEAD
+const VERSION = '830a0f05f3';
+>>>>>>> 74d431c (Übungsdienst Etappe 2: Stationen Türen, Löschen, Personensuche, Personenrettung)
 =======
 <<<<<<< HEAD
 const VERSION = '727f055e86';
@@ -13,7 +18,20 @@ const VERSION = '727f055e86';
 const VERSION = '2cb6b3bce5';
 >>>>>>> ff2614e (Übungsdienst Etappe 1: Übungsanlage, Ausbilder, Stationen 1–4)
 >>>>>>> f1be4ee (Übungsdienst Etappe 1: Übungsanlage, Ausbilder, Stationen 1–4)
+<<<<<<< HEAD
 >>>>>>> 4ba956d (Übungsdienst Etappe 1: Übungsanlage, Ausbilder, Stationen 1–4)
+=======
+=======
+<<<<<<< HEAD
+const VERSION = 'e0a9f36c50';
+=======
+const VERSION = '2cb6b3bce5';
+>>>>>>> ff2614e (Übungsdienst Etappe 1: Übungsanlage, Ausbilder, Stationen 1–4)
+=======
+const VERSION = 'aabb4d76d5';
+>>>>>>> 2124593 (Übungsdienst Etappe 2: Stationen Türen, Löschen, Personensuche, Personenrettung)
+>>>>>>> c969e48 (Übungsdienst Etappe 2: Stationen Türen, Löschen, Personensuche, Personenrettung)
+>>>>>>> 74d431c (Übungsdienst Etappe 2: Stationen Türen, Löschen, Personensuche, Personenrettung)
 const DATEIEN = [
   "../js/abzeichen.js",
   "../js/aktionen.js",
