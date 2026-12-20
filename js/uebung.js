@@ -480,10 +480,10 @@ const STATIONEN = [{
     },
     merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist.',
     aufbau: einsatz => {
-      einsatz.air = 70
+      einsatz.air = 110
     },
     schritte: [{
-      text: 'Eure Flasche hat nur noch <b>70 bar</b>. Die <b>Atemschutzüberwachung</b> rechnet mit: Reicht die Luft nur noch für den Rückweg mit Reserve, meldet sie sich per Funk.<br><b>Aufgabe:</b> Geht in Richtung Brandcontainer und hört auf den Funk.',
+      text: 'Eure Flasche hat nur noch <b>110 bar</b>. Die <b>Atemschutzüberwachung</b> rechnet mit: Reicht die Luft nur noch für den Rückweg mit Reserve, meldet sie sich per Funk.<br><b>Aufgabe:</b> Geht in Richtung Brandcontainer und hört auf den Funk.',
       ziel: () => [[12, 4]],
       erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen', 'Tür öffnen'],
       fertig: einsatz => einsatz.msgs.slice(UEBUNG.beginn.msgs).some(meldung => meldung.t === 'asu')
