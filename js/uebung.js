@@ -209,7 +209,7 @@ const STATIONEN = [{
       schlauch: 1
     },
     kurz: 'Schlauchlänge, Strahlrohr ablegen, 3-Felder-Regel',
-    merk: 'Der Schlauch ist euer Rückweg. Ohne Strahlrohr höchstens 3 Felder davon weg – am Schlauch oder an der Leine entlang dürft ihr immer. Alles andere widerspricht unseren Einsatzgrundsätzen.',
+    merk: 'Der Schlauch ist euer Rückweg. Grundsatz ist, immer das Strahlrohr bei der Hand zu haben – höchstens 3 Felder entfernt – oder eine Leine, die euch wenigstens den Rückweg sichert.',
     schritte: [{
       text: 'Euer Schlauch liegt hinter euch und zeigt immer den Rückweg. Heute habt ihr nur <b>einen C-Schlauch: 15 m</b>.<br><b>Aufgabe:</b> Geht in den Übungsraum oben links.',
       ziel: () => [[2, 3]],
@@ -224,7 +224,7 @@ const STATIONEN = [{
       ziel: () => [[2, 5]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.tf === uebFeld(2, 5) || MAP[einsatz.tf].room === 'raum1',
-      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 3 Felder vom Strahlrohr weg. Das ist gefährlich und widerspricht unseren Einsatzgrundsätzen – ohne Schlauch findet ihr im Rauch nicht zurück.' : ''
+      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 3 Felder vom Strahlrohr weg. Grundsatz ist, immer das Strahlrohr bei der Hand zu haben oder eine Leine, die euch wenigstens den Rückweg sichert – sonst findet ihr im Rauch nicht zurück.' : ''
     }, {
       text: 'Gut. Ohne Strahlrohr könnt ihr kein Feuer löschen.<br><b>Aufgabe:</b> Geht zurück zum Strahlrohr und nehmt es auf.',
       ziel: einsatz => [[kachelSpalte(einsatz.noz), kachelZeile(einsatz.noz)]],
@@ -425,13 +425,13 @@ const STATIONEN = [{
       schlauch: 3,
       vorhang: 1
     },
-    merk: 'Rauch zieht durch jede offene Tür. Rauchvorhang setzen, bevor ihr in einen verrauchten Raum geht, und Türen hinter euch schließen – Kontamination muss verhindert werden.',
+    merk: 'Rauch zieht durch jede offene Tür. Rauchvorhang setzen, bevor ihr in einen verrauchten Raum geht, und Türen hinter euch schließen – jeder Raum, der rauchfrei bleibt, ist für die Bewohner gerettet.',
     aufbau: einsatz => {
       uebRauch(einsatz, 'rauch', 3);
       uebTuer(einsatz, 3, 8).st = 'closed'
     },
     schritte: [{
-      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b>. Die müsst ihr verhindern. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor ihr die Tür öffnet: <b>Rauchvorhang</b> setzen, 2 AP.<br><b>Aufgabe:</b> Setzt den Rauchvorhang in die Tür zum Rauchraum.',
+      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b>. Jeder Raum, der sauber bleibt, erspart den Bewohnern Schaden. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor ihr die Tür öffnet: <b>Rauchvorhang</b> setzen, 2 AP.<br><b>Aufgabe:</b> Setzt den Rauchvorhang in die Tür zum Rauchraum.',
       ziel: () => [[3, 8]],
       erlaubt: ['gehen', 'Runde beenden', 'Rauchvorhang setzen'],
       fertig: einsatz => uebTuer(einsatz, 3, 8).v
@@ -453,7 +453,7 @@ const STATIONEN = [{
       schlauch: 3,
       luefter: 1
     },
-    merk: 'Erst die Abluftöffnung im verrauchten Raum, dann den Lüfter – nie umgekehrt. Ohne Abluft drückt der Lüfter den Rauch in saubere Räume: Kontamination, die müsst ihr verhindern.',
+    merk: 'Erst die Abluftöffnung im verrauchten Raum, dann den Lüfter – nie umgekehrt. Ohne Abluft drückt der Lüfter den Rauch in saubere Räume und richtet dort Schaden an.',
     aufbau: einsatz => {
       uebRauch(einsatz, 'raum1', 3)
     },
@@ -478,7 +478,7 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist. Wer erst mit pfeifendem Restdruckwarner herauskommt, hat zu lange gewartet: Das ist gefährlich und widerspricht unseren Einsatzgrundsätzen.',
+    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist. Wer erst mit pfeifendem Restdruckwarner herauskommt, hat zu lange gewartet.',
     aufbau: einsatz => {
       einsatz.air = 110
     },
