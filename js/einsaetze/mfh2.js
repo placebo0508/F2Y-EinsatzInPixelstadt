@@ -76,6 +76,10 @@ LEVELS.mfh2 = {
     [2, 8],
     [6, 8]
   ],
+  // Brandschutztür zum Hauswirtschaftsraum: schließt selbst, hält Feuer und Rauch lange zurück
+  brandschutz: [
+    [11, 6]
+  ],
   moebel: [
     // Wohnung 1
     ['wc', 1, 1],
