@@ -571,8 +571,37 @@ function rescue() {
   }
 }
 
-// Druck, bei dem die Atemschutzüberwachung zum Rückweg ruft: Rückweg plus 60 bar, tief im Gebäude mindestens doppelter Rückweg plus 10.
-const rueckzugSchwelle = rueckwegBar => Math.max(2 * rueckwegBar + 10, rueckwegBar + 60);
+// Druck, bei dem die Atemschutzüberwachung zum Rückweg ruft: so, dass der Trupp mit 55 bar draußen ankommt.
+const RUECKZUG_ANKUNFT = 55;
+const rueckzugSchwelle = rueckwegBar => rueckwegBar + RUECKZUG_ANKUNFT;
+
+// Luft für den Rückweg nach draußen, so wie sie wirklich verbraucht wird.
+// Mit Strahlrohr geht es am Schlauch zurück (Schlauch einholen: Luftfaktor 3), sonst den kürzesten Weg.
+// Je Schritt AP × Luftfaktor / 2, dazu jedes Rundenende im Gebäude (2 bar plus Gewicht); die AP dieser Runde zählen mit.
+function rueckwegLuftGenau() {
+  const einsatz = ZUSTAND.m;
+  if (isOut(einsatz.tf)) return 0;
+  let weg;
+  if (einsatz.nozzle && einsatz.hose.length >= 2) {
+    weg = [];
+    for (let i = einsatz.hose.length - 2; i >= 0; i--) {
+      weg.push(einsatz.hose[i]);
+      if (isOut(einsatz.hose[i])) break
+    }
+  } else {
+    const rueckweg = dijkstra(einsatz.tf, kachel => isOut(kachel));
+    if (!rueckweg) return 0;
+    weg = rueckweg.path
+  }
+  let apSumme = 0,
+    luft = 0;
+  for (const kachel of weg) {
+    const [ap, faktor] = stepCost(kachel);
+    apSumme += ap;
+    luft += ap * (einsatz.nozzle ? 3 : faktor) / 2
+  }
+  return luft + Math.ceil(Math.max(0, apSumme - einsatz.ap) / 6) * (2 + breathBase())
+}
 
 // Den Luftvorrat prüfen: Warnsignal bei 55 bar, Rückzugsgrenze, bei 0 bar rettet der Sicherheitstrupp.
 // Vergleicht den Druck mit den Grenzen, gibt die passenden Meldungen und liefert true, wenn der Einsatz dadurch endet.
@@ -594,14 +623,21 @@ function checkAir() {
     }
   }
 
-  const rueckwegBar = rueckwegLuft();
-  // Früh genug, dass der Trupp nach dem Rückweg noch mit mindestens 50 bar (Restdruckwarner) draußen ist
-  if (!isOut(einsatz.tf) && einsatz.air <= rueckzugSchwelle(rueckwegBar) && einsatz.round - einsatz.retSaid >= 3) {
-    einsatz.retSaid = einsatz.round;
-    say('asu', `„${truppName()}, euer Atemluftvorrat geht zur Neige. Rückweg antreten!“`)
-  }
-
+  rueckzugPruefen();
   return false
+}
+
+// Die Atemschutzüberwachung ruft zum Rückweg, sobald die Luft gerade noch reicht, um mit 55 bar draußen zu sein.
+// Läuft nach jeder Handlung und nach jedem einzelnen Schritt; liefert true, wenn sie sich gerade gemeldet hat.
+// Sie meldet sich schon jetzt, wenn ein weiterer Schritt (bzw. das nächste Rundenende) unter 55 bar führen würde.
+function rueckzugPruefen() {
+  const einsatz = ZUSTAND.m;
+  if (isOut(einsatz.tf) || einsatz.round - einsatz.retSaid < 3) return false;
+  const naechsterVerlust = einsatz.ap < 1 ? 2 + breathBase() : 2.5;
+  if (einsatz.air - naechsterVerlust > rueckzugSchwelle(rueckwegLuftGenau())) return false;
+  einsatz.retSaid = einsatz.round;
+  say('asu', `„${truppName()}, euer Atemluftvorrat geht zur Neige. Rückweg antreten!“`);
+  return true
 }
 
 // Den Luftverbrauch für das Rundenende berechnen.
@@ -1002,6 +1038,13 @@ function doMove(weg, fertig) {
     GERAEUSCHE.step();
     draw();
     ui();
+
+    // Funkspruch „Rückweg antreten“ unterbricht den Laufweg
+    if (rueckzugPruefen()) {
+      if (AUTO_LAUF) AUTO_LAUF.stop = true;
+      beenden();
+      return
+    }
 
     if (einsatz.air <= 0 && !isOut(einsatz.tf)) {
       beenden();

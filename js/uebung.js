@@ -478,7 +478,7 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist. Wer erst mit pfeifendem Restdruckwarner herauskommt, hat zu lange gewartet.',
+    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist. Wer erst mit pfeifendem Restdruckwarner herauskommt, gefährdet sich und andere. Auf dem Rückweg kann viel passieren.',
     aufbau: einsatz => {
       einsatz.air = 110
     },
