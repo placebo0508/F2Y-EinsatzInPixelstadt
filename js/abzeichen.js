@@ -1,14 +1,14 @@
 // Abzeichen (Bandschnallen): Liste und Pixelzeichnung.
-// Bandschnalle 32 x 11 Pixel, Emblem in der Mitte. Bänder echter
+// Bandschnalle 26 x 12 Pixel, Emblem in der Mitte. Bänder echter
 // hessischer Abzeichen sind nachgebaut, alle anderen sind ausgedacht.
 
-const SPANGE_B = 32, SPANGE_H = 11;
+const SPANGE_B = 26, SPANGE_H = 12;
 
 // Feste Farben der Embleme. m / M / d sind die Metallfarben der Stufe.
 const SPANGE_FARBEN = {
   k: '#1a1420', w: '#f4f2ec', r: '#d02828', R: '#8a1414', y: '#f0c020', o: '#f08020',
   b: '#2848c0', B: '#6890f0', g: '#30b040', z: '#2a2632', e: '#f0d030', p: '#f090a0',
-  G: '#9a98a8', S: '#e8ecf0', s: '#a8aeb8',
+  G: '#9a98a8', n: '#7a4a1e', N: '#b87c3c', S: '#e8ecf0', s: '#a8aeb8',
 };
 
 const METALLE = {
@@ -18,20 +18,20 @@ const METALLE = {
   gold:   { m: '#d8a828', M: '#f8e070', d: '#8a6410', name: 'Gold' },
 };
 
-// Bänder: Streifen von links nach rechts [Farbe, Breite], zusammen 32.
+// Bänder: Streifen von links nach rechts [Farbe, Breite], zusammen SPANGE_B.
 // Die Farbe 'm' ist die Metallfarbe der Stufe.
 const BAENDER = {
-  retten:   [['#c82424', 10], ['#f2f0ea', 12], ['#c82424', 10]],
-  loeschen: [['#2440a8', 10], ['#c82424', 12], ['#2440a8', 10]],
-  luft:     [['#2a56b8', 8], ['#f2f0ea', 16], ['#2a56b8', 8]],
-  einsatz:  [['#f07a18', 9], ['#2440a8', 14], ['#f07a18', 9]],
-  dienst:   [['#e0b030', 2], ['#c82424', 5], ['#e0b030', 2], ['#c82424', 14], ['#e0b030', 2], ['#c82424', 5], ['#e0b030', 2]],
-  // Nachbauten hessischer Bandschnallen
-  leistung: [['#d02424', 5], ['#4a36b8', 22], ['#d02424', 5]],
-  rettung:  [['#f08a18', 2], ['#f2f0ea', 5], ['#f08a18', 18], ['#f2f0ea', 5], ['#f08a18', 2]],
+  retten:   [['#c82424', 8], ['#f2f0ea', 10], ['#c82424', 8]],
+  loeschen: [['#2440a8', 8], ['#c82424', 10], ['#2440a8', 8]],
+  luft:     [['#2a56b8', 6], ['#f2f0ea', 14], ['#2a56b8', 6]],
+  einsatz:  [['#f07a18', 7], ['#2440a8', 12], ['#f07a18', 7]],
+  dienst:   [['#e0b030', 2], ['#c82424', 4], ['#e0b030', 2], ['#c82424', 10], ['#e0b030', 2], ['#c82424', 4], ['#e0b030', 2]],
+  // Nachbauten echter Bandschnallen
+  leistung: [['#d02424', 4], ['#4a36b8', 18], ['#d02424', 4]],
+  rettung:  [['#f08a18', 2], ['#f2f0ea', 4], ['#f08a18', 14], ['#f2f0ea', 4], ['#f08a18', 2]],
   // Leistungsspange der Deutschen Jugendfeuerwehr
-  jugend:   [['#d02424', 5], ['#2444c8', 22], ['#d02424', 5]],
-  ehren:    [['m', 1], ['#d02424', 11], ['#f2f0ea', 8], ['#d02424', 11], ['m', 1]],
+  jugend:   [['#d02424', 4], ['#2444c8', 18], ['#d02424', 4]],
+  ehren:    [['m', 1], ['#d02424', 9], ['#f2f0ea', 6], ['#d02424', 9], ['m', 1]],
 };
 
 const EMBLEME = {
@@ -157,6 +157,32 @@ const EMBLEME = {
     'kkkkkkk',
     'kSSSSSk',
     'kkkkkkk'],
+  tropfen: [
+    '..k..',
+    '.kBk.',
+    '.kBk.',
+    'kBBBk',
+    'kwBBk',
+    'kBBbk',
+    '.kkk.'],
+  rucksack: [
+    '..kkk..',
+    '.kk.kk.',
+    'kNNNNNk',
+    'kNnnnNk',
+    'kNNNNNk',
+    'kNnNnNk',
+    'kNNNNNk',
+    '.kkkkk.'],
+  eimer: [
+    '..kkk..',
+    '.k...k.',
+    'kkkkkkk',
+    'krrrrRk',
+    'krwrrRk',
+    '.krrRk.',
+    '.krrRk.',
+    '..kkk..'],
   // Embleme in der Metallfarbe der Stufe
   kranz: [
     '..kkk..',
@@ -264,6 +290,9 @@ const ABZEICHEN = [
   { id: 'lowperformer', name: 'Low Performer', band: 'luft', emblem: 'manoVoll', text: 'Truppwechsel, bei dem der erste Trupp noch mehr als 150 bar hat' },
   { id: 'nummersicher', name: 'Auf Nummer sicher', band: 'luft', emblem: 'manoSicher', text: 'Mit 50 bis 60 bar draußen, ohne Warnsignal' },
   { id: 'letztesloch', name: 'Auf dem letzten Loch', band: 'luft', emblem: 'manoLeer', text: 'Mit weniger als 5 bar draußen, ohne Sicherheitstrupp' },
+  { id: 'nassgeschwitzt', name: 'Nassgeschwitzt', band: 'luft', emblem: 'tropfen', text: 'Mit weniger als 60 bar wieder ins Haus gegangen' },
+  { id: 'packesel', name: 'Packesel', band: 'dienst', emblem: 'rucksack', text: 'Mit mehr als 6 Ausrüstungsgegenständen in den Einsatz gegangen' },
+  { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Minimalausstattung in den Einsatz gegangen – „mir ham ja nix“' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
   { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'uhr', text: 'Alles erledigt innerhalb der Rundengrenze: EFH 20, Keller 18, Werkstatt 24, MFH 28, Gaststätte 30' },
   { id: 'mehrnicht', name: 'Mehr ist nicht drin', band: 'dienst', emblem: 'balken', text: 'Den höchsten Dienstgrad der Freiwilligen Feuerwehr erreicht' },
@@ -321,10 +350,10 @@ function abdunkeln(hex, faktor) {
 }
 
 // Rangfolge an der Uniform: das wertigste Abzeichen zuerst.
-const RANGFOLGE = ['ehren', 'rettung', 'leistung', 'jugendflamme', 'fitness', 'mehrnicht', 'unverwundbar', 'regelfest',
-  'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh',
-  'quickie', 'dosenoeffner', 'brandschutzhelfer', 'gummifutt', 'tiere', 'vorhang',
-  'nummersicher', 'lowperformer', 'letztesloch', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs'];
+const RANGFOLGE = ['ehren', 'rettung', 'leistung', 'jugendflamme', 'mehrnicht', 'unverwundbar', 'regelfest',
+  'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh', 'fitness',
+  'quickie', 'dosenoeffner', 'brandschutzhelfer', 'gummifutt', 'tiere', 'vorhang', 'packesel', 'dorf',
+  'nummersicher', 'lowperformer', 'letztesloch', 'nassgeschwitzt', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs'];
 const SPANGEN_JE_REIHE = 4;
 
 // Ordnet erreichte Abzeichen ([{id, stufe}]) nach Rang und teilt sie in Reihen zu 4.
