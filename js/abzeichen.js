@@ -29,6 +29,8 @@ const BAENDER = {
   // Nachbauten hessischer Bandschnallen
   leistung: [['#d02424', 5], ['#4a36b8', 22], ['#d02424', 5]],
   rettung:  [['#f08a18', 2], ['#f2f0ea', 5], ['#f08a18', 18], ['#f2f0ea', 5], ['#f08a18', 2]],
+  // Leistungsspange der Deutschen Jugendfeuerwehr
+  jugend:   [['#d02424', 5], ['#2444c8', 22], ['#d02424', 5]],
   ehren:    [['m', 1], ['#d02424', 11], ['#f2f0ea', 8], ['#d02424', 11], ['m', 1]],
 };
 
@@ -42,14 +44,13 @@ const EMBLEME = {
     '.kwrwk.',
     '..kkk..'],
   jugendflamme: [
-    '..kkk..',
-    '.kbbbk.',
-    'kbbGbbk',
-    'kbyGbrk',
-    'kyybrrk',
-    'kbybbrk',
-    'kbbbbbk',
-    '.kkkkk.'],
+    '.......kkk.......',
+    'kk....ksrsk....kk',
+    'kSSkk.ksrsk.kkSSk',
+    '.ksSSSkSSSkSSSsk.',
+    '..kkssksbsksskk..',
+    '....kkkssskkk....',
+    '.......kkk.......'],
   herz: [
     '.kk.kk.',
     'krrkrrk',
@@ -252,7 +253,7 @@ const EMBLEME = {
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
 const ABZEICHEN = [
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste Person nach draußen gebracht' },
-  { id: 'jugendflamme', name: 'Jugendflamme', band: 'retten', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
+  { id: 'jugendflamme', name: 'Jugendflamme', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
   { id: 'tiere', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: 'Eine Katze gerettet' },
   { id: 'dosenoeffner', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
   { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Geretteten eines Einsatzes mit Fluchthaube' },
