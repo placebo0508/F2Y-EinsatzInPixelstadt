@@ -303,11 +303,11 @@ const ABZEICHEN = [
   { id: 'fitness', name: 'Feuerwehr-Fitnessabzeichen', band: 'retten', emblem: 'hantel', text: 'Felder mit einer Person getragen', stufen: [25, 75, 150, 300] },
   { id: 'regelfest', name: 'Regelfest', band: 'luft', emblem: 'haken', text: 'Einsätze am Stück ohne Regelverstoß', stufen: [3, 5, 10, 20] },
   { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'helm', text: 'Einsätze am Stück ohne Lebensverlust', stufen: [3, 5, 10, 20] },
-  { id: 'em_efh', name: 'Einsatzmedaille Einfamilienhaus', band: 'einsatz', emblem: 'efh', text: 'Alle gerettet und den Brand gelöscht', schwer: true },
-  { id: 'em_mfh', name: 'Einsatzmedaille Mehrfamilienhaus', band: 'einsatz', emblem: 'mfh', text: 'Alle gerettet und den Brand gelöscht', schwer: true },
-  { id: 'em_keller', name: 'Einsatzmedaille Kellerbrand', band: 'einsatz', emblem: 'keller', text: 'Alle gerettet und den Brand gelöscht', schwer: true },
-  { id: 'em_gaststaette', name: 'Einsatzmedaille Gaststätte', band: 'einsatz', emblem: 'krug', text: 'Alle gerettet und den Brand gelöscht', schwer: true },
-  { id: 'em_werkstatt', name: 'Einsatzmedaille Werkstatt', band: 'einsatz', emblem: 'schluessel', text: 'Alle gerettet und den Brand gelöscht', schwer: true },
+  { id: 'em_efh', name: 'Einsatzmedaille Einfamilienhaus', band: 'einsatz', emblem: 'efh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
+  { id: 'em_mfh', name: 'Einsatzmedaille Mehrfamilienhaus', band: 'einsatz', emblem: 'mfh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
+  { id: 'em_keller', name: 'Einsatzmedaille Kellerbrand', band: 'einsatz', emblem: 'keller', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
+  { id: 'em_gaststaette', name: 'Einsatzmedaille Gaststätte', band: 'einsatz', emblem: 'krug', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
+  { id: 'em_werkstatt', name: 'Einsatzmedaille Werkstatt', band: 'einsatz', emblem: 'schluessel', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
 ];
 
 // Zeichnet eine Bandschnalle. stufe: 'eisen' | 'bronze' | 'silber' | 'gold'
@@ -476,7 +476,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   stufeNachZahl('fitness', z.getragen);
   stufeNachZahl('regelfest', z.serieRegel);
   stufeNachZahl('unverwundbar', z.serieLeben);
-  if (alleRaus && feuerAus && EINSATZ_MEDAILLE[einsatz.lvl]) geben(EINSATZ_MEDAILLE[einsatz.lvl], GRAD_STUFE[einsatz.diff || 'm']);
+  if (alleRaus && feuerAus && bericht.pct >= 80 && EINSATZ_MEDAILLE[einsatz.lvl]) geben(EINSATZ_MEDAILLE[einsatz.lvl], GRAD_STUFE[einsatz.diff || 'm']);
 
   return neu
 }
