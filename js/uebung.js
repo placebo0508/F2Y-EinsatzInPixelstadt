@@ -889,7 +889,7 @@ function uebungZeichnen(kontext) {
 function renderUebSel() {
   const fertig = uebungFertig(),
     anzahl = fertig.length;
-  $('uebGruss').innerHTML = anzahl === 0 ? `<p>Gude! Ich bin <b>${AUSBILDER_NAME}</b>, euer Ausbilder. Hier in der Übungsanlage lernt ihr Schritt für Schritt, was ihr im Einsatz braucht. Keine Punkte, keine Leben – Fehler sind hier erlaubt.</p>` : anzahl < STATIONEN.length ? `<p>Weiter geht's! <b>${anzahl} von ${STATIONEN.length}</b> Stationen habt ihr geschafft. Jede Station könnt ihr beliebig oft wiederholen.</p>` : '<p>Alle Stationen geschafft – die Atemschutz-Grundausbildung ist bestanden! Üben dürft ihr trotzdem jederzeit.</p>';
+  $('uebGruss').innerHTML = anzahl === 0 ? `<p>Gude! Ich bin <b>${AUSBILDER_NAME}</b>, euer Ausbilder. Hier in der Übungsanlage lernt ihr Schritt für Schritt, was ihr im Einsatz braucht. Fehler sind hier erlaubt.</p>` : anzahl < STATIONEN.length ? `<p>Weiter geht's! <b>${anzahl} von ${STATIONEN.length}</b> Stationen habt ihr geschafft. Jede Station könnt ihr beliebig oft wiederholen.</p>` : '<p>Alle Stationen geschafft – die Atemschutz-Grundausbildung ist bestanden! Üben dürft ihr trotzdem jederzeit.</p>';
 
   $('uebListe').innerHTML = STATIONEN.map((station, index) => {
     const nr = index + 1,
