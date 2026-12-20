@@ -480,3 +480,94 @@ function abzeichenAuswerten(einsatz, bericht) {
 
   return neu
 }
+
+/* ---------- Anzeige: Titel, Uniform, Einsatzbericht ---------- */
+// Offizielle Abzeichen sind immer mit Bedingung zu sehen; alle anderen sind geheim, bis man sie hat.
+const OFFIZIELL = new Set(['ehren', 'rettung', 'leistung', 'jugendflamme', 'fitness',
+  'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh']);
+// Zähler, an dem man den Fortschritt der Abzeichen mit Stufen abliest
+const STUFEN_ZAEHLER = { leistung: 'einsaetze', rettung: 'gerettet', ehren: 'braende', fitness: 'getragen', regelfest: 'serieRegel', unverwundbar: 'serieLeben' };
+
+const abzeichenDaten = id => ABZEICHEN.find(a => a.id === id);
+const datumDeutsch = iso => iso ? iso.split('-').reverse().join('.') : '';
+
+// Zeichnet eine Spange auf eine neue Leinwand (für Listen und die Uniform).
+function spangeLeinwand(id, stufe, px, grau) {
+  const leinwand = document.createElement('canvas');
+  leinwand.width = SPANGE_B * px;
+  leinwand.height = SPANGE_H * px;
+  leinwand.className = 'spange';
+  spangeZeichnen(leinwand.getContext('2d'), abzeichenDaten(id), stufe || 'silber', 0, 0, px, grau);
+  return leinwand
+}
+
+// Anzahl der erreichten Abzeichen (Stufen zählen nicht extra).
+const abzeichenAnzahl = () => Object.keys(abzeichenStand().got).length;
+
+// Name mit Stufe, z. B. „Rettungsmedaille in Silber“.
+const abzeichenTitel = (id, stufe) => abzeichenDaten(id).name + (stufe ? ' in ' + METALLE[stufe].name : '');
+
+// Fortschritt eines offiziellen Abzeichens als kurzer Text.
+function abzeichenFortschritt(a, erreicht) {
+  if (a.schwer) return erreicht ? `${a.text} · nächste Stufe: ${erreicht.stufe === 'bronze' ? 'auf Mittel' : erreicht.stufe === 'silber' ? 'auf Schwer' : 'alle erreicht'}` : `${a.text} · Bronze auf Leicht, Silber auf Mittel, Gold auf Schwer`;
+  const wert = abzeichenStand().z[STUFEN_ZAEHLER[a.id]] | 0,
+    naechste = a.stufen.findIndex(schwelle => wert < schwelle);
+  return naechste < 0 ? `${a.text}: ${wert} · höchste Stufe erreicht` : `${a.text}: ${wert} / ${a.stufen[naechste]} bis ${METALLE[STUFEN[naechste]].name}`
+}
+
+// Füllt den Bildschirm „Uniform“: Ordensspange, offizielle Abzeichen, entdeckte geheime Abzeichen.
+function renderUniform() {
+  const stand = abzeichenStand(),
+    erreicht = Object.entries(stand.got).map(([id, eintrag]) => ({ id, stufe: eintrag.stufe }));
+  $('uniWer').textContent = [SPIELSTAND.prof.name, rankName(Math.max(0, SPIELSTAND.best)), SPIELSTAND.prof.ff].filter(Boolean).join(' · ');
+
+  const spange = $('uniSpange');
+  spange.innerHTML = erreicht.length ? '' : '<p class="leer">Noch keine Abzeichen – ab in den Einsatz!</p>';
+  for (const reihe of uniformReihen(erreicht)) {
+    const zeile = document.createElement('div');
+    zeile.className = 'reihe';
+    reihe.forEach(({ id, stufe }) => zeile.appendChild(spangeLeinwand(id, stufe, 3)));
+    spange.appendChild(zeile)
+  }
+
+  const eintrag = (a, erreichtEintrag, text) => {
+    const div = document.createElement('div');
+    div.className = 'abz' + (erreichtEintrag ? '' : ' fehlt');
+    div.appendChild(spangeLeinwand(a.id, erreichtEintrag ? erreichtEintrag.stufe : 'silber', 2, !erreichtEintrag));
+    div.insertAdjacentHTML('beforeend', `<div><b>${erreichtEintrag ? abzeichenTitel(a.id, erreichtEintrag.stufe) : a.name}</b><small>${text}${erreichtEintrag ? ' · seit ' + datumDeutsch(erreichtEintrag.am) : ''}</small></div>`);
+    return div
+  };
+  const liste = $('uniListe');
+  liste.innerHTML = '';
+  RANGFOLGE.filter(id => OFFIZIELL.has(id)).forEach(id => {
+    const a = abzeichenDaten(id);
+    liste.appendChild(eintrag(a, stand.got[id], a.stufen || a.schwer ? abzeichenFortschritt(a, stand.got[id]) : a.text))
+  });
+
+  const geheim = RANGFOLGE.filter(id => !OFFIZIELL.has(id) && stand.got[id]);
+  $('uniGeheimLbl').textContent = `Geheime Abzeichen: ${geheim.length} entdeckt`;
+  const geheimListe = $('uniGeheim');
+  geheimListe.innerHTML = '';
+  geheim.forEach(id => {
+    const a = abzeichenDaten(id);
+    geheimListe.appendChild(eintrag(a, stand.got[id], a.stufen ? abzeichenFortschritt(a, stand.got[id]) : a.text))
+  })
+}
+
+// HTML-Abschnitt „Neue Abzeichen“ für den Einsatzbericht; die Spangen malt abzeichenBerichtMalen().
+function abzeichenBerichtHtml(neu) {
+  if (!neu || !neu.length) return '';
+  return `<h3>Neue Abzeichen</h3><div class="abzNeu">${neu.map(({ id, stufe }, i) => {
+    const a = abzeichenDaten(id);
+    return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${OFFIZIELL.has(id) ? '' : 'Geheimes Abzeichen entdeckt! · '}${a.text}</small></div></div>`
+  }).join('')}</div>`
+}
+
+function abzeichenBerichtMalen(neu) {
+  if (!neu || !neu.length) return;
+  document.querySelectorAll('#paper [data-abz]').forEach(platz => {
+    const { id, stufe } = neu[+platz.dataset.abz];
+    platz.replaceWith(spangeLeinwand(id, stufe, 3))
+  });
+  setTimeout(() => GERAEUSCHE.fanfare(), 400)
+}

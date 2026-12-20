@@ -46,6 +46,7 @@
           <button class="b" id="bHelp1" style="flex:1"><span>So wird gespielt</span><small>Regeln</small></button>
           <button class="b" id="bProf" style="flex:1"><span>Profil</span><small>Name, Wehr</small></button>
         </div>
+        <button class="b" id="bUni"><span>Uniform ansehen</span><small id="uniTxt">Abzeichen: 0</small></button>
         <button class="b bonusb" id="bBonus">Bonus</button>
       </div>
     </section>
@@ -87,6 +88,20 @@
         </div>
         <button class="b pri c" id="bProfOk">Zum Dienst melden</button>
         <button class="b c" id="bNew" style="display:none">Neues Spiel</button>
+      </div>
+    </section>
+
+    <section id="uniform" class="scr" style="align-items:flex-start;justify-content:center;overflow:auto">
+      <img class="bgi" src="img/titel.webp" alt="" style="filter:brightness(.45)">
+      <div class="card" style="margin:auto">
+        <h2 style="color:var(--yel);font-size:clamp(30px,7vw,44px)">Uniform</h2>
+        <p class="sub" id="uniWer"></p>
+        <div class="uniSpange" id="uniSpange"></div>
+        <div class="lbl">Offizielle Abzeichen</div>
+        <div class="abzListe" id="uniListe"></div>
+        <div class="lbl" id="uniGeheimLbl">Geheime Abzeichen</div>
+        <div class="abzListe" id="uniGeheim"></div>
+        <button class="b pri c" id="bUniZurueck">Zurück</button>
       </div>
     </section>
 
