@@ -509,9 +509,9 @@ const STATIONEN = [{
       uebTuer(einsatz, 10, 10).st = 'closed';
       uebRauch(einsatz, 'brand', 3);
       uebRauch(einsatz, 'lager', 2);
-      einsatz.fire[uebFeld(12, 3)] = 1;
+      // Ein Brandherd, wenig Hitze: Erst die Person retten, dann reicht die Zeit noch, den Flashover (ab etwa Runde 13) zu verhindern
       einsatz.fire[uebFeld(12, 4)] = 1;
-      einsatz.heat.brand = 8;
+      einsatz.heat.brand = 4;
       uebPuppe(einsatz, 8, 11)
     },
     schritte: [{
