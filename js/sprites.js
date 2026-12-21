@@ -207,6 +207,24 @@ const LIEGEND_ZEILEN = [
   "........kkk....."
 ];
 
+// Atemschutzgeräteträger am Boden liegend (Atemschutznotfall): Bauchlage, Kopf links, gelbe Flasche auf dem Rücken.
+// Truppführer mit rotem Helmstreifen; Truppmann per Farbtausch r→w. Alternative (Rückenlage mit Maske) im Musterbogen entwurf/liegend.html.
+const TF_LIEGEND_ZEILEN = [
+  "",
+  "",
+  "",
+  "......kkkkkkk...",
+  ".kkkk.knnyynk...",
+  "kwwwlkNkkkkkkkkk",
+  "kwrwlkNYYYYYknyk",
+  "kwrwlkNYOOOYkNyk",
+  "kwrwlkNYOOOYknyk",
+  "kwrwlkNYYYYYkNyk",
+  "kwwwlkNkkkkkkkkk",
+  ".kkkk.knnyynk...",
+  "......kkkkkkk..."
+];
+
 // Zieht einer Figur die Fluchthaube über: in Zeilen von…bis (Spalten spalteVon…spalteBis) wird Haar h→c und Haut s→V.
 // Ersetzt in den betroffenen Zeilen Zeichen für Zeichen die Haar- und Hautfarbe, alle anderen Zeilen bleiben gleich.
 const haubenZeilen = (figurZeilen, zeileVon, zeileBis, spalteVon = 0, spalteBis = 16) => figurZeilen.map((zeile, j) => j < zeileVon || j > zeileBis ? zeile : [...zeile].map((zeichen, i) => i < spalteVon || i >= spalteBis ? zeichen : zeichen === 'h' ? 'c' : zeichen === 's' ? 'V' : zeichen).join(''));
@@ -597,6 +615,11 @@ ICON.rtrupp = FIGUREN.rt1;
 FIGUREN.tfD = blickrichtungen(zeile => zeile);
 FIGUREN.tmD = blickrichtungen(zeile => zeile.replace(/r/g, 'w'));
 FIGUREN.rtD = blickrichtungen(zeile => zeile.replace(/r/g, 'g'));
+// Sicherheitstrupp mit Blickrichtung (beim Anlaufen nach einem Mayday oder Atemschutznotfall)
+FIGUREN.stD = blickrichtungen(zeile => zeile.replace(/r/g, 'c'));
+// Truppführer (tfL) und Truppmann (tmL) am Boden liegend (Atemschutznotfall)
+FIGUREN.tfL = spriteAusZeilen(TF_LIEGEND_ZEILEN);
+FIGUREN.tmL = spriteAusZeilen(TF_LIEGEND_ZEILEN.map(zeile => zeile.replace(/r/g, 'w')));
 
 // WAERMEBILD_FIGUREN: Figuren im Wärmebild (orange eingefärbt)
 const WAERMEBILD_FIGUREN = {
@@ -604,6 +627,8 @@ const WAERMEBILD_FIGUREN = {
   tmD: blickrichtungen(zeile => zeile.replace(/r/g, 'w'), '#ffb040'),
   tf: ganzEinfaerben(FIGUREN.tf, '#ffb040'),
   tm: ganzEinfaerben(FIGUREN.tm, '#ffb040'),
+  tfL: ganzEinfaerben(FIGUREN.tfL, '#ffb040'),
+  tmL: ganzEinfaerben(FIGUREN.tmL, '#ffb040'),
   pers: ganzEinfaerben(FIGUREN.pers, '#fff6c0'),
   kid: ganzEinfaerben(FIGUREN.kid, '#fff6c0'),
   cat: ganzEinfaerben(FIGUREN.cat, '#ffe070'),

@@ -132,19 +132,95 @@ function checkDoor(kachel) {
 
 // Atemschutznotfall (nicht im Zuschauen-Modus, im Brandverlauf und im Atemschutzlehrgang):
 // leere Flasche, Rauchgasexplosion, Flashover mit dem Trupp im Raum oder Gasflasche direkt daneben.
-// Merkt den Grund im Einsatz und funkt Mayday; der Sicherheitstrupp holt den Trupp heraus.
-// Liefert true, wenn der Notfall zählt – dann beendet der Aufrufer den Einsatz (endMission).
+// Merkt den Grund im Einsatz, funkt Mayday und startet den Rettungsablauf (rettungStarten): Der Trupp liegt am Boden,
+// die Runden laufen von selbst weiter und der Sicherheitstrupp läuft sichtbar von der Plane zum Trupp; erst dann endet der Einsatz.
+// Liefert immer false: Der Aufrufer beendet den Einsatz NICHT selbst (endMission ruft der Rettungsablauf).
 // Folgen (Rückstufung, Budgetverlust) rechnet endMission() aus.
 function atemschutzNotfall(grund) {
   const einsatz = ZUSTAND.m;
-  if (ZUSTAND.watch || ZUSTAND.sim || UEBUNG.aktiv || einsatz.over) return false;
-  if (einsatz.notfall) return true;
+  if (ZUSTAND.watch || ZUSTAND.sim || UEBUNG.aktiv || einsatz.over || einsatz.notfall) return false;
 
   einsatz.notfall = grund;
   if (einsatz.log) einsatz.log.push(`Runde ${einsatz.round}: Atemschutznotfall (${grund})`);
   say('warn', `MAYDAY, MAYDAY, MAYDAY – hier ${truppName()}, Atemschutznotfall! Mayday – kommen!`);
-  say('zf', 'Verstanden! Sicherheitstrupp geht vor und holt euch raus. Der Einsatz ist für euch beendet.');
-  return true
+  say('zf', 'Verstanden! Sicherheitstrupp geht zur Rettung vor und holt euch raus.');
+  rettungStarten();
+  return false
+}
+
+/* ---------- Rettung nach einem Atemschutznotfall ----------
+   Truppführer und Truppmann liegen am Boden (Grafik in draw()). Eingaben sind gesperrt (bewegungLaeuft).
+   Die Welt rechnet Runde für Runde weiter (Feuer, Rauch, Personen), ohne Luftverbrauch, Regelprüfung oder neue Notfälle.
+   Der Sicherheitstrupp läuft je Runde 4 Felder (Feld für Feld sichtbar) zum Trupp. Ist er da, endet der Einsatz. */
+// RETTUNG_RUNDE_MS: Pause je Runde · SICHERHEITSTRUPP_SCHRITT_MS: Pause je Feld des Sicherheitstrupps
+// RETTUNG_MAX_RUNDEN: Sicherheitsnetz – spätestens dann endet der Einsatz auch ohne Ankunft
+const RETTUNG_RUNDE_MS = 800,
+  SICHERHEITSTRUPP_SCHRITT_MS = 140,
+  RETTUNG_MAX_RUNDEN = 15;
+
+// Den Rettungsablauf beginnen: Eingaben sperren, Sicherheitstrupp auf der Plane bereitstellen (oder dort weitermachen,
+// wo er nach einem früheren Mayday schon steht) und die erste Runde einplanen.
+function rettungStarten() {
+  const einsatz = ZUSTAND.m;
+  einsatz.rettung = {
+    runde: 0,
+    still: 0
+  };
+  if (!einsatz.may) einsatz.may = {
+    a: PLANE[0],
+    b: PLANE[1]
+  };
+  if (AUTO_LAUF) AUTO_LAUF.stop = true;
+  bewegungLaeuft = true;
+  einsatz.sel = -1;
+  einsatz.prev = null;
+  ui();
+  draw();
+  spaeter(() => rettungsRunde(einsatz), RETTUNG_RUNDE_MS)
+}
+
+// Eine Runde des Rettungsablaufs: Welt weiterrechnen, Runde zählen, Sicherheitstrupp 4 Felder laufen lassen, nächste Runde einplanen.
+// Bricht ab, wenn inzwischen ein anderer Einsatz läuft oder dieser beendet ist.
+function rettungsRunde(einsatz) {
+  if (ZUSTAND.m !== einsatz || einsatz.over) {
+    if (!(ZUSTAND.m && ZUSTAND.m.rettung)) bewegungLaeuft = false;
+    return
+  }
+  const rettung = einsatz.rettung;
+  bewegungLaeuft = true;
+  rettung.runde++;
+
+  weltRunde(false);
+  zusatzTruppBewegen();
+  if (einsatz.over || ZUSTAND.m !== einsatz) return;
+  einsatz.round++;
+  calcVis();
+  GERAEUSCHE.round();
+  ui();
+  draw();
+
+  const vorher = einsatz.may.a;
+  sicherheitsTruppBewegen(4, () => {
+    if (ZUSTAND.m !== einsatz || einsatz.over) return;
+    rettung.still = einsatz.may.a === vorher ? rettung.still + 1 : 0;
+    // Sicherheitsnetz: kein Weg zum Trupp oder zu viele Runden – der Sicherheitstrupp erreicht ihn auf anderem Weg
+    if (rettung.runde >= RETTUNG_MAX_RUNDEN || rettung.still >= 2) {
+      say('zf', 'Sicherheitstrupp hat den Trupp über einen anderen Weg erreicht und bringt ihn raus.');
+      rettungBeenden(einsatz);
+      return
+    }
+    spaeter(() => rettungsRunde(einsatz), RETTUNG_RUNDE_MS)
+  })
+}
+
+// Den Rettungsablauf abschließen: kurz stehen lassen, dann den Einsatz beenden (Bericht mit Atemschutznotfall).
+function rettungBeenden(einsatz) {
+  GERAEUSCHE.ok();
+  ui();
+  draw();
+  spaeter(() => {
+    if (ZUSTAND.m === einsatz && !einsatz.over) endMission()
+  }, 1200)
 }
 
 // Rauchgasexplosion (Backdraft) in einem Raum beim Öffnen einer Tür auslösen.
@@ -213,7 +289,7 @@ function backdraft(raum, tuerKachel) {
   say('zf', 'Zugführer an alle: Rauchgasexplosion im Gebäude! Sicherheitstrupp bereithalten, Lage wird neu beurteilt.');
   GERAEUSCHE.boom();
   flashStage();
-  if (atemschutzNotfall('Rauchgasexplosion')) endMission()
+  atemschutzNotfall('Rauchgasexplosion')
 }
 
 // Das Spielfeld kurz aufblitzen lassen (Explosion, Flashover).
@@ -235,7 +311,8 @@ function flashoverRoom(raum, still) {
   // Prüft, ob eine Kachel zum Raum gehört oder eine Tür des Raums ist.
   // Vergleicht den Raum der Kachel bzw. bei Türen die Räume ihrer beiden Seiten.
   const imRaum = kachel => MAP[kachel].room === raum || (MAP[kachel].t === 'door' && MAP[kachel].sides && MAP[kachel].sides.some(seite => MAP[seite].room === raum));
-  const betroffen = !still && !ZUSTAND.sim && (imRaum(einsatz.tf) || imRaum(einsatz.tm));
+  // Liegt der Trupp nach einem Atemschutznotfall schon am Boden, weicht er nicht mehr aus
+  const betroffen = !still && !ZUSTAND.sim && !einsatz.rettung && (imRaum(einsatz.tf) || imRaum(einsatz.tm));
 
   // Erst weicht der Trupp automatisch höchstens 2 Felder zurück (alle AP weg), dann zündet der Raum.
   // Steht danach noch jemand vom Trupp im Raum, steht er im Feuer: Atemschutznotfall.
@@ -286,7 +363,7 @@ function flashoverRoom(raum, still) {
     if (imFeuer(einsatz.tf) || imFeuer(einsatz.tm)) {
       [einsatz.tf, einsatz.tm].forEach(standort => { if (imFeuer(standort) && fireSpace(standort)) einsatz.fire[standort] = 1 });
       say('warn', `FLASHOVER ${RAUM_NAME_IN[raum].toUpperCase()}! Der Trupp konnte nicht weit genug zurückweichen und steht im Feuer!`);
-      if (atemschutzNotfall('Flashover')) endMission()
+      atemschutzNotfall('Flashover')
     } else say('warn', `FLASHOVER ${RAUM_NAME_IN[raum].toUpperCase()}! Der Trupp weicht im letzten Moment 2 Felder zurück – alle Kraft dieser Runde ist verbraucht.`)
   } else say('ff', `Flashover ${RAUM_NAME_IN[raum]}! Der Raum brennt jetzt vollständig.`)
 }
@@ -609,6 +686,8 @@ function rueckwegLuftGenau() {
 // Vergleicht den Druck mit den Grenzen, gibt die passenden Meldungen und liefert true, wenn der Einsatz dadurch endet.
 function checkAir() {
   const einsatz = ZUSTAND.m;
+  // Während der Rettung nach einem Atemschutznotfall zählt die Luft nicht mehr
+  if (einsatz.rettung) return true;
   if (einsatz.air <= 55 && !einsatz.warned) {
     einsatz.warned = true;
     say('warn', 'Warnsignal! Nur noch 55 bar – sofort zurück!')
@@ -620,7 +699,6 @@ function checkAir() {
       einsatz.pen.sich = 1;
       say('warn', 'Luft leer! Der Sicherheitstrupp holt euch raus.');
       atemschutzNotfall('Luft leer');
-      endMission();
       return true
     }
   }
@@ -699,15 +777,29 @@ function endRound() {
   }
 
   weltRunde(false);
+  // Atemschutznotfall in dieser Runde (z. B. Gasflasche, Flashover): ab jetzt übernimmt der Rettungsablauf
+  if (einsatz.over || einsatz.rettung) return;
   zusatzTruppBewegen();
-  sicherheitsTruppBewegen();
-  if (einsatz.over) return;
 
-  einsatz.round++;
-  einsatz.funk = false;
-  einsatz.call = null;
-  GERAEUSCHE.round();
-  after()
+  // Die Runde abschließen (nach dem Laufen des Sicherheitstrupps).
+  const rundeAbschliessen = () => {
+    if (einsatz.over || einsatz.rettung || ZUSTAND.m !== einsatz) return;
+    einsatz.round++;
+    einsatz.funk = false;
+    einsatz.call = null;
+    GERAEUSCHE.round();
+    after()
+  };
+
+  // Nach einem Mayday läuft der Sicherheitstrupp sichtbar Feld für Feld; so lange sind Eingaben gesperrt
+  if (einsatz.may) {
+    if (AUTO_LAUF) AUTO_LAUF.stop = true;
+    bewegungLaeuft = true;
+    sicherheitsTruppBewegen(4, () => {
+      if (!einsatz.rettung) bewegungLaeuft = false;
+      rundeAbschliessen()
+    })
+  } else rundeAbschliessen()
 }
 
 // Einen Weg von einer Startkachel zur nächsten Kachel finden, die eine Zielbedingung erfüllt.
@@ -802,38 +894,41 @@ function mayday() {
   sicherheitsTruppBewegen(0)
 }
 
-// Den Sicherheitstrupp zum eingeschlossenen Trupp laufen lassen (0 Felder = nur prüfen, ob er schon da ist).
-// Geht Feld für Feld per Breitensuche, löscht Feuer und öffnet Türen auf dem Weg und beendet den Einsatz, sobald er neben dem Trupp steht.
-function sicherheitsTruppBewegen(felder = 4) {
+// Den Sicherheitstrupp zum Trupp laufen lassen (0 Felder = nur prüfen, ob er schon da ist); fertig wird danach aufgerufen.
+// Geht Feld für Feld per Breitensuche mit kurzer Pause je Feld (sichtbar), löscht Feuer und öffnet Türen auf dem Weg.
+// Steht er neben dem Trupp, endet der Einsatz (fertig wird dann nicht mehr aufgerufen).
+// Nach einem selbst gerufenen Mayday zählen mitgeführte Personen als gerettet; nach einem Atemschutznotfall (einsatz.rettung) nicht.
+function sicherheitsTruppBewegen(felder = 4, fertig) {
   const einsatz = ZUSTAND.m,
-    trupp = einsatz.may;
-  if (!trupp || einsatz.over) return;
+    trupp = einsatz && einsatz.may,
+    weiter = () => {
+      if (fertig) fertig()
+    };
+  if (!trupp || einsatz.over) return weiter();
 
   // Prüft, ob eine Kachel direkt neben Truppführer oder Truppmann liegt (oder der Truppmann darauf steht).
   // Vergleicht mit den Nachbarfeldern beider Truppmitglieder.
   const nebenTrupp = kachel => nachbarKacheln(einsatz.tf).includes(kachel) || kachel === einsatz.tm || nachbarKacheln(einsatz.tm).includes(kachel),
     // Prüft, ob der Sicherheitstrupp eine Kachel betreten kann.
     // Erlaubt draußen, Böden ohne Möbel und Türen.
-    begehbar = kachel => isOut(kachel) || (MAP[kachel].t === 'floor' && MAP[kachel].f < 0) || (MAP[kachel].t === 'door');
+    begehbar = kachel => isOut(kachel) || (MAP[kachel].t === 'floor' && MAP[kachel].f < 0) || (MAP[kachel].t === 'door'),
+    pause = ZUSTAND.watch ? Math.round(SICHERHEITSTRUPP_SCHRITT_MS / BOT.spd) : SICHERHEITSTRUPP_SCHRITT_MS;
+  let gelaufen = 0;
 
-  for (let i = 0; i <= felder; i++) {
+  // Prüft auf Ankunft und geht sonst ein Feld weiter; plant sich bis zu felder-mal selbst neu ein.
+  const schritt = () => {
+    if (ZUSTAND.m !== einsatz || einsatz.over) return;
     if (nebenTrupp(trupp.a)) {
-      if (einsatz.carry >= 0) {
-        einsatz.persons[einsatz.carry].st = 'out';
-        einsatz.carry = -1
-      }
-      einsatz.fol.forEach(index => einsatz.persons[index].st = 'out');
-      einsatz.fol = [];
-      einsatz.pen.may = 1;
-      say('zf', 'Sicherheitstrupp ist bei euch und bringt euch raus. Der Einsatz ist für euch beendet.');
-      GERAEUSCHE.ok();
-      endMission();
+      angekommen();
       return
     }
-    if (i === felder) break;
+    if (gelaufen >= felder) return weiter();
 
     const weg = breitensuche(trupp.a, nebenTrupp, begehbar);
-    if (!weg) break;
+    if (!weg) return weiter();
+    gelaufen++;
+    trupp.db = trupp.d;
+    trupp.d = richtungVon(trupp.a, weg[0]);
     trupp.b = trupp.a;
     trupp.a = weg[0];
 
@@ -843,7 +938,31 @@ function sicherheitsTruppBewegen(felder = 4) {
       einsatz.doors[trupp.a].st = 'open';
       neuZeichnen()
     }
-  }
+    GERAEUSCHE.step();
+    draw();
+    spaeter(schritt, pause)
+  };
+
+  // Der Sicherheitstrupp steht beim Trupp: Meldung und Einsatzende.
+  const angekommen = () => {
+    if (einsatz.rettung) {
+      say('zf', 'Sicherheitstrupp hat den Trupp erreicht und bringt ihn raus.');
+      rettungBeenden(einsatz);
+      return
+    }
+    if (einsatz.carry >= 0) {
+      einsatz.persons[einsatz.carry].st = 'out';
+      einsatz.carry = -1
+    }
+    einsatz.fol.forEach(index => einsatz.persons[index].st = 'out');
+    einsatz.fol = [];
+    einsatz.pen.may = 1;
+    say('zf', 'Sicherheitstrupp ist bei euch und bringt euch raus. Der Einsatz ist für euch beendet.');
+    GERAEUSCHE.ok();
+    endMission()
+  };
+
+  schritt()
 }
 
 // Per Funk einen zusätzlichen Trupp für eine bestimmte Person anfordern.
@@ -977,6 +1096,12 @@ function after() {
   const einsatz = ZUSTAND.m;
   if (!einsatz || einsatz.over) return;
   if (ZUSTAND.sim) return simAfter();
+  // Während der Rettung nach einem Atemschutznotfall nur anzeigen, nichts mehr prüfen
+  if (einsatz.rettung) {
+    ui();
+    draw();
+    return
+  }
 
   calcVis();
   rollCheck();
@@ -1011,7 +1136,8 @@ function doMove(weg, fertig) {
   // Die Bewegung abschließen.
   // Gibt die Eingaben frei, frischt den Zustand auf und ruft den Abschluss-Callback.
   const beenden = () => {
-    bewegungLaeuft = false;
+    // Beim Atemschutznotfall bleiben Eingaben gesperrt, der Rettungsablauf gibt sie erst mit endMission frei
+    if (!einsatz.rettung) bewegungLaeuft = false;
     after();
     if (fertig) fertig()
   };
@@ -1019,7 +1145,7 @@ function doMove(weg, fertig) {
   // Den nächsten Schritt des Wegs gehen.
   // Bricht bei Wegende, Einsatzende oder unmöglichem Schritt ab, sonst geht er den Schritt, frischt alles auf und plant sich selbst neu ein.
   const naechsterSchritt = () => {
-    if (position >= weg.length || einsatz.over || (AUTO_LAUF && AUTO_LAUF.stop)) {
+    if (position >= weg.length || einsatz.over || einsatz.rettung || (AUTO_LAUF && AUTO_LAUF.stop)) {
       beenden();
       return
     }
