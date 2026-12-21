@@ -607,8 +607,9 @@ function abzeichenBerichtHtml(neu) {
   if (!neu || !neu.length) return '';
   return `<h3>Abzeichen erhalten</h3><div class="abzNeu">${neu.map(({ id, stufe }, i) => {
     const a = abzeichenDaten(id),
-      // Stufen-Abzeichen mit Zählerstand und nächster Stufe, z. B. „Einsätze gespielt: 10 / 25 bis Silber“
-      text = a.stufen || a.schwer ? abzeichenFortschritt(a, { stufe }) : a.text;
+      // Voraussetzung der erreichten Stufe, z. B. „30 Personen gerettet“ oder „… auf Mittel“
+      text = a.stufen && stufe ? `${a.stufen[STUFEN.indexOf(stufe)]} ${a.text}` :
+        a.schwer && stufe ? `${a.text} auf ${({ bronze: 'Leicht', silber: 'Mittel', gold: 'Schwer' })[stufe]}` : a.text;
     return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${text}</small></div></div>`
   }).join('')}</div>`
 }
