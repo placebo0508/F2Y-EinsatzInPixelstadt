@@ -1570,7 +1570,17 @@ canvas.spange {
   right: 8px;
   bottom: 8px;
   margin: 0 auto;
-  max-width: 600px
+  max-width: 600px;
+  /* Freie Fläche neben Figur und Blase lässt Tipps aufs Spielfeld durch */
+  pointer-events: none
+}
+
+#stage>.ausb>* {
+  pointer-events: auto
+}
+
+.ausb>img {
+  cursor: pointer
 }
 
 .ausb>img {
@@ -1594,12 +1604,13 @@ canvas.spange {
   float: right
 }
 
-.ausb.klein .txt {
+/* Eingeklappt: nur die Figur bleibt sichtbar */
+.ausb.klein .bub {
   display: none
 }
 
 .ausb.klein>img {
-  width: 36px
+  width: 40px
 }
 
 .ausb .row {

@@ -829,24 +829,12 @@ function uebungBox(text, knoepfe, halt) {
   box.classList.remove('klein');
   box.classList.toggle('halt', !!halt);
   box.innerHTML = `<img src="img/zf.webp" alt="Ausbilder"><div class="bub"><p class="kopf"><b>Ausbilder ${AUSBILDER_NAME}</b> · Station ${UEBUNG.nr}: ${station.titel}<span>▾</span></p><div class="txt"><p>${text}</p>${knoepfe&&knoepfe.length?`<div class="row">${knoepfe.map(([beschriftung,funktion,klasse],nummer)=>`<button class="b ${klasse||''}" data-n="${nummer}">${beschriftung}</button>`).join('')}</div>`:''}</div></div>`;
-  box.querySelector('.kopf').onclick = () => box.classList.toggle('klein');
-  (knoepfe || []).forEach(([beschriftung, funktion], nummer) => box.querySelector(`[data-n="${nummer}"]`).onclick = funktion);
-  uebungPlatz()
+  // Einklappen über die Kopfzeile oder die Figur; eingeklappt bleibt nur die Figur, ein Tipp darauf öffnet die Blase wieder
+  const umschalten = () => box.classList.toggle('klein');
+  box.querySelector('.kopf').onclick = umschalten;
+  box.querySelector('img').onclick = umschalten;
+  (knoepfe || []).forEach(([beschriftung, funktion], nummer) => box.querySelector(`[data-n="${nummer}"]`).onclick = funktion)
 }
-
-// Das Spielfeld endet über der Sprechblase, damit sie (vor allem auf Handy und Tablet) keine Felder verdeckt.
-// Läuft bei jeder Größenänderung der Sprechblase (auch beim Ein- und Ausklappen und beim Ausblenden).
-function uebungPlatz() {
-  const box = $('ausb'),
-    ausschnitt = $('vp');
-  if (!box || !ausschnitt) return;
-  const imSpiel = box.classList.contains('on') && box.parentNode === $('stage') && box.offsetHeight > 0,
-    unten = imSpiel ? box.offsetHeight + 12 + 'px' : '';
-  if (ausschnitt.style.bottom === unten) return;
-  ausschnitt.style.bottom = unten;
-  if (ZUSTAND.scr === 'game') fit()
-}
-if (window.ResizeObserver) new ResizeObserver(() => uebungPlatz()).observe($('ausb'));
 
 // Knöpfe im Spiel: nicht freigegebene sperren, freigegebene hervorheben
 function uebungKnoepfe() {
