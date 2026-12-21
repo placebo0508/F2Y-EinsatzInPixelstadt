@@ -1474,6 +1474,35 @@ canvas.spange {
   flex: none
 }
 
+/* Uniform: Karte passt ins Fenster, nur die Listen scrollen */
+#uniform {
+  align-items: center;
+  justify-content: center;
+  overflow: hidden
+}
+
+#uniform .card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 32px);
+  min-height: 0
+}
+
+#uniform .card>* {
+  flex: none
+}
+
+#uniform .uniScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding-right: 4px;
+  overscroll-behavior: contain
+}
+
 .uniSpange {
   background: #1f2b4a;
   border: 3px solid var(--k);
