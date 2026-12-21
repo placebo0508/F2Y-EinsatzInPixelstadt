@@ -800,18 +800,24 @@ function draw() {
   if (ZUSTAND.sim) flowDraw(einsatz);
 
   const bilder = waermebild ? WAERMEBILD_FIGUREN : FIGUREN,
-    kriecht = kachel => !isOut(kachel) && einsatz.smoke[kachel] >= 2;
+    kriecht = kachel => !isOut(kachel) && einsatz.smoke[kachel] >= 2,
+    // Atemschutznotfall: Truppführer und Truppmann liegen am Boden, bis der Sicherheitstrupp sie holt
+    liegt = !!einsatz.notfall && !ZUSTAND.sim;
   einsatz.persons.forEach(person => {
     if (person.st === 'lying' && sichtbar[person.i]) figurZeichnen(waermebild ? WAERMEBILD_FIGUREN.pers : personBild(person, 'L'), person.i);
     if (person.st === 'crouch' && sichtbar[person.i]) figurZeichnen(waermebild ? WAERMEBILD_FIGUREN.adC : personBild(person, 'C'), person.i);
-    if (person.st === 'follow') figurZeichnen(person.k === 'child' ? (waermebild ? WAERMEBILD_FIGUREN.kid : person.hood ? FIGUREN.kidH : FIGUREN.kid) : (waermebild ? WAERMEBILD_FIGUREN.adU : personBild(person, 'U')), person.i, kriecht(person.i) ? 2 : 0)
+    // Beim Atemschutznotfall kauern mitgeführte Erwachsene neben dem liegenden Trupp und warten auf den Sicherheitstrupp
+    if (person.st === 'follow' && liegt && person.k !== 'child') figurZeichnen(waermebild ? WAERMEBILD_FIGUREN.adC : personBild(person, 'C'), person.i);
+    else if (person.st === 'follow') figurZeichnen(person.k === 'child' ? (waermebild ? WAERMEBILD_FIGUREN.kid : person.hood ? FIGUREN.kidH : FIGUREN.kid) : (waermebild ? WAERMEBILD_FIGUREN.adU : personBild(person, 'U')), person.i, kriecht(person.i) ? 2 : 0)
   });
   if (einsatz.cat && einsatz.cat.st === 'free' && sichtbar[einsatz.cat.i]) figurZeichnen(bilder.cat, einsatz.cat.i);
 
   if (!ZUSTAND.sim) {
     // Sicherheitstrupp: wartet auf der Plane oder läuft nach einem Mayday zum Trupp
-    figurZeichnen(FIGUREN.st1, einsatz.may ? einsatz.may.a : PLANE[0], -2);
-    figurZeichnen(FIGUREN.st2, einsatz.may ? einsatz.may.b : PLANE[1], -2)
+    // Beim Anlaufen blickt jeder in seine letzte Laufrichtung (st2 folgt st1 auf dessen vorigem Feld)
+    const sicherheitsTrupp = einsatz.may;
+    figurZeichnen(sicherheitsTrupp && sicherheitsTrupp.d ? FIGUREN.stD[sicherheitsTrupp.d] : FIGUREN.st1, sicherheitsTrupp ? sicherheitsTrupp.a : PLANE[0], -2);
+    figurZeichnen(sicherheitsTrupp && sicherheitsTrupp.db ? FIGUREN.stD[sicherheitsTrupp.db] : FIGUREN.st2, sicherheitsTrupp ? sicherheitsTrupp.b : PLANE[1], -2)
   }
 
   if (einsatz.rt) {
@@ -828,16 +834,17 @@ function draw() {
     }
   }
 
-  if (!ZUSTAND.sim) figurZeichnen(bilder.tmD[einsatz.dM || 'u'], einsatz.tm, kriecht(einsatz.tm) ? 3 : -2);
+  if (!ZUSTAND.sim) figurZeichnen(liegt ? bilder.tmL : bilder.tmD[einsatz.dM || 'u'], einsatz.tm, liegt ? 0 : kriecht(einsatz.tm) ? 3 : -2);
   if (einsatz.cat && einsatz.cat.st === 'carried') {
     const x = kachelSpalte(einsatz.tm) * KACHEL_PX,
       y = kachelZeile(einsatz.tm) * KACHEL_PX;
     kontext.drawImage(bilder.cat, 4, 4, 10, 12, x + 6, y - 2, 8, 10)
   }
-  if (!ZUSTAND.sim) figurZeichnen(bilder.tfD[einsatz.dF || 'u'], einsatz.tf, kriecht(einsatz.tf) ? 3 : -3);
+  if (!ZUSTAND.sim) figurZeichnen(liegt ? bilder.tfL : bilder.tfD[einsatz.dF || 'u'], einsatz.tf, liegt ? 0 : kriecht(einsatz.tf) ? 3 : -3);
   if (einsatz.carry >= 0) {
+    // Getragene Person: auf den Schultern, beim Atemschutznotfall liegt sie halb über dem Truppführer
     const person = einsatz.persons[einsatz.carry];
-    kontext.drawImage(waermebild ? WAERMEBILD_FIGUREN.pers : personBild(person, 'L'), kachelSpalte(einsatz.tf) * KACHEL_PX, kachelZeile(einsatz.tf) * KACHEL_PX - 9)
+    kontext.drawImage(waermebild ? WAERMEBILD_FIGUREN.pers : personBild(person, 'L'), kachelSpalte(einsatz.tf) * KACHEL_PX, kachelZeile(einsatz.tf) * KACHEL_PX - (liegt ? 5 : 9))
   }
 
   // Nebel: Unerkundetes schwarz, gerade nicht Sichtbares abgedunkelt; die Außenwände mit Fenstern und Haustür sieht man immer (von draußen)
