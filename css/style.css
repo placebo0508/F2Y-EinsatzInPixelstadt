@@ -1491,6 +1491,22 @@ canvas.spange {
   margin-top: 8px
 }
 
+/* Handy und Tablet: Sprechblase niedrig halten, langer Text scrollt */
+@media (max-width:860px), (max-height:700px) {
+  #stage>.ausb .txt {
+    max-height: 19vh;
+    overflow-y: auto
+  }
+
+  #stage>.ausb>img {
+    width: 44px
+  }
+
+  #stage>.ausb .bub {
+    font-size: 14px
+  }
+}
+
 .ausb.halt .bub {
   border-color: #e82a2a;
   background: #ffe6dc
