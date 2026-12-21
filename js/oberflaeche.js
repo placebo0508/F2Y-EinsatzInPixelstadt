@@ -1200,7 +1200,8 @@ function renderTitle() {
   }
 
   $('uniTxt').textContent = 'Abzeichen: ' + abzeichenAnzahl();
-  $('uebTxt').textContent = `Atemschutz-Grundausbildung · ${uebungFertig().length} von ${STATIONEN.length} Stationen`;
+  $('uebTxt').textContent = `${uebungFertig().length} von ${STATIONEN.length}`;
+  $('uebTxt2').textContent = `Stationen: ${uebungFertig().length} von ${STATIONEN.length}`;
   $('who').innerHTML = profil.name || profil.ff ? `<b>${htmlSicher(profil.name||'')}</b>${profil.ff?' · '+htmlSicher(profil.ff):''}` : ''
 }
 

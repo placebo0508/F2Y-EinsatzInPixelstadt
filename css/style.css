@@ -1191,6 +1191,89 @@ h3 {
   margin: 2px 0 0
 }
 
+.trank>div {
+  flex: 1;
+  min-width: 0
+}
+
+/* „Uniform ansehen“ sitzt in der Dienstgradkarte */
+.trank {
+  flex-wrap: wrap
+}
+
+.trank #bUni {
+  flex: 1 1 100%;
+  min-height: 38px
+}
+
+.trank #bUni small {
+  opacity: .7
+}
+
+/* Startbildschirm */
+#splash {
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden
+}
+
+#splash .bgi {
+  filter: brightness(.6)
+}
+
+.splashK {
+  position: relative;
+  text-align: center;
+  padding: 22px 26px 26px;
+  width: min(600px, 92vw);
+  background: rgba(20, 13, 36, .82);
+  border: 3px solid var(--k);
+  border-radius: 14px;
+  box-shadow: 0 8px 0 var(--k)
+}
+
+#splash h1 {
+  font-size: clamp(64px, 18vw, 120px);
+  color: var(--yel);
+  text-shadow: 0 5px 0 #a01818, 0 9px 0 var(--k);
+  letter-spacing: .02em
+}
+
+#splash .h1s {
+  margin: 0 0 18px;
+  font-size: clamp(22px, 5.5vw, 34px);
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-shadow: 0 3px 0 var(--k)
+}
+
+#splash .sub {
+  font-size: 17px
+}
+
+.tippen {
+  margin-top: 24px;
+  font-size: 22px;
+  color: var(--yel);
+  text-shadow: 0 2px 0 var(--k);
+  animation: tippenBlink 1.2s steps(2, jump-none) infinite
+}
+
+@keyframes tippenBlink {
+  50% {
+    opacity: 0
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .tippen {
+    animation: none
+  }
+}
+
 /* Bonus-Knopf und Bonus-Fenster */
 .bonusb {
   justify-content: center;
@@ -1200,7 +1283,8 @@ h3 {
   opacity: .85
 }
 
-#bonus {
+#bonus,
+#lehrgang {
   position: fixed;
   inset: 0;
   background: rgba(10, 6, 20, .8);
@@ -1211,11 +1295,13 @@ h3 {
   z-index: 30
 }
 
-#bonus.on {
+#bonus.on,
+#lehrgang.on {
   display: flex
 }
 
-#bonus .card {
+#bonus .card,
+#lehrgang .card {
   display: grid;
   gap: 10px;
   max-width: 420px

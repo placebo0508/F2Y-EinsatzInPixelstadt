@@ -13,15 +13,25 @@
     <link rel="stylesheet" href="css/style.css">
   </head>
   <body>
-    <!-- Aufbau: Bildschirme prof (Profil), title, pack (Gerätehaus), game, report; dazu Hilfe und Pager.
-        Die Spiellogik liegt in js/, Bilder in img/. -->
+    <!-- Aufbau: Bildschirme splash (Startbildschirm), prof (Profil), title (Hauptmenü), pack (Gerätehaus), game, report;
+        dazu Hilfe und Pager. Die Spiellogik liegt in js/, Bilder in img/. -->
+
+    <!-- Startbildschirm: nur beim Öffnen des Spiels, ein Tipp geht weiter -->
+    <section id="splash" class="scr">
+      <img class="bgi" src="img/titel.webp" alt="">
+      <div class="splashK">
+        <h1>F2Y</h1>
+        <p class="h1s">Feuer in Pixelstadt</p>
+        <p class="sub">Feuerwehr-Taktik in Runden. Personen retten, Feuer löschen, Rauch eindämmen – und dabei die Atemluft im Blick behalten.</p>
+        <p class="tippen">Tippen zum Starten</p>
+      </div>
+    </section>
 
     <section id="title" class="scr">
       <img class="bgi" id="bgT" src="img/titel.webp" alt="">
       <div class="card">
         <h1>F2Y</h1>
         <p class="h1s">Feuer in Pixelstadt</p>
-        <p class="sub">Feuerwehr-Taktik in Runden. Personen retten, Feuer löschen, Rauch eindämmen – und dabei die Atemluft im Blick behalten.</p>
         <div class="trank">
           <canvas id="tbadge"></canvas>
           <div>
@@ -31,14 +41,11 @@
             <span id="tlives"></span>
             <small id="tdiff"></small>
           </div>
+          <button class="b" id="bUni"><span>Uniform ansehen</span><small id="uniTxt">Abzeichen: 0</small></button>
         </div>
+        <button class="b" id="bUeb"><span>Atemschutzlehrgang</span><small id="uebTxt"></small></button>
         <button class="b pri" id="bStart"><span>Zum Dienst</span><small id="bestTxt"></small></button>
-        <div class="row">
-          <button class="b" id="bHelp1" style="flex:1"><span>So wird gespielt</span><small>Regeln</small></button>
-          <button class="b" id="bProf" style="flex:1"><span>Profil</span><small>Name, Wehr</small></button>
-        </div>
-        <button class="b" id="bUni"><span>Uniform ansehen</span><small id="uniTxt">Abzeichen: 0</small></button>
-        <button class="b" id="bUeb"><span>Atemschutzlehrgang</span><small id="uebTxt">Atemschutz-Grundausbildung</small></button>
+        <button class="b" id="bProf"><span>Profil</span><small>Name, Wehr, Schwierigkeit</small></button>
         <button class="b bonusb" id="bBonus">Bonus</button>
       </div>
     </section>
@@ -222,19 +229,29 @@
       </div>
     </div>
 
+    <!-- Atemschutzlehrgang: Theorie (Hilfe „So wird gespielt“) oder Praxis (Stationen) -->
+    <div id="lehrgang">
+      <div class="card">
+        <h2 style="color:var(--yel)">Atemschutzlehrgang</h2>
+        <button class="b" id="bHelp1"><span>Theorieunterricht</span><small>So wird gespielt – alle Regeln</small></button>
+        <button class="b" id="bPraxis"><span>Praxis</span><small id="uebTxt2">Stationen</small></button>
+        <button class="b c" id="bLehrgangX">Schließen</button>
+      </div>
+    </div>
+
     <!-- Ausbilder im Atemschutzlehrgang: wandert ins Gerätehaus oder aufs Spielfeld -->
     <div class="ausb" id="ausb"></div>
 
-    <!-- Nach dem ersten Dienstantritt: erst zum Atemschutzlehrgang? -->
+    <!-- Nach dem ersten Dienstantritt: Erfahrung oder Grundlehrgang? -->
     <div id="uebFrage">
       <div class="card">
         <h2 style="color:var(--yel)">Atemschutzlehrgang</h2>
         <div class="lgm">
           <img src="img/zf.webp" alt="Ausbilder">
-          <div class="bub"><p>Gude, ich bin <b>Fabian Meißner</b>, euer Ausbilder. Bevor ihr zum ersten Einsatz fahrt: Wollt ihr erst in die Atemschutz-Übungsanlage?</p></div>
+          <div class="bub"><p id="uebFrageTxt"></p></div>
         </div>
-        <button class="b pri" id="bUebJa"><span>Erst zum Atemschutzlehrgang</span><small>12 Stationen</small></button>
-        <button class="b" id="bUebNein"><span>Direkt zum Dienst</span><small>geht auch später</small></button>
+        <button class="b pri" id="bUebJa"><span>Grundlehrgang</span><small>12 Stationen in der Übungsanlage</small></button>
+        <button class="b" id="bUebNein"><span>Ich habe Erfahrung</span><small>Der Lehrgang geht auch später</small></button>
       </div>
     </div>
 

@@ -12,7 +12,7 @@ let zeichenTakt = null;
 // Schaltet die passenden Bereiche sichtbar, hält laufende Zeitgeber an und baut den neuen Bildschirm auf (im Spiel samt Zeichenschleife).
 function show(bildschirm) {
   ZUSTAND.scr = bildschirm;
-  ['prof', 'title', 'uniform', 'uebSel', 'pack', 'game', 'report'].forEach(elementId => $(elementId).classList.toggle('on', elementId === bildschirm));
+  ['splash', 'prof', 'title', 'uniform', 'uebSel', 'pack', 'game', 'report'].forEach(elementId => $(elementId).classList.toggle('on', elementId === bildschirm));
 
   clearInterval(zeichenTakt);
   clearTimeout(BOT.tm);
@@ -395,8 +395,11 @@ $('bProfOk').onclick = () => {
 
   saveStore();
   show('title');
-  // Neues Profil ohne Atemschutzlehrgang: Ausbilder fragt, ob es erst in die Übungsanlage geht
-  if (neuesProfil && !uebungFertig().length) $('uebFrage').classList.add('on')
+  // Neues Profil ohne Atemschutzlehrgang: Ausbilder fragt nach Erfahrung oder Grundlehrgang
+  if (neuesProfil && !uebungFertig().length) {
+    $('uebFrageTxt').innerHTML = `Willkommen in der ${htmlSicher(wehrImDativ(SPIELSTAND.prof.ff))}! Hast du bereits Erfahrung oder brauchst du den Grundlehrgang?`;
+    $('uebFrage').classList.add('on')
+  }
 };
 $('bNew').onclick = () => {
   if (!neustartGedrueckt) {
@@ -552,7 +555,10 @@ $('bHome').onclick = () => {
 // Blendet das Hilfe-Fenster „So wird gespielt“ ein oder aus.
 // Schaltet dazu die CSS-Klasse 'on' des Fensters.
 const helpOn = sichtbar => $('help').classList.toggle('on', sichtbar);
-$('bHelp1').onclick = () => helpOn(true);
+$('bHelp1').onclick = () => {
+  lehrgangOn(false);
+  helpOn(true)
+};
 $('bHelp2').onclick = () => helpOn(true);
 $('bHelpX').onclick = () => helpOn(false);
 $('help').onclick = ereignis => {
@@ -758,10 +764,21 @@ function start(gesichert) {
       ZUSTAND.m = null;
       ZUSTAND.scr = 'uebSel'
     }
-  } else if (!SPIELSTAND.prof.set) ZUSTAND.scr = 'prof';
+  } else ZUSTAND.scr = 'splash';
 
   show(ZUSTAND.scr)
 }
+
+// Startbildschirm: Ein Tipp (oder eine Taste) schaltet still den Ton frei und führt zum Profil (neu) bzw. ins Hauptmenü.
+function splashWeiter() {
+  if (ZUSTAND.scr !== 'splash') return;
+  audioKontext();
+  show(SPIELSTAND.prof.set ? 'title' : 'prof')
+}
+$('splash').onclick = splashWeiter;
+document.addEventListener('keydown', ereignis => {
+  if (ZUSTAND.scr === 'splash' && !ereignis.repeat) splashWeiter()
+});
 window.claude?.hot?.snapshot?.(() => ({
   S: ZUSTAND
 }));

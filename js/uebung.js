@@ -917,7 +917,24 @@ $('uebListe').onclick = ereignis => {
   if (knopf && !knopf.disabled) uebungStarten(+knopf.dataset.st)
 };
 $('bUebZurueck').onclick = () => show('title');
-$('bUeb').onclick = () => show('uebSel');
+// Hauptmenü: Popup „Atemschutzlehrgang“ mit Theorie (Hilfe, siehe start.js) und Praxis (Stationen)
+const lehrgangOn = sichtbar => $('lehrgang').classList.toggle('on', sichtbar);
+$('bUeb').onclick = () => lehrgangOn(true);
+$('bLehrgangX').onclick = () => lehrgangOn(false);
+$('lehrgang').onclick = ereignis => {
+  if (ereignis.target.id === 'lehrgang') lehrgangOn(false)
+};
+$('bPraxis').onclick = () => {
+  lehrgangOn(false);
+  show('uebSel')
+};
+
+// Wehrname für „Willkommen in der …“: „Freiwillige Feuerwehr X“ → „Freiwilligen Feuerwehr X“; ohne Namen „Feuerwehr“
+function wehrImDativ(wehr) {
+  wehr = (wehr || '').trim();
+  if (!wehr) return 'Feuerwehr';
+  return wehr.replace(/^(Freiwillige|Freiwilliger)\s/i, 'Freiwilligen ').replace(/^Die\s/i, '')
+}
 $('bUebJa').onclick = () => {
   $('uebFrage').classList.remove('on');
   show('uebSel')
