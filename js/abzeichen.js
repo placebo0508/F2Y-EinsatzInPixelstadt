@@ -606,8 +606,10 @@ function renderUniform() {
 function abzeichenBerichtHtml(neu) {
   if (!neu || !neu.length) return '';
   return `<h3>Abzeichen erhalten</h3><div class="abzNeu">${neu.map(({ id, stufe }, i) => {
-    const a = abzeichenDaten(id);
-    return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${a.text}</small></div></div>`
+    const a = abzeichenDaten(id),
+      // Stufen-Abzeichen mit Zählerstand und nächster Stufe, z. B. „Einsätze gespielt: 10 / 25 bis Silber“
+      text = a.stufen || a.schwer ? abzeichenFortschritt(a, { stufe }) : a.text;
+    return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${text}</small></div></div>`
   }).join('')}</div>`
 }
 
