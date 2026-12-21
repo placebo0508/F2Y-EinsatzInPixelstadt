@@ -45,6 +45,16 @@ const EMBLEME = {
     '.kGzGk.',
     '..kzk..',
     '..kkk..'],
+  // Ritterschild mit rotem Kreuz (Unverwundbar), Schildfläche in der Metallfarbe der Stufe
+  ritterschild: [
+    'kkkkkkk',
+    'kMMrmdk',
+    'kMMrmdk',
+    'krrrrrk',
+    'kMMrmdk',
+    '.kMrdk.',
+    '..kmk..',
+    '...k...'],
   // Dickes rotes Plus (Ersthelfer)
   kreuz: [
     '..kkkkk..',
@@ -337,7 +347,7 @@ const ABZEICHEN = [
   { id: 'ehren', name: 'Brandschutzehrenzeichen', band: 'ehren', emblem: 'eiche', text: 'Brände gelöscht', stufen: [5, 10, 25, 50] },
   { id: 'fitness', name: 'Feuerwehr-Fitnessabzeichen', band: 'retten', emblem: 'hantel', text: 'Felder mit einer Person getragen', stufen: [25, 75, 150, 300] },
   { id: 'regelfest', name: 'Regelfest', band: 'luft', emblem: 'haken', text: 'Einsätze am Stück ohne Regelverstoß', stufen: [3, 5, 10, 20] },
-  { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'helm', text: 'Einsätze am Stück ohne Lebensverlust', stufen: [3, 5, 10, 20] },
+  { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'ritterschild', text: 'Einsätze am Stück ohne Lebensverlust', stufen: [3, 5, 10, 20] },
   { id: 'em_efh', name: 'Einsatzmedaille Einfamilienhaus', band: 'einsatz', emblem: 'efh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
   { id: 'em_mfh', name: 'Einsatzmedaille Mehrfamilienhaus', band: 'einsatz', emblem: 'mfh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
   { id: 'em_keller', name: 'Einsatzmedaille Kellerbrand', band: 'einsatz', emblem: 'keller', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
