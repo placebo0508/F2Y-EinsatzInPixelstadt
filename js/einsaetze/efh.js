@@ -146,7 +146,7 @@ LEVELS.efh = {
     [4, 11],
     [7, 4],
     [9, 12],
-    [12, 12]
+    [11, 11]
   ],
   katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
   nb: '„Der Kleine versteckt sich immer, wenn er Angst hat. Bitte holen Sie ihn raus!“',

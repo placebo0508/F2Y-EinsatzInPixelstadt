@@ -61,7 +61,8 @@ const personAt = kachel => ZUSTAND.m.persons.find(person => (person.st === 'lyin
 
 // Entscheidet, ob der Trupp diese Kachel für die Wegsuche nutzen darf.
 // Verlangt begehbar, schon gesehen (oder draußen) und keine liegende Person im Weg.
-const canWalk = kachel => walkable(kachel) && (ZUSTAND.m.seen[kachel] || isOut(kachel)) && !lyingAt(kachel);
+// Felder mit Personen (auch liegenden) darf der Trupp betreten.
+const canWalk = kachel => walkable(kachel) && (ZUSTAND.m.seen[kachel] || isOut(kachel));
 
 // Prüft, ob sich Rauch auf dieser Kachel ausbreiten kann.
 // Boden und Straße immer, Türen nur offen und ohne Rauchvorhang, alles andere nie.

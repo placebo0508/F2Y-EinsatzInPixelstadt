@@ -1209,7 +1209,9 @@ function fensterStandorte(fenster) {
   return plaetze
 }
 
-// Einen „Hingehen“-Knopf für den kürzesten Weg zu einer der angegebenen Kacheln bauen.
+// Einen „Hierhin gehen“-Knopf für den kürzesten Weg zu einer der angegebenen Kacheln bauen
+// (für Ziele, die man nicht selbst betreten kann, z. B. Türen, Möbel, Fenster, Feuer).
+// hin: 1 markiert ihn, damit kachelAktionen() ihn weglässt, wenn es schon den normalen Geh-Knopf gibt.
 // Sucht per dijkstra() den Weg, simuliert ihn und liefert einen Knopf mit Kosten oder Sperrgrund (null, wenn man schon dort steht).
 function hingehenKnopf(kacheln) {
   const einsatz = ZUSTAND.m,
@@ -1218,13 +1220,15 @@ function hingehenKnopf(kacheln) {
 
   const ergebnis = dijkstra(einsatz.tf, kachel => zielMenge.has(kachel));
   if (!ergebnis) return {
-    l: 'Hingehen',
+    l: 'Hierhin gehen',
+    hin: 1,
     dis: 'Kein bekannter Weg'
   };
 
   const simulation = wegProbelauf(ergebnis.path);
   return {
-    l: simulation.k && simulation.k < ergebnis.path.length ? `Hingehen (${simulation.k} von ${ergebnis.path.length} Feldern)` : 'Hingehen',
+    l: simulation.k && simulation.k < ergebnis.path.length ? `Gehen (${simulation.k} von ${ergebnis.path.length} Feldern)` : 'Hierhin gehen',
+    hin: 1,
     ap: simulation.ap,
     air: simulation.air,
     go: 1,
@@ -1234,7 +1238,7 @@ function hingehenKnopf(kacheln) {
 }
 
 // Die Handlungen für die ausgewählte Kachel zusammenstellen (Tür, Fenster, Person, Möbel, Feuer, Laufen …).
-// Prüft nacheinander, was auf der Kachel ist, und legt für jede passende Handlung einen Knopf oder einen „Hingehen“-Knopf an.
+// Prüft nacheinander, was auf der Kachel ist, und legt für jede passende Handlung einen Knopf oder einen „Hierhin gehen“-Knopf an.
 function kachelAktionen() {
   if (ZUSTAND.sim) return simOptions();
 
@@ -1250,9 +1254,11 @@ function kachelAktionen() {
   if (!bekannt) return knoepfe;
 
   // Einen Knopf nur dann anhängen, wenn es ihn gibt.
-  // Überspringt null (z. B. von hingehenKnopf(), wenn man schon dort steht).
+  // Überspringt null (z. B. von hingehenKnopf(), wenn man schon dort steht) und
+  // einen zweiten Geh-Knopf, wenn man das Feld selbst betreten kann: Es gibt nur eine Art hinzugehen.
+  const laufKnopfDa = canWalk(kachel) && kachel !== einsatz.tf;
   const hinzufuegen = knopf => {
-    if (knopf) knoepfe.push(knopf)
+    if (knopf && !(knopf.hin && laufKnopfDa)) knoepfe.push(knopf)
   };
 
   // Laufen
