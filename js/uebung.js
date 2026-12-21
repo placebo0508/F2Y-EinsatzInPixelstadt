@@ -716,12 +716,10 @@ function uebungNachbesprechung() {
     explosion = einsatz.pen.durch > 0,
     flashover = Object.keys(einsatz.fo || {}).length > 0,
     luftLeer = einsatz.air <= 0;
+  // Bestanden ist, wer die Person lebend rettet und das Feuer löscht. Alles andere sind Hinweise.
   const punkte = [
     [gerettet, gerettet ? `Person gerettet, Zustand ${zustand} %` : person.st === 'out' ? 'Person nur tot geborgen' : 'Person nicht gerettet'],
-    [feuerAus, feuerAus ? 'Feuer gelöscht' : 'Das Feuer brennt noch'],
-    [draussen && !luftLeer, luftLeer ? 'Luft leer – der Sicherheitstrupp musste euch holen' : draussen ? 'Sicher wieder draußen' : 'Einsatz mitten im Gebäude abgebrochen'],
-    [!explosion, explosion ? 'Rauchgasexplosion: heiße Tür ungekühlt geöffnet' : 'Keine Rauchgasexplosion'],
-    [!flashover, flashover ? 'Flashover im Brandraum' : 'Kein Flashover']
+    [feuerAus, feuerAus ? 'Feuer gelöscht' : 'Das Feuer brennt noch']
   ];
   const bestanden = punkte.every(([gut]) => gut);
 
@@ -729,6 +727,10 @@ function uebungNachbesprechung() {
   const hinweise = [],
     ungeprueft = Object.values(einsatz.doors).filter(tuer => tuer.trupp && !tuer.chk).length,
     kontaminiert = Object.keys(einsatz.kontRaum || {}).length;
+  if (luftLeer) hinweise.push('Luft leer – der Sicherheitstrupp musste euch holen');
+  else if (!draussen) hinweise.push('Einsatz mitten im Gebäude abgebrochen');
+  if (explosion) hinweise.push('Rauchgasexplosion: heiße Tür ungekühlt geöffnet');
+  if (flashover) hinweise.push('Flashover im Brandraum');
   if (ungeprueft) hinweise.push(`${ungeprueft === 1 ? 'Eine Tür' : ungeprueft + ' Türen'} ohne Prüfung geöffnet`);
   if (einsatz.pen.regel) hinweise.push(`Abstandsregel ${einsatz.pen.regel}× verletzt (mehr als 3 Felder vom Strahlrohr)`);
   if (kontaminiert) hinweise.push(`Kontamination: ${kontaminiert} ${kontaminiert === 1 ? 'Raum' : 'Räume'} verraucht`);
