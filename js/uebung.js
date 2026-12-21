@@ -147,17 +147,17 @@ const STATIONEN = [{
     kit: {
       schlauch: 1
     },
-    merk: 'Packt, was die Lage verlangt – jedes Kilo kostet Luft. Vor dem Einsatz: Kurzprüfung, dann bei der Atemschutzüberwachung anmelden.',
+    merk: 'Pack, was die Lage verlangt – jedes Kilo kostet Luft. Vor dem Einsatz: Kurzprüfung, dann bei der Atemschutzüberwachung anmelden.',
     schritte: [{
-      text: 'Gude, ich bin <b>Fabian Meißner</b>, euer Ausbilder. Bevor es reingeht, wird gepackt. Alles, was ihr mitnehmt, wiegt – und je 12,5 kg braucht ihr jede Runde 1 bar mehr Luft.<br><b>Aufgabe:</b> Packt <b>2 C-Schläuche</b> und die <b>Wärmebildkamera</b> ein und rückt aus.',
+      text: 'Gude, ich bin <b>Fabian Meißner</b>, dein Ausbilder. Bevor es reingeht, wird gepackt. Alles, was du mitnimmst, wiegt – und je 12,5 kg brauchst du jede Runde 1 bar mehr Luft.<br><b>Aufgabe:</b> Pack <b>2 C-Schläuche</b> und die <b>Wärmebildkamera</b> ein und rück aus.',
       ausruecken: kit => {
         const fehlt = [];
         if (kit.schlauch < 2) fehlt.push('2 C-Schläuche');
         if (!kit.wbk) fehlt.push('die Wärmebildkamera');
-        return fehlt.length ? `Halt! Es fehlen noch ${fehlt.join(' und ')}. Mit „+“ packt ihr ein.` : ''
+        return fehlt.length ? `Halt! Es fehlen noch ${fehlt.join(' und ')}. Mit „+“ packst du ein.` : ''
       }
     }, {
-      text: 'Gut gepackt. Vor jedem Einsatz kommt die <b>Einsatzkurzprüfung</b>: Flaschendruck ablesen, Maske dicht, Warnsignal hören.<br><b>Aufgabe:</b> Tippt auf „Einsatzkurzprüfung“.',
+      text: 'Gut gepackt. Vor jedem Einsatz kommt die <b>Einsatzkurzprüfung</b>: Flaschendruck ablesen, Maske dicht, Warnsignal hören.<br><b>Aufgabe:</b> Tipp auf „Einsatzkurzprüfung“.',
       knoepfe: [{
         l: 'Einsatzkurzprüfung',
         note: 'Druck · Dichtheit · Warnsignal',
@@ -168,7 +168,7 @@ const STATIONEN = [{
       }],
       fertig: () => UEBUNG.merk.ekp
     }, {
-      text: '300 bar – das zeigt auch euer <b>Manometer</b>. Wann ihr umkehren müsst, sagt euch die Atemschutzüberwachung per Funk. Bei 55 bar pfeift das Warnsignal.<br><b>Aufgabe:</b> Meldet euch bei der Atemschutzüberwachung an.',
+      text: '300 bar – das zeigt auch dein <b>Manometer</b>. Wann du umkehren musst, sagt dir die Atemschutzüberwachung per Funk. Bei 55 bar pfeift das Warnsignal.<br><b>Aufgabe:</b> Melde dich bei der Atemschutzüberwachung an.',
       knoepfe: [{
         l: 'Bei der Atemschutzüberwachung anmelden',
         note: 'Name, Druck, Uhrzeit',
@@ -188,16 +188,16 @@ const STATIONEN = [{
     },
     merk: 'Jede Runde hat 6 AP, bis zu 3 wandern mit. Wer mit 3 AP oder mehr beendet, verschnauft und spart Luft.',
     schritte: [{
-      text: 'Im Einsatz läuft alles in Runden. Jede Runde hat euer Trupp <b>6 Aktionspunkte (AP)</b>. Ein Schritt kostet 1 AP, im dichten Rauch kriecht ihr: 2 AP.<br><b>Aufgabe:</b> Tippt das blau markierte Feld im Gang an und geht hin.',
+      text: 'Im Einsatz läuft alles in Runden. Jede Runde hat dein Trupp <b>6 Aktionspunkte (AP)</b>. Ein Schritt kostet 1 AP, im dichten Rauch kriechst du: 2 AP.<br><b>Aufgabe:</b> Tipp das blau markierte Feld im Gang an und geh hin.',
       ziel: () => [[11, 10]],
       erlaubt: ['gehen'],
       fertig: einsatz => einsatz.tf === uebFeld(11, 10)
     }, {
-      text: 'Die gelben Punkte zeigen eure AP. Übrige AP – höchstens 3 – nehmt ihr in die nächste Runde mit. Wer mit <b>3 AP oder mehr</b> beendet, <b>verschnauft</b> und braucht weniger Luft.<br><b>Aufgabe:</b> Beendet die Runde.',
+      text: 'Die gelben Punkte zeigen deine AP. Übrige AP – höchstens 3 – nimmst du in die nächste Runde mit. Wer mit <b>3 AP oder mehr</b> beendet, <b>verschnauft</b> und braucht weniger Luft.<br><b>Aufgabe:</b> Beende die Runde.',
       erlaubt: ['Runde beenden'],
       fertig: einsatz => einsatz.round > UEBUNG.beginn.round
     }, {
-      text: 'Längere Wege geht ihr über mehrere Runden – der Trupp läuft dann von selbst, bis etwas passiert.<br><b>Aufgabe:</b> Geht bis zur Markierung am Ende des Gangs.',
+      text: 'Längere Wege gehst du über mehrere Runden – der Trupp läuft dann von selbst, bis etwas passiert.<br><b>Aufgabe:</b> Geh bis zur Markierung am Ende des Gangs.',
       ziel: () => [[1, 7]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.tf === uebFeld(1, 7)
@@ -209,24 +209,24 @@ const STATIONEN = [{
       schlauch: 1
     },
     kurz: 'Schlauchlänge, Strahlrohr ablegen, 3-Felder-Regel',
-    merk: 'Der Schlauch ist euer Rückweg. Grundsatz ist, immer das Strahlrohr bei der Hand zu haben – höchstens 3 Felder entfernt – oder eine Leine, die euch wenigstens den Rückweg sichert.',
+    merk: 'Der Schlauch ist dein Rückweg. Grundsatz ist, immer das Strahlrohr bei der Hand zu haben – höchstens 3 Felder entfernt – oder eine Leine, die dir wenigstens den Rückweg sichert.',
     schritte: [{
-      text: 'Euer Schlauch liegt hinter euch und zeigt immer den Rückweg. Heute habt ihr nur <b>einen C-Schlauch: 15 m</b>.<br><b>Aufgabe:</b> Geht in den Übungsraum oben links.',
+      text: 'Dein Schlauch liegt hinter dir und zeigt immer den Rückweg. Heute hast du nur <b>einen C-Schlauch: 15 m</b>.<br><b>Aufgabe:</b> Geh in den Übungsraum oben links.',
       ziel: () => [[2, 3]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => hoseLen() >= einsatz.maxHose || MAP[einsatz.tf].room === 'raum1'
     }, {
-      text: 'Der Schlauch ist zu Ende, bis in den Raum reicht er nicht. Ihr dürft das <b>Strahlrohr ablegen</b> und ohne es weitergehen.<br><b>Aufgabe:</b> Legt das Strahlrohr ab.',
+      text: 'Der Schlauch ist zu Ende, bis in den Raum reicht er nicht. Du darfst das <b>Strahlrohr ablegen</b> und ohne es weitergehen.<br><b>Aufgabe:</b> Leg das Strahlrohr ab.',
       erlaubt: ['Strahlrohr ablegen'],
       fertig: einsatz => !einsatz.nozzle
     }, {
-      text: 'Ohne Strahlrohr gilt: höchstens <b>3 Felder</b> vom Strahlrohr weg. Am Schlauch entlang dürft ihr immer zurück.<br><b>Aufgabe:</b> Geht bis in die Tür des Übungsraums – nicht weiter als 3 Felder.',
+      text: 'Ohne Strahlrohr gilt: höchstens <b>3 Felder</b> vom Strahlrohr weg. Am Schlauch entlang darfst du immer zurück.<br><b>Aufgabe:</b> Geh bis in die Tür des Übungsraums – nicht weiter als 3 Felder.',
       ziel: () => [[2, 5]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.tf === uebFeld(2, 5) || MAP[einsatz.tf].room === 'raum1',
-      fehler: () => offLine() ? 'Halt! Ihr seid mehr als 3 Felder vom Strahlrohr weg. Grundsatz ist, immer das Strahlrohr bei der Hand zu haben oder eine Leine, die euch wenigstens den Rückweg sichert – sonst findet ihr im Rauch nicht zurück.' : ''
+      fehler: () => offLine() ? 'Halt! Du bist mehr als 3 Felder vom Strahlrohr weg. Grundsatz ist, immer das Strahlrohr bei der Hand zu haben oder eine Leine, die dir wenigstens den Rückweg sichert – sonst findest du im Rauch nicht zurück.' : ''
     }, {
-      text: 'Gut. Ohne Strahlrohr könnt ihr kein Feuer löschen.<br><b>Aufgabe:</b> Geht zurück zum Strahlrohr und nehmt es auf.',
+      text: 'Gut. Ohne Strahlrohr kannst du kein Feuer löschen.<br><b>Aufgabe:</b> Geh zurück zum Strahlrohr und nimm es auf.',
       ziel: einsatz => [[kachelSpalte(einsatz.noz), kachelZeile(einsatz.noz)]],
       erlaubt: ['gehen', 'Strahlrohr aufnehmen', 'Runde beenden'],
       fertig: einsatz => einsatz.nozzle,
@@ -240,27 +240,27 @@ const STATIONEN = [{
       schlauch: 2,
       wbk: 1
     },
-    merk: 'Im dichten Rauch seht ihr fast nichts. Die Wärmebildkamera gezielt einschalten und wieder aus – der Akku hält 12 Runden.',
+    merk: 'Im dichten Rauch siehst du fast nichts. Die Wärmebildkamera gezielt einschalten und wieder aus – der Akku hält 12 Runden.',
     aufbau: einsatz => {
       uebRauch(einsatz, 'rauch', 3);
       uebTuer(einsatz, 3, 8).st = 'closed';
       uebPuppe(einsatz, 1, 12)
     },
     schritte: [{
-      text: 'Rauch nimmt euch die Sicht. Im dichten Rauch seht ihr nur, was direkt neben euch ist. Hinter der Tür unten links liegt der <b>Rauchraum</b>.<br><b>Aufgabe:</b> Geht zur Tür und öffnet sie.',
+      text: 'Rauch nimmt dir die Sicht. Im dichten Rauch siehst du nur, was direkt neben dir ist. Hinter der Tür unten links liegt der <b>Rauchraum</b>.<br><b>Aufgabe:</b> Geh zur Tür und öffne sie.',
       ziel: () => [[3, 8]],
       erlaubt: ['gehen', 'Runde beenden', 'Tür öffnen', 'öffnen'],
       fertig: einsatz => uebTuer(einsatz, 3, 8).st === 'open'
     }, {
-      text: 'Seht ihr was? Kaum. Hier hilft die <b>Wärmebildkamera</b>: Sie sieht durch Rauch, zeigt Personen und Glut. Einschalten kostet 1 AP.<br><b>Aufgabe:</b> Schaltet das Wärmebild an.',
+      text: 'Siehst du was? Kaum. Hier hilft die <b>Wärmebildkamera</b>: Sie sieht durch Rauch, zeigt Personen und Glut. Einschalten kostet 1 AP.<br><b>Aufgabe:</b> Schalte das Wärmebild an.',
       erlaubt: ['Wärmebild an'],
       fertig: einsatz => einsatz.wbk
     }, {
-      text: 'Irgendwo im Rauchraum liegt unsere Übungspuppe.<br><b>Aufgabe:</b> Sucht sie mit dem Wärmebild.',
+      text: 'Irgendwo im Rauchraum liegt unsere Übungspuppe.<br><b>Aufgabe:</b> Such sie mit dem Wärmebild.',
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.persons.some(person => einsatz.vis[person.i])
     }, {
-      text: 'Da liegt sie. Ohne Kamera hättet ihr sie erst gesehen, wenn ihr direkt danebensteht. Der Akku hält aber nur <b>12 Runden</b>.<br><b>Aufgabe:</b> Schaltet das Wärmebild wieder aus.',
+      text: 'Da liegt sie. Ohne Kamera hättest du sie erst gesehen, wenn du direkt danebenstehst. Der Akku hält aber nur <b>12 Runden</b>.<br><b>Aufgabe:</b> Schalte das Wärmebild wieder aus.',
       erlaubt: ['Wärmebild aus'],
       fertig: einsatz => !einsatz.wbk
     }]
@@ -280,27 +280,27 @@ const STATIONEN = [{
       einsatz.heat.brand = 9
     },
     schritte: [{
-      text: 'Hinter einer geschlossenen Tür kann alles sein. Darum: <b>erst prüfen</b> – mit dem Handrücken oder der Wärmebildkamera.<br><b>Aufgabe:</b> Prüft die Tür zum Übungsraum oben links.',
+      text: 'Hinter einer geschlossenen Tür kann alles sein. Darum: <b>erst prüfen</b> – mit dem Handrücken oder der Wärmebildkamera.<br><b>Aufgabe:</b> Prüf die Tür zum Übungsraum oben links.',
       ziel: () => [[2, 5]],
       erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen'],
       fertig: einsatz => !!uebTuer(einsatz, 2, 5).chk
     }, {
-      text: 'Kalt – dahinter brennt es nicht.<br><b>Aufgabe:</b> Öffnet die Tür.',
+      text: 'Kalt – dahinter brennt es nicht.<br><b>Aufgabe:</b> Öffne die Tür.',
       erlaubt: ['Tür öffnen', 'Runde beenden'],
       fertig: einsatz => uebTuer(einsatz, 2, 5).st === 'open'
     }, {
-      text: 'Jetzt der <b>Brandcontainer</b> oben rechts.<br><b>Aufgabe:</b> Prüft auch diese Tür.',
+      text: 'Jetzt der <b>Brandcontainer</b> oben rechts.<br><b>Aufgabe:</b> Prüf auch diese Tür.',
       ziel: () => [[9, 5]],
       erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen'],
       fertig: einsatz => !!uebTuer(einsatz, 9, 5).chk
     }, {
-      text: '<b>Heiß!</b> Dahinter stehen heiße Rauchgase, denen nur der Sauerstoff fehlt. Reißt ihr die Tür auf, zünden sie schlagartig durch: eine <b>Rauchgasexplosion</b>. Erst kühlen – das Strahlrohr durch den Türspalt, 3 AP.<br><b>Aufgabe:</b> Kühlt den Raum durch den Türspalt.',
+      text: '<b>Heiß!</b> Dahinter stehen heiße Rauchgase, denen nur der Sauerstoff fehlt. Reißt du die Tür auf, zünden sie schlagartig durch: eine <b>Rauchgasexplosion</b>. Erst kühlen – das Strahlrohr durch den Türspalt, 3 AP.<br><b>Aufgabe:</b> Kühl den Raum durch den Türspalt.',
       ziel: () => [[9, 5]],
       erlaubt: ['Türspalt', 'Tür öffnen', 'Runde beenden'],
       fertig: einsatz => einsatz.cool.brand > 0,
       fehler: einsatz => einsatz.pen.durch > UEBUNG.beginn.durch ? 'Halt! Das war eine <b>Rauchgasexplosion</b> – die heiße Tür ungekühlt geöffnet. Im Einsatz wäre das lebensgefährlich. Erst durch den Türspalt kühlen!' : ''
     }, {
-      text: 'Gut, die Rauchgase sind gekühlt. Jetzt dürft ihr öffnen – aber nicht trödeln, die Kühlung hält nicht lange.<br><b>Aufgabe:</b> Öffnet die Tür zum Brandcontainer.',
+      text: 'Gut, die Rauchgase sind gekühlt. Jetzt darfst du öffnen – aber nicht trödeln, die Kühlung hält nicht lange.<br><b>Aufgabe:</b> Öffne die Tür zum Brandcontainer.',
       erlaubt: ['Tür öffnen', 'Runde beenden'],
       fertig: einsatz => uebTuer(einsatz, 9, 5).st === 'open',
       fehler: einsatz => einsatz.pen.durch > UEBUNG.beginn.durch ? 'Halt! Die Kühlung war schon verflogen – Rauchgasexplosion. Nach dem Kühlen gleich öffnen.' : ''
@@ -312,23 +312,23 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, bis 3 Felder in freier Sicht). Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist, ansonsten verursacht ihr einen Wasserschaden. Und an einem Feuer geht ihr nie vorbei. Sonst fällt es euch noch in den Rücken!',
+    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, bis 3 Felder in freier Sicht). Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist, ansonsten verursachst du einen Wasserschaden. Und an einem Feuer gehst du nie vorbei. Sonst fällt es dir noch in den Rücken!',
     aufbau: einsatz => {
       uebRauch(einsatz, 'brand', 2);
       for (const [x, y] of [[11, 3], [12, 3], [12, 4]]) einsatz.fire[uebFeld(x, y)] = 1;
       einsatz.heat.brand = 5
     },
     schritte: [{
-      text: 'Im Brandcontainer brennt es. Die Tür steht offen.<br><b>Aufgabe:</b> Geht bis vor die Tür des Brandcontainers.',
+      text: 'Im Brandcontainer brennt es. Die Tür steht offen.<br><b>Aufgabe:</b> Geh bis vor die Tür des Brandcontainers.',
       ziel: () => [[9, 6]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.tf === uebFeld(9, 6)
     }, {
-      text: 'Unter der Decke sammeln sich heiße Rauchgase. Werden sie zu heiß, züngeln Flammen durch den Rauch (<b>Rollover</b>) – kurz danach zündet der ganze Raum durch (<b>Flashover</b>). Ein <b>Sprühstoß</b> kühlt sie, 1 AP.<br><b>Aufgabe:</b> Gebt einen Sprühstoß in den Raum.',
+      text: 'Unter der Decke sammeln sich heiße Rauchgase. Werden sie zu heiß, züngeln Flammen durch den Rauch (<b>Rollover</b>) – kurz danach zündet der ganze Raum durch (<b>Flashover</b>). Ein <b>Sprühstoß</b> kühlt sie, 1 AP.<br><b>Aufgabe:</b> Gib einen Sprühstoß in den Raum.',
       erlaubt: ['Sprühstoß'],
       fertig: einsatz => einsatz.cool.brand > 0
     }, {
-      text: 'Jetzt das Feuer selbst: Der <b>Sprühstrahl</b> löscht ein Feuerfeld bis 3 Felder weit in freier Sicht, 2 AP. Wird es wieder heiß, zwischendurch erneut kühlen.<br><b>Aufgabe:</b> Löscht alle Feuerfelder.',
+      text: 'Jetzt das Feuer selbst: Der <b>Sprühstrahl</b> löscht ein Feuerfeld bis 3 Felder weit in freier Sicht, 2 AP. Wird es wieder heiß, zwischendurch erneut kühlen.<br><b>Aufgabe:</b> Lösch alle Feuerfelder.',
       erlaubt: ['gehen', 'Runde beenden', 'Sprühstrahl', 'Sprühstoß'],
       fertig: einsatz => !einsatz.fire.some(Boolean),
       fehler: einsatz => einsatz.fo.brand ? 'Halt! <b>Flashover</b> – der Raum ist durchgezündet. Im Einsatz wäre das lebensgefährlich. Zwischendurch mit Sprühstößen kühlen!' : ''
@@ -340,7 +340,7 @@ const STATIONEN = [{
     kit: {
       schlauch: 4
     },
-    merk: 'Ruft! Wache Personen antworten, Kinder weinen nur leise und verstecken sich – unter Betten, in Schränken. Ansprechbare Personen nehmt ihr mit.',
+    merk: 'Ruf! Wache Personen antworten, Kinder weinen nur leise und verstecken sich – unter Betten, in Schränken. Ansprechbare Personen nimmst du mit.',
     aufbau: einsatz => {
       // Lagertür zu: Der Darsteller ist nicht zu sehen, er antwortet nur auf Rufen
       uebTuer(einsatz, 10, 10).st = 'closed';
@@ -370,19 +370,19 @@ const STATIONEN = [{
       })
     },
     schritte: [{
-      text: 'In der Anlage sind zwei Übungsdarsteller versteckt. Vermisste findet ihr nicht durch Zufall – <b>ruft</b>! Wer wach ist, antwortet.<br><b>Aufgabe:</b> Geht in den Gang und ruft.',
+      text: 'In der Anlage sind zwei Übungsdarsteller versteckt. Vermisste findest du nicht durch Zufall – <b>ruf</b>! Wer wach ist, antwortet.<br><b>Aufgabe:</b> Geh in den Gang und ruf.',
       erlaubt: ['gehen', 'Runde beenden', 'Rufen'],
       fertig: einsatz => einsatz.msgs.slice(UEBUNG.beginn.msgs).some(meldung => meldung.x.includes('Ist hier jemand'))
     }, {
-      text: 'Gehört? Ein Erwachsener sagt euch, wo er ist. Das Kind weint nur – Kinder verstecken sich aus Angst.<br><b>Aufgabe:</b> Holt zuerst den Erwachsenen: Tür prüfen, öffnen, hingehen und mitnehmen.',
+      text: 'Gehört? Ein Erwachsener sagt dir, wo er ist. Das Kind weint nur – Kinder verstecken sich aus Angst.<br><b>Aufgabe:</b> Hol zuerst den Erwachsenen: Tür prüfen, öffnen, hingehen und mitnehmen.',
       erlaubt: ['gehen', 'Runde beenden', 'Rufen', 'Tür prüfen', 'Tür öffnen', 'mitnehmen'],
       fertig: einsatz => einsatz.persons[0].st === 'follow'
     }, {
-      text: 'Er hält sich an euch fest und folgt. Jetzt das Kind: Ruft noch einmal, wenn ihr die Richtung braucht.<br><b>Aufgabe:</b> Durchsucht die Verstecke und findet das Kind.',
+      text: 'Er hält sich an dir fest und folgt. Jetzt das Kind: Ruf noch einmal, wenn du die Richtung brauchst.<br><b>Aufgabe:</b> Durchsuch die Verstecke und finde das Kind.',
       erlaubt: ['gehen', 'Runde beenden', 'Rufen', 'durchsuchen'],
       fertig: einsatz => einsatz.persons[1].found
     }, {
-      text: 'Gefunden! Beide folgen euch.<br><b>Aufgabe:</b> Bringt sie nach draußen.',
+      text: 'Gefunden! Beide folgen dir.<br><b>Aufgabe:</b> Bring sie nach draußen.',
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.persons.every(person => person.st === 'out')
     }]
@@ -400,20 +400,20 @@ const STATIONEN = [{
       uebPuppe(einsatz, 2, 10)
     },
     schritte: [{
-      text: 'Im Rauchraum liegt eine <b>bewusstlose Person</b>. Jede Runde im Rauch kostet sie Kraft – beeilt euch.<br><b>Aufgabe:</b> Geht zu ihr.',
+      text: 'Im Rauchraum liegt eine <b>bewusstlose Person</b>. Jede Runde im Rauch kostet sie Kraft – beeil dich.<br><b>Aufgabe:</b> Geh zu ihr.',
       ziel: () => [[2, 10]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => [einsatz.tf, ...nachbarKacheln(einsatz.tf)].includes(einsatz.persons[0].i)
     }, {
-      text: 'Zuerst die <b>Fluchthaube</b>: Damit atmet die Person keinen Rauch mehr, 2 AP.<br><b>Aufgabe:</b> Zieht ihr die Fluchthaube über.',
+      text: 'Zuerst die <b>Fluchthaube</b>: Damit atmet die Person keinen Rauch mehr, 2 AP.<br><b>Aufgabe:</b> Zieh ihr die Fluchthaube über.',
       erlaubt: ['Fluchthaube', 'Runde beenden'],
       fertig: einsatz => einsatz.persons[0].hood
     }, {
-      text: 'Bewusstlose werden <b>getragen</b>. Dafür legt ihr das Strahlrohr ab – es bleibt hier liegen.<br><b>Aufgabe:</b> Nehmt die Person auf.',
+      text: 'Bewusstlose werden <b>getragen</b>. Dafür legst du das Strahlrohr ab – es bleibt hier liegen.<br><b>Aufgabe:</b> Nimm die Person auf.',
       erlaubt: ['aufnehmen', 'Runde beenden'],
       fertig: einsatz => einsatz.carry >= 0
     }, {
-      text: 'Raus mit ihr! Mit einer Person dürft ihr ohne Strahlrohr gehen – bleibt aber am Schlauch, er zeigt euch den Weg.<br><b>Aufgabe:</b> Bringt die Person nach draußen.',
+      text: 'Raus mit ihr! Mit einer Person darfst du ohne Strahlrohr gehen – bleib aber am Schlauch, er zeigt dir den Weg.<br><b>Aufgabe:</b> Bring die Person nach draußen.',
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.persons[0].st === 'out'
     }]
@@ -425,23 +425,23 @@ const STATIONEN = [{
       schlauch: 3,
       vorhang: 1
     },
-    merk: 'Rauch zieht durch jede offene Tür. Rauchvorhang setzen, bevor ihr in einen verrauchten Raum geht, und Türen hinter euch schließen – jeder Raum, der rauchfrei bleibt, ist für die Bewohner gerettet.',
+    merk: 'Rauch zieht durch jede offene Tür. Rauchvorhang setzen, bevor du in einen verrauchten Raum gehst, und Türen hinter dir schließen – jeder Raum, der rauchfrei bleibt, ist für die Bewohner gerettet.',
     aufbau: einsatz => {
       uebRauch(einsatz, 'rauch', 3);
       uebTuer(einsatz, 3, 8).st = 'closed'
     },
     schritte: [{
-      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b>. Jeder Raum, der sauber bleibt, erspart den Bewohnern Schaden. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor ihr die Tür öffnet: <b>Rauchvorhang</b> setzen, 2 AP.<br><b>Aufgabe:</b> Setzt den Rauchvorhang in die Tür zum Rauchraum.',
+      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b>. Jeder Raum, der sauber bleibt, erspart den Bewohnern Schaden. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor du die Tür öffnest: <b>Rauchvorhang</b> setzen, 2 AP.<br><b>Aufgabe:</b> Setz den Rauchvorhang in die Tür zum Rauchraum.',
       ziel: () => [[3, 8]],
       erlaubt: ['gehen', 'Runde beenden', 'Rauchvorhang setzen'],
       fertig: einsatz => uebTuer(einsatz, 3, 8).v
     }, {
-      text: 'Der Vorhang hält den Rauch im Raum und lässt euch und den Schlauch trotzdem durch.<br><b>Aufgabe:</b> Öffnet die Tür und geht zur Markierung im Rauchraum.',
+      text: 'Der Vorhang hält den Rauch im Raum und lässt dich und den Schlauch trotzdem durch.<br><b>Aufgabe:</b> Öffne die Tür und geh zur Markierung im Rauchraum.',
       ziel: () => [[1, 11]],
       erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen', 'Tür öffnen'],
       fertig: einsatz => einsatz.tf === uebFeld(1, 11)
     }, {
-      text: 'Gut. Und jetzt zurück – die Tür braucht ihr nicht mehr.<br><b>Aufgabe:</b> Geht zurück in den Gang und schließt die Tür hinter euch.',
+      text: 'Gut. Und jetzt zurück – die Tür brauchst du nicht mehr.<br><b>Aufgabe:</b> Geh zurück in den Gang und schließ die Tür hinter dir.',
       erlaubt: ['gehen', 'Runde beenden', 'Tür schließen'],
       fertig: einsatz => uebTuer(einsatz, 3, 8).st === 'closed'
     }]
@@ -458,16 +458,16 @@ const STATIONEN = [{
       uebRauch(einsatz, 'raum1', 3)
     },
     schritte: [{
-      text: 'Den Rauch bekommt ihr mit dem <b>Überdrucklüfter</b> hinaus. Er bläst durch den Eingang Luft ins Gebäude – der Rauch braucht aber eine Öffnung, durch die er abziehen kann. Ohne sie drückt der Lüfter ihn in saubere Räume.<br><b>Aufgabe:</b> Öffnet das Fenster im verrauchten Übungsraum.',
+      text: 'Den Rauch bekommst du mit dem <b>Überdrucklüfter</b> hinaus. Er bläst durch den Eingang Luft ins Gebäude – der Rauch braucht aber eine Öffnung, durch die er abziehen kann. Ohne sie drückt der Lüfter ihn in saubere Räume.<br><b>Aufgabe:</b> Öffne das Fenster im verrauchten Übungsraum.',
       ziel: () => [[2, 0]],
       erlaubt: ['gehen', 'Runde beenden', 'Fenster öffnen'],
       fertig: einsatz => einsatz.wins[uebFeld(2, 0)] === 'offen'
     }, {
-      text: 'Die Abluft ist offen. Den Lüfter fordert ihr per Funk an, 1 AP.<br><b>Aufgabe:</b> Startet den Lüfter.',
+      text: 'Die Abluft ist offen. Den Lüfter forderst du per Funk an, 1 AP.<br><b>Aufgabe:</b> Starte den Lüfter.',
       erlaubt: ['Lüfter starten', 'Runde beenden'],
       fertig: einsatz => einsatz.fan
     }, {
-      text: 'Der Rauch zieht durch das Fenster ab. Das dauert ein paar Runden.<br><b>Aufgabe:</b> Beendet Runden, bis im Übungsraum nur noch leichter Rauch ist.',
+      text: 'Der Rauch zieht durch das Fenster ab. Das dauert ein paar Runden.<br><b>Aufgabe:</b> Beende Runden, bis im Übungsraum nur noch leichter Rauch ist.',
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => RAUM_KACHELN.raum1.every(kachel => einsatz.smoke[kachel] <= 1)
     }]
@@ -478,20 +478,20 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrt ihr um – egal was noch zu tun ist. Wer erst mit pfeifendem Restdruckwarner herauskommt, gefährdet sich und andere. Auf dem Rückweg kann viel passieren.',
+    merk: 'Sagt die Atemschutzüberwachung „Rückweg antreten“, kehrst du um – egal was noch zu tun ist. Wer erst mit pfeifendem Restdruckwarner herauskommt, gefährdet sich und andere. Auf dem Rückweg kann viel passieren.',
     aufbau: einsatz => {
       einsatz.air = 110
     },
     schritte: [{
-      text: 'Eure Flasche hat nur noch <b>110 bar</b>. Die <b>Atemschutzüberwachung</b> rechnet mit: Reicht die Luft nur noch für den Rückweg mit Reserve, meldet sie sich per Funk.<br><b>Aufgabe:</b> Geht in Richtung Brandcontainer und hört auf den Funk.',
+      text: 'Deine Flasche hat nur noch <b>110 bar</b>. Die <b>Atemschutzüberwachung</b> rechnet mit: Reicht die Luft nur noch für den Rückweg mit Reserve, meldet sie sich per Funk.<br><b>Aufgabe:</b> Geh in Richtung Brandcontainer und hör auf den Funk.',
       ziel: () => [[12, 4]],
       erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen', 'Tür öffnen'],
       fertig: einsatz => einsatz.msgs.slice(UEBUNG.beginn.msgs).some(meldung => meldung.t === 'asu')
     }, {
-      text: '<b>Da ist die Durchsage!</b> Jetzt kehrt ihr um, egal was noch zu tun ist.<br><b>Aufgabe:</b> Geht zurück nach draußen.',
+      text: '<b>Da ist die Durchsage!</b> Jetzt kehrst du um, egal was noch zu tun ist.<br><b>Aufgabe:</b> Geh zurück nach draußen.',
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => isOut(einsatz.tf),
-      fehler: einsatz => einsatz.air <= 0 ? 'Halt! Die Flasche ist leer – im Einsatz müsste euch der Sicherheitstrupp holen.' : ''
+      fehler: einsatz => einsatz.air <= 0 ? 'Halt! Die Flasche ist leer – im Einsatz müsste dich der Sicherheitstrupp holen.' : ''
     }]
   },
   {
@@ -515,10 +515,10 @@ const STATIONEN = [{
       uebPuppe(einsatz, 8, 11)
     },
     schritte: [{
-      text: '<b>Abschlussübung.</b> Lage: Brand in der Übungsanlage, eine Person wird vermisst. Packt, was ihr braucht, und rückt aus.',
+      text: '<b>Abschlussübung.</b> Lage: Brand in der Übungsanlage, eine Person wird vermisst. Pack, was du brauchst, und rück aus.',
       ausruecken: () => ''
     }, {
-      text: 'Ab jetzt sage ich nichts mehr – keine Hilfen, keine Markierungen. Person retten, Feuer löschen, und wenn ihr draußen seid: <b>Einsatz beenden</b>. Dann sprechen wir uns bei der Nachbesprechung.',
+      text: 'Ab jetzt sage ich nichts mehr – keine Hilfen, keine Markierungen. Person retten, Feuer löschen, und wenn du draußen bist: <b>Einsatz beenden</b>. Dann sprechen wir uns bei der Nachbesprechung.',
       erlaubt: [''],
       einweisung: true
     }]
@@ -659,7 +659,7 @@ function uebungWeiter() {
   UEBUNG.halt = true;
   const naechste = UEBUNG.nr + 1,
     weiterMoeglich = stationGebaut(naechste) && stationOffen(naechste);
-  uebungBox(`<b>Station ${UEBUNG.nr} geschafft!</b><br>Merkt euch: ${station.merk}`, [
+  uebungBox(`<b>Station ${UEBUNG.nr} geschafft!</b><br>Merk dir: ${station.merk}`, [
     weiterMoeglich ? ['Nächste Station', () => uebungStarten(naechste), 'pri'] : null,
     ['Zur Übersicht', uebungBeenden, weiterMoeglich ? '' : 'pri']
   ].filter(Boolean));
@@ -698,7 +698,7 @@ function uebungEinsatzEnde() {
   if (uebungStation().abschluss && !UEBUNG.halt) return uebungNachbesprechung();
   if (ZUSTAND.m && ZUSTAND.m.air <= 0 && !UEBUNG.halt) {
     ZUSTAND.m.air = 0;
-    return uebungFehler('Halt! Die Flasche ist leer. Im Einsatz müsste euch jetzt der Sicherheitstrupp herausholen. Behaltet das Manometer im Blick!', true)
+    return uebungFehler('Halt! Die Flasche ist leer. Im Einsatz müsste dich jetzt der Sicherheitstrupp herausholen. Behalte das Manometer im Blick!', true)
   }
   uebungBeenden()
 }
@@ -720,7 +720,7 @@ function uebungNachbesprechung() {
   const punkte = [
     [gerettet, gerettet ? `Person gerettet, Zustand ${zustand} %` : person.st === 'out' ? 'Person nur tot geborgen' : 'Person nicht gerettet'],
     [feuerAus, feuerAus ? 'Feuer gelöscht' : 'Das Feuer brennt noch'],
-    [!luftLeer, luftLeer ? 'Luft leer – der Sicherheitstrupp musste euch holen' : 'Die Luft hat gereicht']
+    [!luftLeer, luftLeer ? 'Luft leer – der Sicherheitstrupp musste dich holen' : 'Die Luft hat gereicht']
   ];
   const bestanden = punkte.every(([gut]) => gut);
 
@@ -757,7 +757,7 @@ function uebungNachbesprechung() {
 
   uebungBox();
   $('ausb').classList.remove('on');
-  $('uebBerK').innerHTML = `<h2 style="color:var(--yel)">Nachbesprechung</h2><div class="lgm"><img src="img/zf.webp" alt="Ausbilder"><div class="bub"><p><b>Ausbilder ${AUSBILDER_NAME}</b></p><p>${bestanden ? (hinweise.length ? 'Sehr gut! Der Rest kommt mit der Erfahrung. Bereit für den ersten Einsatz.' : 'Hervorragende Arbeit! Du bist bereit für den Feuerwehrdienst.') : 'Leider nicht bestanden. Schaut euch an, was schiefging, und versucht es nochmal.'}</p></div></div><ul class="uebPunkte">${punkte.map(([gut, text]) => `<li class="${gut ? 'gut' : 'schlecht'}">${gut ? '✓' : '✗'} ${text}</li>`).join('')}${hinweise.map(text => `<li class="hinweis">! ${text}</li>`).join('')}</ul>${abzeichenNeu ? '<h3>Abzeichen erhalten</h3><div class="abzNeu"><div class="abz"><span id="uebAbz"></span><div><b>Atemschutz-Grundausbildung</b><small>Alle 12 Stationen des Atemschutzlehrgangs geschafft</small></div></div></div>' : ''}<div class="row"><button class="b${bestanden ? '' : ' pri'}" id="bUebNochmal">Nochmal</button><button class="b${bestanden ? ' pri' : ''}" id="bUebFertig">Zur Übersicht</button></div>`;
+  $('uebBerK').innerHTML = `<h2 style="color:var(--yel)">Nachbesprechung</h2><div class="lgm"><img src="img/zf.webp" alt="Ausbilder"><div class="bub"><p><b>Ausbilder ${AUSBILDER_NAME}</b></p><p>${bestanden ? (hinweise.length ? 'Sehr gut! Der Rest kommt mit der Erfahrung. Bereit für den ersten Einsatz.' : 'Hervorragende Arbeit! Du bist bereit für den Feuerwehrdienst.') : 'Leider nicht bestanden. Schau dir an, was schiefging, und versuch es nochmal.'}</p></div></div><ul class="uebPunkte">${punkte.map(([gut, text]) => `<li class="${gut ? 'gut' : 'schlecht'}">${gut ? '✓' : '✗'} ${text}</li>`).join('')}${hinweise.map(text => `<li class="hinweis">! ${text}</li>`).join('')}</ul>${abzeichenNeu ? '<h3>Abzeichen erhalten</h3><div class="abzNeu"><div class="abz"><span id="uebAbz"></span><div><b>Atemschutz-Grundausbildung</b><small>Alle 12 Stationen des Atemschutzlehrgangs geschafft</small></div></div></div>' : ''}<div class="row"><button class="b${bestanden ? '' : ' pri'}" id="bUebNochmal">Nochmal</button><button class="b${bestanden ? ' pri' : ''}" id="bUebFertig">Zur Übersicht</button></div>`;
   if (abzeichenNeu) {
     $('uebAbz').replaceWith(spangeLeinwand('grundausbildung', null, 3));
     setTimeout(() => GERAEUSCHE.fanfare(), 400)
@@ -890,7 +890,7 @@ function uebungZeichnen(kontext) {
 function renderUebSel() {
   const fertig = uebungFertig(),
     anzahl = fertig.length;
-  $('uebGruss').innerHTML = anzahl === 0 ? `<p>Gude! Ich bin <b>${AUSBILDER_NAME}</b>, euer Ausbilder. Hier in der Übungsanlage lernt ihr Schritt für Schritt, was ihr im Einsatz braucht. Fehler sind hier erlaubt.</p>` : anzahl < STATIONEN.length ? `<p>Weiter geht's! <b>${anzahl} von ${STATIONEN.length}</b> Stationen habt ihr geschafft. Jede Station könnt ihr beliebig oft wiederholen.</p>` : '<p>Alle Stationen geschafft – die Atemschutz-Grundausbildung ist bestanden! Üben dürft ihr trotzdem jederzeit.</p>';
+  $('uebGruss').innerHTML = anzahl === 0 ? `<p>Gude! Ich bin <b>${AUSBILDER_NAME}</b>, dein Ausbilder. Hier in der Übungsanlage lernst du Schritt für Schritt, was du im Einsatz brauchst. Fehler sind hier erlaubt.</p>` : anzahl < STATIONEN.length ? `<p>Weiter geht's! <b>${anzahl} von ${STATIONEN.length}</b> Stationen hast du geschafft. Jede Station kannst du beliebig oft wiederholen.</p>` : '<p>Alle Stationen geschafft – die Atemschutz-Grundausbildung ist bestanden! Üben darfst du trotzdem jederzeit.</p>';
 
   $('uebListe').innerHTML = STATIONEN.map((station, index) => {
     const nr = index + 1,
