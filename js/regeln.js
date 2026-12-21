@@ -668,7 +668,7 @@ function weltRunde(silent) {
    Steht Feuer höchstens 2 Felder neben einer Gasflasche, heizt sie sich auf (h).
    Leicht/Mittel: der Truppmann warnt. Kühlen (Sprühstoß) setzt h zurück und schützt
    3 Runden, Hinaustragen entfernt sie. Explosion ab h 6 (Mittel) bzw. 4 (Schwer),
-   auf Leicht nie: Feuer ringsum, wer daneben steht, verliert ein Leben. */
+   auf Leicht nie: Feuer ringsum, wer daneben steht, löst einen Atemschutznotfall aus. */
 const GAS_MAX_HITZE = {
   l: 99,
   m: 6,
@@ -718,7 +718,7 @@ function gasCheck() {
 }
 
 // Lässt eine Gasflasche explodieren.
-// Setzt ringsum Feuer und dichten Rauch, verletzt Personen daneben, meldet es und kostet ggf. ein Leben.
+// Setzt ringsum Feuer und dichten Rauch, verletzt Personen daneben, meldet es und löst ggf. einen Atemschutznotfall aus.
 function gasBoom(moebel) {
   const einsatz = ZUSTAND.m,
     flaschenKachel = gasTile(moebel),
@@ -736,8 +736,8 @@ function gasBoom(moebel) {
 
   say('warn', `Gasflasche explodiert (${GASFLASCHEN_ARTEN[MOEBEL_LISTE[moebel][0]]})! Das Feuer breitet sich schlagartig aus.`);
   if (typeof GERAEUSCHE !== 'undefined' && GERAEUSCHE.boom) GERAEUSCHE.boom();
-  if (!ZUSTAND.sim && (abstand(einsatz.tf) <= 1 || abstand(einsatz.tm) <= 1)) loseLife();
-  neuZeichnen()
+  neuZeichnen();
+  if (!ZUSTAND.sim && (abstand(einsatz.tf) <= 1 || abstand(einsatz.tm) <= 1) && atemschutzNotfall('Gasflasche explodiert')) endMission()
 }
 
 /* ---------- Selbstrettung ----------

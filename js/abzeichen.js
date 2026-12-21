@@ -18,6 +18,9 @@ const METALLE = {
   gold:   { m: '#d8a828', M: '#f8e070', d: '#8a6410', name: 'Gold' },
 };
 
+// Purpur für das Band des Obermufti
+const PURPUR = '#5c1f8a';
+
 // Bänder: Streifen von links nach rechts [Farbe, Breite], zusammen SPANGE_B.
 // Die Farbe 'm' ist die Metallfarbe der Stufe.
 const BAENDER = {
@@ -34,9 +37,23 @@ const BAENDER = {
   // Leistungsspange der Deutschen Jugendfeuerwehr
   jugend:   [['#d02424', 4], ['#2444c8', 18], ['#d02424', 4]],
   ehren:    [['m', 1], ['#d02424', 9], ['#f2f0ea', 6], ['#d02424', 9], ['m', 1]],
+  // Obermufti: Purpur mit doppelten Kanten in der Metallfarbe
+  obermufti: [['m', 1], [PURPUR, 2], ['m', 1], [PURPUR, 18], ['m', 1], [PURPUR, 2], ['m', 1]],
 };
 
 const EMBLEME = {
+  // Hermelinkrone mit rotem Samt und Reichsapfel (Obermufti), 12 x 10
+  krone: [
+    '.....kk.....',
+    '....kMMk....',
+    '.k...kk...k.',
+    'kMk.kMdk.kMk',
+    'kMmkRrrRkmdk',
+    'kMmmmmmmmmdk',
+    'kmrmmbbmmrdk',
+    'kwwkwwwwkwwk',
+    'kwwwwkkwwwwk',
+    'kkkkkkkkkkkk'],
   maske: [
     '.kkkkk.',
     'kGGGGGk',
@@ -320,8 +337,10 @@ const EMBLEME = {
 };
 
 // stufen: Schwellen für Eisern, Bronze, Silber, Gold (gezählt wird `zaehlt`).
+// metall: feste Metallfarbe für Abzeichen ohne Stufen (sonst Silber).
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
 const ABZEICHEN = [
+  { id: 'obermufti', name: 'Obermufti', band: 'obermufti', emblem: 'krone', metall: 'gold', text: 'Stadtbrandinspektor geworden – sei der König der Feuerwehr. Einmal Obermufti, immer Obermufti!' },
   { id: 'grundausbildung', name: 'Atemschutz-Grundausbildung', band: 'grundaus', emblem: 'maske', text: 'Alle 12 Stationen des Atemschutzlehrgangs geschafft' },
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
@@ -348,7 +367,7 @@ const ABZEICHEN = [
   { id: 'ehren', name: 'Brandschutzehrenzeichen', band: 'ehren', emblem: 'eiche', text: 'Brände gelöscht', stufen: [5, 10, 25, 50] },
   { id: 'fitness', name: 'Feuerwehr-Fitnessabzeichen', band: 'retten', emblem: 'hantel', text: 'Felder mit einer Person getragen', stufen: [25, 75, 150, 300] },
   { id: 'regelfest', name: 'Regelfest', band: 'luft', emblem: 'haken', text: 'Einsätze am Stück ohne Regelverstoß', stufen: [3, 5, 10, 20] },
-  { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'ritterschild', text: 'Einsätze am Stück ohne Lebensverlust', stufen: [3, 5, 10, 20] },
+  { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'ritterschild', text: 'Einsätze am Stück ohne Atemschutznotfall', stufen: [3, 5, 10, 20] },
   { id: 'em_efh', name: 'Einsatzmedaille Einfamilienhaus', band: 'einsatz', emblem: 'efh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
   { id: 'em_mfh', name: 'Einsatzmedaille Mehrfamilienhaus', band: 'einsatz', emblem: 'mfh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
   { id: 'em_keller', name: 'Einsatzmedaille Kellerbrand', band: 'einsatz', emblem: 'keller', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
@@ -396,7 +415,7 @@ function abdunkeln(hex, faktor) {
 }
 
 // Rangfolge an der Uniform: das wertigste Abzeichen zuerst.
-const RANGFOLGE = ['ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'mehrnicht', 'unverwundbar', 'regelfest',
+const RANGFOLGE = ['obermufti', 'ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'mehrnicht', 'unverwundbar', 'regelfest',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh', 'fitness',
   'quickie', 'dosenoeffner', 'brandschutzhelfer', 'gummifutt', 'tiere', 'vorhang', 'packesel', 'dorf',
   'nummersicher', 'lowperformer', 'letztesloch', 'nassgeschwitzt', 'bestatter', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs'];
@@ -494,7 +513,8 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (geloescht) z.braende++;
   z.getragen += abz.getragen;
   z.serieRegel = verstoss ? 0 : z.serieRegel + 1;
-  z.serieLeben = einsatz.lost || einsatz.dead ? 0 : z.serieLeben + 1;
+  // serieLeben (Name aus der Zeit mit Leben): Einsätze am Stück ohne Atemschutznotfall
+  z.serieLeben = bericht.notfall ? 0 : z.serieLeben + 1;
   if (einsatz.cat && einsatz.cat.st === 'out' && einsatz.cat.name && !stand.katzen.includes(einsatz.cat.name)) stand.katzen.push(einsatz.cat.name);
 
   // Abzeichen ohne Stufen
@@ -515,6 +535,8 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (einsatz.pen.may) geben('schutzengel');
   if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) geben('quickie');
   if (bericht.rank >= DIENSTGRADE.findIndex(grad => grad[0] === 'Hauptbrandmeister')) geben('mehrnicht');
+  // Obermufti: beim Aufstieg zum Stadtbrandinspektor – bleibt für immer, auch nach einer Rückstufung
+  if (bericht.rank >= HOECHSTER_DIENSTGRAD) geben('obermufti');
   if (extraTeile > 6) geben('packesel');
   if (extraTeile === 0) geben('dorf');
 
@@ -532,7 +554,7 @@ function abzeichenAuswerten(einsatz, bericht) {
 
 /* ---------- Anzeige: Titel, Uniform, Einsatzbericht ---------- */
 // Offizielle Abzeichen sind immer mit Bedingung zu sehen; alle anderen sind geheim, bis man sie hat.
-const OFFIZIELL = new Set(['ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'fitness',
+const OFFIZIELL = new Set(['obermufti', 'ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'fitness',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh']);
 // Zähler, an dem man den Fortschritt der Abzeichen mit Stufen abliest
 const STUFEN_ZAEHLER = { leistung: 'einsaetze', rettung: 'gerettet', ehren: 'braende', fitness: 'getragen', regelfest: 'serieRegel', unverwundbar: 'serieLeben' };
@@ -546,7 +568,7 @@ function spangeLeinwand(id, stufe, px, grau) {
   leinwand.width = SPANGE_B * px;
   leinwand.height = SPANGE_H * px;
   leinwand.className = 'spange';
-  spangeZeichnen(leinwand.getContext('2d'), abzeichenDaten(id), stufe || 'silber', 0, 0, px, grau);
+  spangeZeichnen(leinwand.getContext('2d'), abzeichenDaten(id), stufe || abzeichenDaten(id).metall || 'silber', 0, 0, px, grau);
   return leinwand
 }
 
@@ -568,7 +590,7 @@ function abzeichenFortschritt(a, erreicht) {
 function renderUniform() {
   const stand = abzeichenStand(),
     erreicht = Object.entries(stand.got).map(([id, eintrag]) => ({ id, stufe: eintrag.stufe }));
-  $('uniWer').textContent = [SPIELSTAND.prof.name, rankName(Math.max(0, SPIELSTAND.best)), SPIELSTAND.prof.ff].filter(Boolean).join(' · ');
+  $('uniWer').textContent = [SPIELSTAND.prof.name, rankName(SPIELSTAND.rank | 0), SPIELSTAND.prof.ff].filter(Boolean).join(' · ');
 
   const spange = $('uniSpange');
   spange.innerHTML = erreicht.length ? '' : '<p class="leer">Noch keine Abzeichen – ab in den Einsatz!</p>';

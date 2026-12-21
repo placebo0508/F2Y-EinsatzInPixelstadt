@@ -4,7 +4,7 @@
    Bonus „Brandverlauf“: ein Brand ohne Feuerwehr zum Beobachten und
    Ausprobieren. Das Haus ist leer (keine Personen, keine Katze) und
    vollständig sichtbar. Es gelten dieselben Regeln wie im Einsatz auf
-   Schwer (weltRunde() in regeln.js), nur ohne Trupp, Punkte und Leben.
+   Schwer (weltRunde() in regeln.js), nur ohne Trupp, Punkte und Laufbahn.
 
    Der Verlauf beginnt in Pause und ohne Feuer: Man tippt ein Feld an und
    legt dort das Feuer (oder lässt den Brandort zufällig wählen). Danach

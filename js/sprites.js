@@ -593,33 +593,6 @@ FIGUREN.rt1 = spriteAusZeilen(TF_GELB_ZEILEN.map(zeile => zeile.replace(/r/g, 'g
 FIGUREN.rt2 = FIGUREN.rt1;
 ICON.rtrupp = FIGUREN.rt1;
 
-// Feuerwehrhelm als Lebensanzeige
-const HELM = spriteAusZeilen([
-  "",
-  ".....kkkkkk.....",
-  "...kkQQQQQQkk...",
-  "..kQQQQQQQQQQk..",
-  "kkkQQQQQQQQQQqk.",
-  "kVVkQRRRRRRRQqk.",
-  "kVVkQQQQQQRRRqqk",
-  "kVVVkRRRRQQQQqqk",
-  "kVVVkQQQQQkkkkqk",
-  ".kVVkQQQQkEeeEkk",
-  "..kkkkkkkkEEeEk.",
-  "..........kEEk..",
-  "...........kk...",
-  "...........k....",
-  "..........k....."
-]);
-
-// Helm als Bild: HELM_BILD = Leben vorhanden, HELM_BILD_GRAU = Leben verloren (grau)
-const HELM_BILD = HELM.toDataURL(),
-  HELM_BILD_GRAU = ganzEinfaerben(HELM, '#5a5070').toDataURL();
-
-// Liefert das HTML für die Lebensanzeige: drei Helme, verlorene grau.
-// Baut für jeden der drei Plätze ein img mit farbigem oder grauem Helm und umschließt sie mit einem span.
-const lebenHtml = leben => `<span aria-label="${leben} von 3 Leben">` + [0, 1, 2].map(platz => `<img class="hm" src="${platz<leben?HELM_BILD:HELM_BILD_GRAU}" alt="">`).join('') + '</span>';
-
 // Blickrichtungen für Truppführer (tfD), Truppmann (tmD) und zusätzlichen Trupp (rtD)
 FIGUREN.tfD = blickrichtungen(zeile => zeile);
 FIGUREN.tmD = blickrichtungen(zeile => zeile.replace(/r/g, 'w'));

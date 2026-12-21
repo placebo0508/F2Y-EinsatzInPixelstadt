@@ -4,8 +4,8 @@
    Dienstgrade und ihre Abzeichen (nach der Dienstgradverordnung Hessen).
 
    DIENSTGRADE: [Name, Anzahl Balken bzw. 'wf'/'sbi' für Sterne, Balkenfarbe, Litzenfarbe, Beschreibung]
-   DIENSTGRAD_SCHWELLEN: Mindestprozent der Einsatzwertung je Dienstgrad (gleiche Reihenfolge)
-   Wie weit man je Schwierigkeitsgrad aufsteigen kann, steht in DIFF (daten.js, cap).
+   LAUFBAHN: Anforderungen für die Beförderung zu jedem Dienstgrad (gleiche Reihenfolge)
+   DIENSTGRAD_GRUPPEN: Gruppen nach Abzeichenfarbe (für die Rückstufung beim Atemschutznotfall)
    ===================================================================== */
 // Farben der Abzeichen: Karmesinrot (FARBE_KARMESIN), Silber (FARBE_SILBER) jeweils mit hell/dunkel; FARBE_UMRISS = Umriss
 const FARBE_KARMESIN = {
@@ -43,8 +43,86 @@ const DIENSTGRADE_D = ['Feuerwehr-Anwärter:in', 'Feuerwehrmann/-frau', 'Oberfeu
 // Index des höchsten Dienstgrads
 const HOECHSTER_DIENSTGRAD = DIENSTGRADE.length - 1;
 
-// Schwellen in Prozent der Höchstpunktzahl: ab DIENSTGRAD_SCHWELLEN[k] wird Dienstgrad k erreicht
-const DIENSTGRAD_SCHWELLEN = [0, 20, 30, 40, 47, 53, 59, 65, 70, 75, 81, 88];
+/* ---------- Laufbahn ----------
+   Befördert wird immer nur eine Stufe. Es zählen nur die Einsätze seit der letzten
+   Beförderung oder Rückstufung (SPIELSTAND.lauf), je Einsatz der Prozentwert der Wertung.
+   einsaetze  so viele Einsätze müssen die Bedingung erfüllen
+   prozent    Mindestprozent der Einsatzwertung
+   folge      true: am Stück – ein Einsatz, der die Bedingung verfehlt, setzt den Zähler auf 0
+              false: ein Einsatz, der sie verfehlt, zählt einfach nicht
+   alles      zusätzlich Feuer aus und alle Personen draußen (gerettet oder tot geborgen)
+   Ein Einsatz mit Atemschutznotfall zählt nie (er führt zur Rückstufung). */
+const LAUFBAHN = [
+  null, // Feuerwehrmann-Anwärter: Startpunkt
+  { einsaetze: 1, prozent: 20, folge: false, alles: false }, // Feuerwehrmann
+  { einsaetze: 2, prozent: 25, folge: true, alles: false }, // Oberfeuerwehrmann
+  { einsaetze: 3, prozent: 30, folge: true, alles: true }, // Hauptfeuerwehrmann
+  { einsaetze: 3, prozent: 40, folge: false, alles: false }, // Löschmeister
+  { einsaetze: 3, prozent: 43, folge: true, alles: false }, // Oberlöschmeister
+  { einsaetze: 3, prozent: 50, folge: true, alles: true }, // Hauptlöschmeister
+  { einsaetze: 3, prozent: 55, folge: false, alles: false }, // Brandmeister
+  { einsaetze: 3, prozent: 58, folge: true, alles: false }, // Oberbrandmeister
+  { einsaetze: 3, prozent: 66, folge: true, alles: true }, // Hauptbrandmeister
+  { einsaetze: 3, prozent: 75, folge: false, alles: false }, // Wehrführer
+  { einsaetze: 3, prozent: 85, folge: true, alles: true } // Stadtbrandinspektor
+];
+
+// Gruppen nach Abzeichenfarbe: jeweils der erste Dienstgrad der Gruppe
+// (Mannschaft ab Anwärter, Löschmeister, Brandmeister, Funktionen ab Wehrführer)
+const DIENSTGRAD_GRUPPEN = [0, 4, 7, 10];
+
+// Liefert den ersten (niedrigsten) Dienstgrad der Gruppe, zu der ein Dienstgrad gehört.
+const gruppenAnfang = stufe => DIENSTGRAD_GRUPPEN.filter(anfang => anfang <= stufe).pop() || 0;
+
+// Rückstufung beim Atemschutznotfall: zurück an den Anfang der eigenen Gruppe;
+// steht man schon dort, auf den höchsten Dienstgrad der nächstniedrigeren Gruppe. Anwärter bleibt Anwärter.
+const rueckstufungAuf = stufe => {
+  const anfang = gruppenAnfang(stufe);
+  return stufe > anfang ? anfang : Math.max(0, anfang - 1)
+};
+
+// Kurzer Text zur Anforderung, z. B. „3 Einsätze in Folge ab 43 %, Feuer aus und alle draußen“.
+const laufbahnBedingung = anforderung => `${anforderung.einsaetze} ${anforderung.einsaetze > 1 ? 'Einsätze' : 'Einsatz'}${anforderung.folge ? ' in Folge' : ''} ab ${anforderung.prozent}\u00a0%${anforderung.alles ? ', Feuer aus und alle draußen' : ''}`;
+
+// Wertet einen Einsatz für die Laufbahn aus (reine Rechnung, ändert nichts).
+// stand: { rank, lauf }  ergebnis: { pct, feuerAus, imHaus (Personen noch drin), notfall }
+// Liefert { rank, lauf, ziel, zaehlt, gerissen, grund, befoerdert, zurueck }.
+function laufbahnWerten(stand, ergebnis) {
+  const rank = Math.max(0, Math.min(HOECHSTER_DIENSTGRAD, stand.rank | 0)),
+    lauf = Math.max(0, stand.lauf | 0);
+
+  if (ergebnis.notfall) {
+    const neu = rueckstufungAuf(rank);
+    return { rank: neu, lauf: 0, ziel: rank + 1, zaehlt: false, gerissen: false, grund: 'Atemschutznotfall', befoerdert: false, zurueck: neu < rank, notfall: true }
+  }
+  if (rank >= HOECHSTER_DIENSTGRAD) return { rank, lauf: 0, ziel: null, zaehlt: false, gerissen: false, grund: '', befoerdert: false, zurueck: false };
+
+  const anforderung = LAUFBAHN[rank + 1],
+    gruende = [];
+  if (ergebnis.pct < anforderung.prozent) gruende.push(`unter ${anforderung.prozent}\u00a0%`);
+  if (anforderung.alles && !ergebnis.feuerAus) gruende.push('Feuer brennt noch');
+  if (anforderung.alles && ergebnis.imHaus > 0) gruende.push(ergebnis.imHaus > 1 ? `${ergebnis.imHaus} Personen noch im Haus` : 'Person noch im Haus');
+
+  if (gruende.length) return { rank, lauf: anforderung.folge ? 0 : lauf, ziel: rank + 1, zaehlt: false, gerissen: anforderung.folge && lauf > 0, grund: gruende.join(', '), befoerdert: false, zurueck: false };
+  const neuLauf = lauf + 1;
+  if (neuLauf >= anforderung.einsaetze) return { rank: rank + 1, lauf: 0, ziel: rank + 1, zaehlt: true, gerissen: false, grund: '', befoerdert: true, zurueck: false, gezaehlt: neuLauf };
+  return { rank, lauf: neuLauf, ziel: rank + 1, zaehlt: true, gerissen: false, grund: '', befoerdert: false, zurueck: false, gezaehlt: neuLauf }
+}
+
+// Text für das Hauptmenü: nächster Dienstgrad und Fortschritt.
+function laufbahnMenuText() {
+  const rank = SPIELSTAND.rank | 0;
+  if (rank >= HOECHSTER_DIENSTGRAD) return 'Höchster Dienstgrad erreicht';
+  const anforderung = LAUFBAHN[rank + 1];
+  return `Nächster Dienstgrad: ${rankName(rank + 1)} · ${SPIELSTAND.lauf | 0} / ${laufbahnBedingung(anforderung)}`
+}
+
+// Dienstgrad, den eine einzelne Wertung „wert wäre“ (nur für den Computer-Trupp im Zuschauen-Modus).
+const dienstgradNachProzent = (prozent, allesErledigt) => {
+  let stufe = 0;
+  while (stufe < HOECHSTER_DIENSTGRAD && prozent >= LAUFBAHN[stufe + 1].prozent && (!LAUFBAHN[stufe + 1].alles || allesErledigt)) stufe++;
+  return stufe
+};
 
 // Liefert den Namen eines Dienstgrads passend zum Geschlecht im Profil (m/w/d).
 // Nimmt ohne Angabe das Geschlecht aus dem gespeicherten Profil und wählt die passende Namensliste.

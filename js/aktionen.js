@@ -130,21 +130,25 @@ function checkDoor(kachel) {
   say('tf', `${tuerArt(einsatz.doors[kachel]).name} ${RAUM_NAME_ZU[raum]} ist ${ergebnis}.`)
 }
 
-// Ein Leben verlieren (nicht im Zuschauen-Modus und nicht im Brandverlauf).
-// Zählt den Verlust im Einsatz, zieht ein Leben im Speicher ab und beendet das Spiel, wenn keines mehr übrig ist.
-function loseLife() {
+// Atemschutznotfall (nicht im Zuschauen-Modus, im Brandverlauf und im Atemschutzlehrgang):
+// leere Flasche, Rauchgasexplosion, Flashover mit dem Trupp im Raum oder Gasflasche direkt daneben.
+// Merkt den Grund im Einsatz und funkt Mayday; der Sicherheitstrupp holt den Trupp heraus.
+// Liefert true, wenn der Notfall zählt – dann beendet der Aufrufer den Einsatz (endMission).
+// Folgen (Rückstufung, Budgetverlust) rechnet endMission() aus.
+function atemschutzNotfall(grund) {
   const einsatz = ZUSTAND.m;
-  if (ZUSTAND.watch || ZUSTAND.sim || UEBUNG.aktiv) return;
+  if (ZUSTAND.watch || ZUSTAND.sim || UEBUNG.aktiv || einsatz.over) return false;
+  if (einsatz.notfall) return true;
 
-  einsatz.lost++;
-  SPIELSTAND.lives = Math.max(0, (SPIELSTAND.lives ?? 3) - 1);
-  saveStore();
-  say('warn', SPIELSTAND.lives ? `Ein Leben verloren – noch ${SPIELSTAND.lives}.` : 'Das letzte Leben ist verloren!');
-  if (!SPIELSTAND.lives) einsatz.dead = true
+  einsatz.notfall = grund;
+  if (einsatz.log) einsatz.log.push(`Runde ${einsatz.round}: Atemschutznotfall (${grund})`);
+  say('warn', `MAYDAY, MAYDAY, MAYDAY – hier ${truppName()}, Atemschutznotfall! Mayday – kommen!`);
+  say('zf', 'Verstanden! Sicherheitstrupp geht vor und holt euch raus. Der Einsatz ist für euch beendet.');
+  return true
 }
 
 // Rauchgasexplosion (Backdraft) in einem Raum beim Öffnen einer Tür auslösen.
-// Setzt Feuer, Hitze und Rauch im Raum und vor der Tür, wirft den Trupp per Breitensuche auf ein sicheres Feld zurück und kostet ein Leben.
+// Setzt Feuer, Hitze und Rauch im Raum und vor der Tür, wirft den Trupp per Breitensuche auf ein sicheres Feld zurück und löst einen Atemschutznotfall aus.
 function backdraft(raum, tuerKachel) {
   const einsatz = ZUSTAND.m;
   einsatz.pen.durch++;
@@ -209,8 +213,7 @@ function backdraft(raum, tuerKachel) {
   say('zf', 'Zugführer an alle: Rauchgasexplosion im Gebäude! Sicherheitstrupp bereithalten, Lage wird neu beurteilt.');
   GERAEUSCHE.boom();
   flashStage();
-  loseLife();
-  if (einsatz.dead) endMission()
+  if (atemschutzNotfall('Rauchgasexplosion')) endMission()
 }
 
 // Das Spielfeld kurz aufblitzen lassen (Explosion, Flashover).
@@ -223,7 +226,7 @@ function flashStage() {
 }
 
 // Flashover in einem Raum auslösen: alles Brennbare im Raum zündet gleichzeitig.
-// Lässt den Trupp vorher bis zu 2 Felder zurückweichen, zündet Raum und Türbereiche und kostet ein Leben, wenn danach noch jemand im Raum steht.
+// Lässt den Trupp vorher bis zu 2 Felder zurückweichen, zündet Raum und Türbereiche und löst einen Atemschutznotfall aus, wenn danach noch jemand im Raum steht.
 // Steht der Trupp im Raum oder in einer seiner Türen, wird er wie bei der Rauchgasexplosion aus dem Raum gedrängt.
 function flashoverRoom(raum, still) {
   const einsatz = ZUSTAND.m;
@@ -235,7 +238,7 @@ function flashoverRoom(raum, still) {
   const betroffen = !still && !ZUSTAND.sim && (imRaum(einsatz.tf) || imRaum(einsatz.tm));
 
   // Erst weicht der Trupp automatisch höchstens 2 Felder zurück (alle AP weg), dann zündet der Raum.
-  // Steht danach noch jemand vom Trupp im Raum, steht er im Feuer: das kostet ein Leben.
+  // Steht danach noch jemand vom Trupp im Raum, steht er im Feuer: Atemschutznotfall.
   if (betroffen) {
     const rueckzug = (breitensuche(einsatz.tf, kachel => !imRaum(kachel) && walkable(kachel) && !lyingAt(kachel), kachel => walkable(kachel) && !lyingAt(kachel)) || []).slice(0, 2);
     if (rueckzug.length) {
@@ -283,8 +286,7 @@ function flashoverRoom(raum, still) {
     if (imFeuer(einsatz.tf) || imFeuer(einsatz.tm)) {
       [einsatz.tf, einsatz.tm].forEach(standort => { if (imFeuer(standort) && fireSpace(standort)) einsatz.fire[standort] = 1 });
       say('warn', `FLASHOVER ${RAUM_NAME_IN[raum].toUpperCase()}! Der Trupp konnte nicht weit genug zurückweichen und steht im Feuer!`);
-      loseLife();
-      if (einsatz.dead) endMission()
+      if (atemschutzNotfall('Flashover')) endMission()
     } else say('warn', `FLASHOVER ${RAUM_NAME_IN[raum].toUpperCase()}! Der Trupp weicht im letzten Moment 2 Felder zurück – alle Kraft dieser Runde ist verbraucht.`)
   } else say('ff', `Flashover ${RAUM_NAME_IN[raum]}! Der Raum brennt jetzt vollständig.`)
 }
@@ -617,7 +619,7 @@ function checkAir() {
     if (!isOut(einsatz.tf)) {
       einsatz.pen.sich = 1;
       say('warn', 'Luft leer! Der Sicherheitstrupp holt euch raus.');
-      loseLife();
+      atemschutzNotfall('Luft leer');
       endMission();
       return true
     }
@@ -741,7 +743,7 @@ function breitensuche(von, istZiel, istFrei) {
    - „Funk: Mayday“: Der Sicherheitstrupp läuft von der Plane los (4 Felder je Runde,
      löscht dabei die Flammen auf seinem Weg, kann nicht eingeschlossen oder verletzt werden).
      Bis er da ist, muss der Trupp durchhalten (Luft!). Steht er neben dem Trupp, ist der Einsatz beendet; mitgeführte
-     Personen gelten als gerettet. −1000 Punkte, aber kein Leben verloren. */
+     Personen gelten als gerettet. −1000 Punkte, aber kein Atemschutznotfall (keine Rückstufung). */
 // Prüfen, ob der Trupp eingeschlossen ist.
 // Sucht per Breitensuche einen feuerfreien Weg nach draußen, bei dem Türen im Haus als passierbar gelten.
 function trapped() {

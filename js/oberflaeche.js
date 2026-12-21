@@ -132,7 +132,7 @@ function ui() {
 
   const anzahlPersonen = einsatz.persons.length,
     gerettet = einsatz.persons.filter(person => person.st === 'out').length;
-  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Zus. Trupp</span><b>${({ready:'bereit',in:'geht vor',carry:'rettet',home:'kommt zurück',used:'war im Einsatz'})[einsatz.rt.st]}</b>`:''}${ZUSTAND.watch?'':`<span>Leben</span><b>${lebenHtml(SPIELSTAND.lives)}</b>`}`;
+  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Zus. Trupp</span><b>${({ready:'bereit',in:'geht vor',carry:'rettet',home:'kommt zurück',used:'war im Einsatz'})[einsatz.rt.st]}</b>`:''}`;
   $('pips').innerHTML = Array.from({
     length: 9
   }, (_, stelle) => `<i class="${stelle<einsatz.ap?'on':''}"></i>`).join('');
@@ -929,8 +929,8 @@ function draw() {
 }
 
 /* ---------- Einsatzbericht ---------- */
-// Berechnet die Wertung des Einsatzes samt Prozent der Höchstpunktzahl, Dienstgrad und Budgetabrechnung.
-// Sammelt Plus- und Minuspunkte als Berichtszeilen, summiert sie, leitet daraus den Dienstgrad ab und begrenzt ihn je nach Schwierigkeitsgrad.
+// Berechnet die Wertung des Einsatzes samt Prozent der Höchstpunktzahl und Budgetabrechnung.
+// Sammelt Plus- und Minuspunkte als Berichtszeilen und summiert sie. Den Dienstgrad (Laufbahn) rechnet endMission() aus.
 // Gewertet werden Luft × Aufgaben, Personen (1000, durch zusätzlichen Trupp 600), Zustand, Fluchthauben,
 // Katze, Feuer aus, Tempo – abzüglich Strafen.
 // Tot geborgene Personen: Punkte und Anteil am Einsatzauftrag (lebend gerettet: 1000 Punkte und 1500 Auftragsanteil)
@@ -985,6 +985,7 @@ function score() {
   if (einsatz.pen.trupp2) eintragen('Zweiter Trupp nötig', '', -200);
   if (einsatz.pen.sich) eintragen('Sicherheitstrupp musste retten', '', -1000);
   if (einsatz.pen.may) eintragen('Mayday: Sicherheitstrupp hat euch geholt', '', -1000);
+  if (einsatz.notfall && !einsatz.pen.sich) eintragen('Atemschutznotfall: Sicherheitstrupp hat euch geholt', einsatz.notfall, -1000);
   // Kontamination: je Raum 100 Punkte, getrennt nach Ursache (die zuerst eingetretene zählt)
   const kontRaeume = Object.values(einsatz.kontRaum || {}),
     durchLuefter = kontRaeume.filter(ursache => ursache === KONT_LUEFTER).length,
@@ -1005,14 +1006,10 @@ function score() {
     hoechstwert = 1800 + RESTLUFT_PUNKTE_MAX + anzahlPersonen * 1600 + 500,
     prozent = Math.min(100, Math.round(gesamt / hoechstwert * 100));
 
-  let dienstgrad = 0;
-  for (let stufe = 0; stufe < HOECHSTER_DIENSTGRAD; stufe++)
-    if (prozent >= DIENSTGRAD_SCHWELLEN[stufe]) dienstgrad = stufe;
-  if (prozent >= DIENSTGRAD_SCHWELLEN[HOECHSTER_DIENSTGRAD] && gerettete.length === anzahlPersonen && feuerAus) dienstgrad = HOECHSTER_DIENSTGRAD;
-  if (einsatz.pen.sich) dienstgrad = 0;
-  const vollerDienstgrad = dienstgrad,
+  // Dienstgrad, den diese Wertung allein „wert wäre“ – nur für die Anzeige beim Computer-Trupp;
+  // im eigenen Spiel ersetzt endMission() ihn durch den Dienstgrad aus der Laufbahn
+  const dienstgrad = einsatz.notfall || einsatz.pen.sich ? 0 : dienstgradNachProzent(prozent, allesErledigt),
     schwierigkeit = DIFF[einsatz.diff || 'm'];
-  dienstgrad = Math.min(dienstgrad, schwierigkeit.cap);
 
   const rechnung = [
     ['Unnötig verraucht', verrauchteFelder, 'Felder', 10],
@@ -1030,11 +1027,12 @@ function score() {
     total: gesamt,
     pct: prozent,
     rank: dienstgrad,
-    full: vollerDienstgrad,
     diff: einsatz.diff || 'm',
     money: geld,
-    lost: einsatz.lost | 0,
-    dead: false,
+    // Für die Laufbahn: Feuer aus, Personen noch im Haus (weder gerettet noch tot geborgen), Atemschutznotfall
+    feuerAus,
+    imHaus: imHaus.length,
+    notfall: einsatz.notfall || (einsatz.pen.sich ? 'Luft leer' : null),
     hoods: einsatz.hoodUsed,
     // Nur durchgebrannte Rauchvorhänge werden ersetzt
     curtains: Math.min(einsatz.kit.vorhang | 0, einsatz.vBurnt | 0),
@@ -1044,8 +1042,12 @@ function score() {
   }
 }
 
-// Beendet den Einsatz: Wertung, Beförderung, Brandschutzbudget, verbrauchte Ausrüstung, Spielstand speichern.
-// Holt die Wertung, setzt nach dem letzten Leben den Spielstand zurück oder trägt Bestwerte und Budget ein, speichert und zeigt den Bericht.
+// Beendet den Einsatz: Wertung, Laufbahn (Beförderung oder Rückstufung), Brandschutzbudget, verbrauchte Ausrüstung, Spielstand speichern.
+// Holt die Wertung, rechnet die Laufbahn weiter, trägt Bestwerte und Budget ein, speichert und zeigt den Bericht.
+// Anteil des Budgets, den ein Atemschutznotfall kostet (Klinik und Ersatzausrüstung), und Mindestbetrag in Euro
+const NOTFALL_BUDGET_ANTEIL = .25,
+  NOTFALL_BUDGET_MIN = 100;
+
 function endMission() {
   const einsatz = ZUSTAND.m;
   // Im Atemschutzlehrgang: Station abbrechen, kein Bericht
@@ -1056,39 +1058,39 @@ function endMission() {
   bewegungLaeuft = false;
   const bericht = score();
   bericht.watch = !!ZUSTAND.watch;
-  // Abzeichen bleiben auch beim Neubeginn erhalten; der Spielstand wird unten gespeichert
-  if (!bericht.watch) bericht.abzeichenNeu = abzeichenAuswerten(einsatz, bericht);
 
-  if (!bericht.watch && einsatz.dead) {
-    bericht.dead = true;
-    SPIELSTAND.best = -1;
-    SPIELSTAND.got = [];
-    SPIELSTAND.cash = 0;
-    SPIELSTAND.inv = startBestand();
-    SPIELSTAND.lives = 3;
-    SPIELSTAND.prof = {
-      ...SPIELSTAND.prof,
-      set: 0,
-      d: ''
-    };
-    saveStore()
-  } else if (!bericht.watch) {
-    const bisherBest = SPIELSTAND.best;
-    bericht.newBest = bericht.rank > bisherBest;
-    if (bericht.newBest) SPIELSTAND.best = bericht.rank;
-
-    // Bestwert je Einsatz
-    SPIELSTAND.bestBy = SPIELSTAND.bestBy || {};
-    const einsatzBest = SPIELSTAND.bestBy[einsatz.lvl];
-    bericht.lvlBest = einsatzBest == null || bericht.rank > einsatzBest;
-    if (bericht.lvlBest) SPIELSTAND.bestBy[einsatz.lvl] = bericht.rank;
+  if (!bericht.watch) {
+    // Laufbahn: höchstens eine Stufe befördern oder beim Atemschutznotfall zurückstufen
+    const laufbahn = laufbahnWerten({
+      rank: SPIELSTAND.rank,
+      lauf: SPIELSTAND.lauf
+    }, bericht);
+    laufbahn.vorher = SPIELSTAND.rank | 0;
+    SPIELSTAND.rank = laufbahn.rank;
+    SPIELSTAND.lauf = laufbahn.lauf;
+    bericht.lauf = laufbahn;
+    bericht.rank = laufbahn.rank;
     if (!SPIELSTAND.got.includes(bericht.rank)) SPIELSTAND.got.push(bericht.rank);
+
+    // Abzeichen (bleiben auch beim Neubeginn erhalten)
+    bericht.abzeichenNeu = abzeichenAuswerten(einsatz, bericht);
+
+    // Bestwert je Einsatz in Prozent (Einsätze mit Atemschutznotfall zählen nicht)
+    SPIELSTAND.bestPct = SPIELSTAND.bestPct || {};
+    const einsatzBest = SPIELSTAND.bestPct[einsatz.lvl];
+    bericht.newBest = !bericht.notfall && (einsatzBest == null || bericht.pct > einsatzBest);
+    if (bericht.newBest) SPIELSTAND.bestPct[einsatz.lvl] = bericht.pct;
 
     if (bericht.money) {
       const geld = bericht.money,
         kosten = geld.bill.reduce((summe, posten) => summe + posten[2], 0);
       geld.before = SPIELSTAND.cash;
       SPIELSTAND.cash = Math.max(0, SPIELSTAND.cash + geld.earn - kosten);
+      // Atemschutznotfall: 25 % des Budgets, mindestens 100 €, aber nie unter 0 €
+      if (bericht.notfall) {
+        geld.notfall = Math.min(SPIELSTAND.cash, Math.max(NOTFALL_BUDGET_MIN, Math.round(SPIELSTAND.cash * NOTFALL_BUDGET_ANTEIL)));
+        SPIELSTAND.cash -= geld.notfall
+      }
       geld.after = SPIELSTAND.cash;
       SPIELSTAND.inv.haube = Math.max(0, SPIELSTAND.inv.haube - bericht.hoods);
       SPIELSTAND.inv.vorhang = Math.max(0, SPIELSTAND.inv.vorhang - bericht.curtains);
@@ -1101,17 +1103,33 @@ function endMission() {
   show('report')
 }
 
+// „zum“ oder „zur“ passend zum Geschlecht im Profil (divers: „zum/zur“).
+const zumZur = () => SPIELSTAND.prof.g === 'w' ? 'zur' : SPIELSTAND.prof.g === 'd' ? 'zum/zur' : 'zum';
+
+// HTML-Abschnitt „Laufbahn“ für den Einsatzbericht: zählt der Einsatz, Beförderung, Rückstufung, nächstes Ziel.
+function laufbahnBerichtHtml(bericht) {
+  const laufbahn = bericht.lauf;
+  if (!laufbahn) return '';
+  let text;
+  if (laufbahn.notfall) text = `<p class="dead"><b>Atemschutznotfall · ${laufbahn.zurueck ? 'Rückstufung auf ' + rankName(laufbahn.rank) : 'keine Rückstufung möglich – du bleibst ' + rankName(laufbahn.rank)}</b></p><p class="meta">${htmlSicher(bericht.notfall)}: Der Sicherheitstrupp musste euch herausholen. Der Zähler für die nächste Beförderung beginnt wieder bei 0.</p>`;
+  else if (laufbahn.befoerdert) text = `<p class="nb">Befördert ${zumZur()} ${rankName(laufbahn.rank)}!</p>`;
+  else if (laufbahn.ziel == null) text = '<p>Höchster Dienstgrad – mehr geht nicht.</p>';
+  else if (laufbahn.zaehlt) text = `<p>Zählt für die Beförderung ✓ (${laufbahn.gezaehlt} / ${LAUFBAHN[laufbahn.ziel].einsaetze})</p>`;
+  else if (laufbahn.gerissen) text = `<p>Serie gerissen: ${laufbahn.grund}</p>`;
+  else text = `<p>Zählt nicht: ${laufbahn.grund}</p>`;
+  return `<h3>Laufbahn</h3>${text}${SPIELSTAND.rank < HOECHSTER_DIENSTGRAD ? `<p class="meta">${laufbahnMenuText()}</p>` : ''}`
+}
+
 // Zeigt den Einsatzbericht an: Einsatzleiter mit Fazit, Wertungstabelle, Budget, Abzeichen und Sammlung.
 // Wählt das Fazit nach Prozent, baut die Tabellen als HTML, malt das Abzeichen auf einen Strahlenkranz und füllt die Abzeichen-Sammlung.
 function renderReport() {
   const bericht = ZUSTAND.rep;
   if (!bericht) return;
 
-  const fazit = bericht.dead ? 'Das war euer letzter Einsatz. Atemschutz ist kein Spiel – wir fangen noch mal von vorne an.' : bericht.watch ? 'So sieht ein Einsatz aus. Schaut genau hin, gleich seid ihr dran.' : bericht.pct >= 80 ? 'Saubere Arbeit, Trupp! So stelle ich mir einen Innenangriff vor.' : bericht.pct >= 55 ? 'Ordentlich gemacht. Ein paar Punkte besprechen wir noch auf der Wache.' : 'Das war knapp. Nachbesprechung auf der Wache – das üben wir noch.';
-  $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p></div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} Runden · ${bericht.hose} m Schlauch verlegt${bericht.fail?' · Sicherheitstrupp':''}${bericht.lost?` · ${bericht.lost} Leben verloren`:''}</p>${bericht.dead?'<h3 class="dead">Dienst beendet</h3><p>Alle drei Leben sind verbraucht. Das Spiel beginnt von vorn: Dienstgrade, Budget und Geräte sind weg, die Uniform mit allen Abzeichen bleibt. Name, Geschlecht und Feuerwehr bleiben eingetragen.</p>':''}<table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${!bericht.watch&&!bericht.dead&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>Schaden: ${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (durchgebrannt)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${!bericht.watch&&!bericht.dead&&bericht.full>bericht.rank?`<p class="hint">Beförderungen begrenzt.</p>`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}${abzeichenBerichtHtml(bericht.abzeichenNeu)}`;
+  const fazit = bericht.watch ? 'So sieht ein Einsatz aus. Schaut genau hin, gleich seid ihr dran.' : bericht.notfall ? 'Atemschutznotfall! Gut, dass der Sicherheitstrupp bereitstand. Atemschutz ist kein Spiel – das arbeiten wir auf der Wache gründlich auf.' : bericht.pct >= 80 ? 'Saubere Arbeit, Trupp! So stelle ich mir einen Innenangriff vor.' : bericht.pct >= 55 ? 'Ordentlich gemacht. Ein paar Punkte besprechen wir noch auf der Wache.' : 'Das war knapp. Nachbesprechung auf der Wache – das üben wir noch.';
+  $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p></div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} Runden · ${bericht.hose} m Schlauch verlegt${bericht.notfall&&!bericht.watch?' · Atemschutznotfall':bericht.fail?' · Sicherheitstrupp':''}</p><table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${bericht.watch?'':laufbahnBerichtHtml(bericht)}${!bericht.watch&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>Schaden: ${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}${bericht.money.notfall?`<tr><td>Atemschutznotfall: Klinik und Ersatzausrüstung</td><td>25 % des Budgets, mind. ${NOTFALL_BUDGET_MIN} €</td><td class="n">−${zahlDeutsch(bericht.money.notfall)}&nbsp;€</td></tr>`:''}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (durchgebrannt)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}${abzeichenBerichtHtml(bericht.abzeichenNeu)}`;
   abzeichenBerichtMalen(bericht.abzeichenNeu);
-  ['awh', 'bcv', 'rk', 'nb', 'collLbl', 'coll'].forEach(elementId => $(elementId).style.display = bericht.watch || bericht.dead ? 'none' : '');
-  $('bHome').style.display = bericht.dead ? 'none' : '';
+  ['awh', 'bcv', 'rk', 'nb', 'collLbl', 'coll'].forEach(elementId => $(elementId).style.display = bericht.watch ? 'none' : '');
 
   // Abzeichen groß auf einem Strahlenkranz mit vier Funkelsternen
   const leinwand = $('bcv'),
@@ -1140,7 +1158,8 @@ function renderReport() {
     kontext.fillRect(x - 5, y - 1, 10, 2)
   });
 
-  $('awh').textContent = bericht.watch ? 'Dienstgrad des Computer-Trupps' : SPIELSTAND.prof.name ? 'Dienstgrad verliehen an ' + SPIELSTAND.prof.name : 'Dienstgrad verliehen';
+  const laufbahn = bericht.lauf || {};
+  $('awh').textContent = bericht.watch ? 'Dienstgrad des Computer-Trupps' : laufbahn.befoerdert ? (SPIELSTAND.prof.name ? 'Dienstgrad verliehen an ' + SPIELSTAND.prof.name : 'Dienstgrad verliehen') : laufbahn.zurueck ? 'Zurückgestuft' : 'Dein Dienstgrad';
   $('rk').textContent = bericht.watch ? DIENSTGRADE[bericht.rank][0] : rankName(bericht.rank);
   $('nb').innerHTML = bericht.newBest ? '<span class="nb">Neuer Bestwert für dieses Haus!</span>' : '';
 
@@ -1152,7 +1171,7 @@ function renderReport() {
     abzeichenLeinwand.getContext('2d').drawImage(abzeichenBild, 0, 0)
   });
 
-  $('bAgain').textContent = bericht.dead ? 'Neu beginnen' : bericht.watch ? 'Nochmal zuschauen' : 'Nochmal';
+  $('bAgain').textContent = bericht.watch ? 'Nochmal zuschauen' : 'Nochmal';
   leinwand.classList.remove('pop');
   void leinwand.offsetWidth;
   leinwand.classList.add('pop')
@@ -1175,21 +1194,22 @@ const truppfuehrerWort = geschlecht => {
   return geschlecht === 'w' ? 'Truppführerin' : geschlecht === 'd' ? 'Truppführer:in' : 'Truppführer'
 };
 
-// Füllt den Titelbildschirm: Dienstgrad, Abzeichen, Leben, Feuerwehr, Budget und Bestwerte je Einsatz.
+// Füllt den Titelbildschirm: Dienstgrad, Abzeichen, nächste Beförderung, Feuerwehr, Budget und Bestwerte je Einsatz.
 // Liest Profil und Spielstand und schreibt die Werte in die Elemente; das Abzeichen wird doppelt so groß gezeichnet.
 function renderTitle() {
   const profil = SPIELSTAND.prof,
-    dienstgrad = Math.max(0, SPIELSTAND.best),
+    dienstgrad = SPIELSTAND.rank | 0,
     schwierigkeit = DIFF[profil.d || 'm'];
 
   $('bgT').src = schwierigkeit.img;
-  $('tdiff').textContent = `${schwierigkeit.w} · ${schwierigkeit.n}${schwierigkeit.cap<HOECHSTER_DIENSTGRAD?' · Beförderungen begrenzt':''}${schwierigkeit.rate?' · Brandschutzbudget '+zahlDeutsch(SPIELSTAND.cash)+' €':''}`;
-  $('tlives').innerHTML = lebenHtml(SPIELSTAND.lives);
-  $('bestTxt').textContent = 'Warten auf Alarm' + (SPIELSTAND.best >= 0 ? ' · Bestwert: ' + rankName(SPIELSTAND.best) : '');
+  $('tdiff').textContent = `${schwierigkeit.w} · ${schwierigkeit.n}${schwierigkeit.rate?' · Brandschutzbudget '+zahlDeutsch(SPIELSTAND.cash)+' €':''}`;
+  $('tlauf').textContent = laufbahnMenuText();
+  $('bestTxt').textContent = 'Warten auf Alarm';
 
-  // Bestwerte je Einsatz im Profil
-  const bestJeEinsatz = SPIELSTAND.bestBy || {};
-  $('bestList').innerHTML = Object.values(LEVELS).map(einsatzDaten => `<span>${einsatzDaten.name}</span><b>${bestJeEinsatz[einsatzDaten.key]!=null?rankName(bestJeEinsatz[einsatzDaten.key]):'–'}</b>`).join('')
+  // Bestwerte je Einsatz im Profil: beste Wertung in Prozent (ältere Spielstände: früherer Dienstgrad)
+  const bestProzent = SPIELSTAND.bestPct || {},
+    bestDienstgrad = SPIELSTAND.bestBy || {};
+  $('bestList').innerHTML = Object.values(LEVELS).map(einsatzDaten => `<span>${einsatzDaten.name}</span><b>${bestProzent[einsatzDaten.key]!=null?bestProzent[einsatzDaten.key]+' %':bestDienstgrad[einsatzDaten.key]!=null?rankName(bestDienstgrad[einsatzDaten.key]):'–'}</b>`).join('')
   {
     const abzeichen = zeichneAbzeichen(dienstgrad),
       leinwand = $('tbadge');
@@ -1238,7 +1258,7 @@ function profDiff(grad) {
 
   $('segD').querySelectorAll('button').forEach(knopf => knopf.classList.toggle('on', knopf.dataset.d === grad));
   $('bgP').src = schwierigkeit.img;
-  $('dEx').textContent = `${schwierigkeit.w}: ` + (grad === 'l' ? 'langsamere Ausbreitung, alle Geräte vorhanden, Beförderungen begrenzt.' : grad === 'm' ? 'Geräte kaufen, 400 € Startbudget, 1 € je 10 Punkte, Beförderungen begrenzt.' : 'drei Vermisste, 250 € Startbudget, 1 € je 20 Punkte.')
+  $('dEx').textContent = `${schwierigkeit.w}: ` + (grad === 'l' ? 'langsamere Ausbreitung, alle Geräte vorhanden. Alle Dienstgrade erreichbar.' : grad === 'm' ? 'Geräte kaufen, 400 € Startbudget, 1 € je 10 Punkte. Alle Dienstgrade erreichbar.' : 'drei Vermisste, 250 € Startbudget, 1 € je 20 Punkte. Alle Dienstgrade erreichbar.')
 }
 
 // Im Profil gewähltes Geschlecht (m/w/d)

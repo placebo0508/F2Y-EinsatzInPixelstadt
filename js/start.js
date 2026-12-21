@@ -389,7 +389,6 @@ $('bProfOk').onclick = () => {
       luefter: 1,
       rtrupp: 0
     };
-    SPIELSTAND.lives = 3;
     clampKit()
   }
 
@@ -409,11 +408,11 @@ $('bNew').onclick = () => {
     return
   }
 
-  SPIELSTAND.best = -1;
+  SPIELSTAND.rank = 0;
+  SPIELSTAND.lauf = 0;
   SPIELSTAND.got = [];
   SPIELSTAND.cash = 0;
   SPIELSTAND.inv = startBestand();
-  SPIELSTAND.lives = 3;
   SPIELSTAND.prof = {
     ...SPIELSTAND.prof,
     set: 0,
@@ -530,11 +529,6 @@ $('bIntro').onclick = () => {
 
 // Einsatzbericht: nächster Einsatz oder zum Titel
 $('bAgain').onclick = () => {
-  if (ZUSTAND.rep && ZUSTAND.rep.dead) {
-    ZUSTAND.m = null;
-    show('prof');
-    return
-  }
   if (ZUSTAND.rep && ZUSTAND.rep.watch) {
     startWatch();
     return

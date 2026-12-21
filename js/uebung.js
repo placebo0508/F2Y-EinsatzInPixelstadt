@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    Atemschutzlehrgang: geführte Atemschutz-Grundausbildung in der Übungsanlage
    der Feuerwehrschule. Ausbilder Fabian Meißner führt Station für Station
-   durch die Grundlagen. Keine Punkte, keine Leben, kein Budget.
+   durch die Grundlagen. Keine Punkte, keine Rückstufung, kein Budget.
 
    Eine Station besteht aus Schritten. Jeder Schritt hat
      text          was der Ausbilder sagt (HTML)

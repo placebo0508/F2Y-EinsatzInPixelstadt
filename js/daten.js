@@ -6,9 +6,9 @@
    ZUSTAND aktueller Zustand im Browserfenster (Bildschirm, gepackte Ausrüstung,
           laufender Einsatz ZUSTAND.m, letzter Bericht ZUSTAND.rep)
    SPIELSTAND  dauerhafter Spielstand im Browser (localStorage 'innenangriff-v1'):
-          Bestwert, Abzeichen, Profil, Brandschutzbudget, Gerätehaus, Leben
-   DIFF   Schwierigkeitsgrade: cap = höchster erreichbarer Dienstgrad,
-          rate = Euro je 100 Punkte, start = Startbudget, np = Anzahl Vermisste,
+          Dienstgrad (rank) und Laufbahn-Zähler (lauf), Abzeichen, Profil,
+          Brandschutzbudget, Gerätehaus
+   DIFF   Schwierigkeitsgrade: rate = Euro je 100 Punkte, start = Startbudget, np = Anzahl Vermisste,
           bd = Hitze, ab der beim Öffnen eine Rauchgasexplosion droht,
           fo = Hitze, ab der ein belüfteter Brandraum durchzündet (Flashover),
           warn = Truppmann meldet den Rollover (Flammen in der Rauchschicht),
@@ -38,7 +38,8 @@ let ZUSTAND = {
 
 // Dauerhafter Spielstand; wird unten aus dem Browser geladen und mit saveStore() gespeichert
 let SPIELSTAND = {
-  best: -1,
+  rank: 0,
+  lauf: 0,
   got: [],
   v2: 1,
   prof: null,
@@ -55,6 +56,14 @@ try {
       gespeichert.got = (gespeichert.got || []).map(stufe => stufe + 1);
       gespeichert.v2 = 1
     }
+    // Laufbahn: alte Spielstände übernehmen ihren bisherigen Dienstgrad (bester Einsatz) als Startpunkt;
+    // Leben gibt es nicht mehr (Atemschutznotfall statt Lebensverlust)
+    if (gespeichert.rank == null) {
+      gespeichert.rank = Math.max(0, gespeichert.best ?? -1);
+      gespeichert.lauf = 0
+    }
+    delete gespeichert.best;
+    delete gespeichert.lives;
 
     SPIELSTAND = {
       ...SPIELSTAND,
@@ -76,7 +85,6 @@ const DIFF = {
     n: 'Leicht',
     w: 'Dorffeuerwehr',
     img: 'img/titel.webp',
-    cap: 6,
     rate: 0,
     start: 0,
     np: 2,
@@ -93,7 +101,6 @@ const DIFF = {
     n: 'Mittel',
     w: 'Landfeuerwehr',
     img: 'img/land.jpg',
-    cap: 9,
     rate: 10,
     start: 400,
     np: 2,
@@ -110,7 +117,6 @@ const DIFF = {
     n: 'Schwer',
     w: 'Stützpunktfeuerwehr',
     img: 'img/stadt.jpg',
-    cap: 11,
     rate: 20,
     start: 250,
     np: 3,
@@ -197,7 +203,6 @@ const startBestand = () => ({
 if (!SPIELSTAND.inv) SPIELSTAND.inv = startBestand();
 for (const teil in FAHRZEUG_BELADUNG)
   if (SPIELSTAND.inv[teil] == null) SPIELSTAND.inv[teil] = 0;
-if (SPIELSTAND.lives == null) SPIELSTAND.lives = 3;
 
 // Prüft, ob Ausrüstung gekauft werden muss (nicht auf Leicht und nicht im Zuschauen-Modus).
 // Fragt dazu Zuschauen-Modus und Schwierigkeitsgrad ab.
@@ -338,7 +343,8 @@ function makeMission(kit) {
     vSet: 0,
     puddle: {},
     fanBad: {},
-    lost: 0,
+    // Atemschutznotfall: Grund (z. B. „Flashover“), sonst null
+    notfall: null,
     rt: kit.rtrupp ? {
       st: 'ready',
       a: PLANE[2],
