@@ -180,7 +180,7 @@ function simOpenDoor(tuerKachel) {
   tuer.known = 1;
   neuZeichnen();
 
-  if (heisserRaum && einsatz.heat[heisserRaum] >= einsatzSchwellen().bd && !einsatz.cool[heisserRaum]) backdraft(heisserRaum, tuerKachel);
+  if (heisserRaum && einsatz.heat[heisserRaum] >= BRAND.bd && !einsatz.cool[heisserRaum]) backdraft(heisserRaum, tuerKachel);
   simAfter()
 }
 
@@ -262,7 +262,7 @@ function simGlobals() {
 // Erzeugt den Balken für die Hitze eines Raums (12 Kästchen, ab Rollover-Grenze orange, ab Flashover rot).
 // Hängt je Hitzestufe ein Kästchen mit passender CSS-Klasse an und verpackt alles in ein span.
 function heatBar(hitze) {
-  const flashoverAb = einsatzSchwellen().fo;
+  const flashoverAb = BRAND.fo;
   let html = '';
 
   for (let stufe = 1; stufe <= 12; stufe++) html += `<i class="${stufe<=hitze?(stufe>=flashoverAb?'hr':stufe>=ROLLOVER_HITZE?'ho':'hy'):''}"></i>`;
@@ -285,6 +285,6 @@ function simInfo() {
   }).join('');
 
   return `${auswahl}<table class="simt"><tr><th>Raum</th><th>Hitze</th><th>Rauch</th><th>Luft</th><th></th></tr>${zeilen}</table>` +
-    `<p class="simh">Vereinfachtes Modell – zeigt Zusammenhänge, keine echten Zeiten. Rauchgasexplosion beim Öffnen eines geschlossenen Raums ab Hitze ${einsatzSchwellen().bd}, Rollover ab ${ROLLOVER_HITZE}, Flashover in belüfteten Brandräumen ab ${einsatzSchwellen().fo}.</p>` +
+    `<p class="simh">Vereinfachtes Modell – zeigt Zusammenhänge, keine echten Zeiten. Rauchgasexplosion beim Öffnen eines geschlossenen Raums ab Hitze ${BRAND.bd}, Rollover ab ${ROLLOVER_HITZE}, Flashover in belüfteten Brandräumen ab ${BRAND.fo}.</p>` +
     `<details class="simlog"${einsatz.over?' open':''}><summary>Verlauf (${einsatz.log.length})</summary>${einsatz.log.map(eintrag=>`<p>${eintrag}</p>`).join('')}</details>`
 }

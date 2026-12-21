@@ -125,7 +125,7 @@ function checkDoor(kachel) {
   const einsatz = ZUSTAND.m,
     raum = otherRoom(kachel),
     hitze = einsatz.heat[raum] || 0,
-    ergebnis = hitze >= einsatzSchwellen().bd ? 'heiß' : hitze >= 2 ? 'warm' : 'kalt';
+    ergebnis = hitze >= BRAND.bd ? 'heiß' : hitze >= 2 ? 'warm' : 'kalt';
   einsatz.doors[kachel].chk = ergebnis;
   say('tf', `${tuerArt(einsatz.doors[kachel]).name} ${RAUM_NAME_ZU[raum]} ist ${ergebnis}.`)
 }
@@ -292,7 +292,7 @@ function flashoverRoom(raum, still) {
 }
 
 // Rollover melden: Flammen in der Rauchschicht eines belüfteten Brandraums ab Hitze ROLLOVER_HITZE.
-// Prüft jeden Raum und lässt auf Leicht und Mittel den Truppmann einmal je Raum warnen, sobald der Trupp den Raum sieht.
+// Prüft jeden Raum und lässt nur auf Leicht (DIFF.warn) den Truppmann einmal je Raum warnen, sobald der Trupp den Raum sieht.
 function rollCheck() {
   const einsatz = ZUSTAND.m;
   for (const raum in RAUM_NAME) {
@@ -348,7 +348,7 @@ function openDoor(kachel) {
   tuer.trupp = 1;
   tuer.st = 'open';
   neuZeichnen();
-  if (raum && einsatz.heat[raum] >= einsatzSchwellen().bd && !einsatz.cool[raum]) backdraft(raum, kachel)
+  if (raum && einsatz.heat[raum] >= BRAND.bd && !einsatz.cool[raum]) backdraft(raum, kachel)
 }
 
 // Eine Tür mit dem Halligan-Tool aufbrechen oder eintreten; die Tür ist danach kaputt.
@@ -368,7 +368,7 @@ function halligan(kachel, eintreten) {
     say('tf', 'Krachend auf – dabei war die Tür gar nicht abgeschlossen. Jetzt ist sie kaputt.')
   } else say('tf', eintreten ? 'Mit voller Wucht eingetreten! Die Tür hängt in Fetzen.' : 'Tür mit dem Halligan aufgebrochen.');
 
-  if (raum && einsatz.heat[raum] >= einsatzSchwellen().bd && !einsatz.cool[raum]) backdraft(raum, kachel)
+  if (raum && einsatz.heat[raum] >= BRAND.bd && !einsatz.cool[raum]) backdraft(raum, kachel)
 }
 
 // Grund liefern, warum sich eine Tür nicht schließen lässt (kaputt, Schlauch liegt drin, jemand steht drin).
@@ -525,7 +525,8 @@ function fanOn() {
   }
   // Der Fahrzeugführer sieht von draußen nur, ob überhaupt ein Fenster offen oder geplatzt ist –
   // nicht, ob der Weg im Haus frei ist. Das muss der Trupp selbst bemerken.
-  if (WINS.every(fenster => einsatz.wins[fenster] === 'zu')) say('warn', 'Lüfter läuft – aber ich sehe keine offene Abluftöffnung!');
+  // Den Hinweis gibt es nur auf Leicht (DIFF.warn).
+  if (einsatzSchwellen().warn && WINS.every(fenster => einsatz.wins[fenster] === 'zu')) say('warn', 'Lüfter läuft – aber ich sehe keine offene Abluftöffnung!');
   else say('ff', 'Überdrucklüfter läuft!')
 }
 
@@ -743,7 +744,7 @@ function breitensuche(von, istZiel, istFrei) {
    - „Funk: Mayday“: Der Sicherheitstrupp läuft von der Plane los (4 Felder je Runde,
      löscht dabei die Flammen auf seinem Weg, kann nicht eingeschlossen oder verletzt werden).
      Bis er da ist, muss der Trupp durchhalten (Luft!). Steht er neben dem Trupp, ist der Einsatz beendet; mitgeführte
-     Personen gelten als gerettet. −1000 Punkte, aber kein Atemschutznotfall (keine Rückstufung). */
+     Personen gelten als gerettet. −1000 Punkte, eine Stufe Rückstufung und 250 € (endMission). */
 // Prüfen, ob der Trupp eingeschlossen ist.
 // Sucht per Breitensuche einen feuerfreien Weg nach draußen, bei dem Türen im Haus als passierbar gelten.
 function trapped() {

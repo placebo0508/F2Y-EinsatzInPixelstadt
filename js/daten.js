@@ -8,11 +8,17 @@
    SPIELSTAND  dauerhafter Spielstand im Browser (localStorage 'innenangriff-v1'):
           Dienstgrad (rank) und Laufbahn-Zähler (lauf), Abzeichen, Profil,
           Brandschutzbudget, Gerätehaus
-   DIFF   Schwierigkeitsgrade: rate = Euro je 100 Punkte, start = Startbudget, np = Anzahl Vermisste,
+   DIFF   Schwierigkeitsgrade: rate = Punkte je 1 € (z. B. 10 = 1 € je 10 Punkte), start = Startbudget,
+          np = Anzahl Vermisste, hpf = Faktor für den Gesundheitsverlust von Personen im Rauch,
+          fenster = Runden mit Hitze ab FENSTER_HITZE, bis ein Fenster platzt,
+          warn = Hinweise des Truppmanns (Rollover, Gasflasche, Lüfter ohne Abluft) – nur auf Leicht.
+          Die Bausubstanz (Türen) steht je Grad in TUER_WERTE (regeln.js).
+   BRAND  Feuer und Rauch verhalten sich auf allen Graden (auch Brandverlauf und Zuschauen) gleich:
           bd = Hitze, ab der beim Öffnen eine Rauchgasexplosion droht,
           fo = Hitze, ab der ein belüfteter Brandraum durchzündet (Flashover),
-          warn = Truppmann meldet den Rollover (Flammen in der Rauchschicht),
-          flz = Hitze im Flur, ab der die Brandlast an Fliesenkacheln (Decke, Wände) Feuer fängt
+          flz = Hitze im Flur, ab der die Brandlast an Fliesenkacheln (Decke, Wände) Feuer fängt,
+          smk = Rauchschritte je Runde, smg = Rauchzuwachs je Schritt, hf = Aufheizen je Runde,
+          gas = Hitzestufe, ab der eine Gasflasche explodiert
    ITEMS  Ausrüstung mit Gewicht, Mindest- und Höchstzahl und Beschreibung
    ===================================================================== */
 // Zustand der laufenden Sitzung (geht beim Neuladen verloren, außer über die Wiederherstellung in start.js)
@@ -85,16 +91,11 @@ const DIFF = {
     n: 'Leicht',
     w: 'Dorffeuerwehr',
     img: 'img/titel.webp',
-    rate: 0,
-    start: 0,
+    rate: 10,
+    start: 600,
     np: 2,
-    bd: 9,
-    fo: 12,
-    flz: 99,
-    smk: 2,
-    smg: 1,
-    hf: .5,
     hpf: 1,
+    fenster: 5,
     warn: true
   },
   m: {
@@ -104,14 +105,9 @@ const DIFF = {
     rate: 10,
     start: 400,
     np: 2,
-    bd: 7,
-    fo: 11,
-    flz: 7,
-    smk: 3,
-    smg: 1,
-    hf: .7,
-    hpf: 2.2,
-    warn: true
+    hpf: 1.5,
+    fenster: 3,
+    warn: false
   },
   s: {
     n: 'Schwer',
@@ -120,16 +116,24 @@ const DIFF = {
     rate: 20,
     start: 250,
     np: 3,
-    bd: 6,
-    fo: 10,
-    flz: 6,
-    smk: 4,
-    smg: 2,
-    hf: .85,
-    hpf: 3,
+    hpf: 2,
+    fenster: 2,
     warn: false
   }
 };
+
+// Feuer und Rauch: auf allen Schwierigkeitsgraden gleich (Bedeutung der Felder siehe Kopf der Datei)
+const BRAND = {
+  bd: 7,
+  fo: 11,
+  flz: 7,
+  smk: 3,
+  smg: 1,
+  hf: .7,
+  gas: 6
+};
+// Ab dieser Hitze im Raum beginnen die Fenster zu leiden (wie lange sie halten: DIFF.fenster)
+const FENSTER_HITZE = 9;
 
 // Ab dieser Hitze züngeln in einem belüfteten Brandraum Flammen durch die Rauchschicht (Rollover)
 const ROLLOVER_HITZE = 8;
@@ -146,13 +150,12 @@ const rotStrafe = druck => {
 const RESTLUFT_PUNKTE_JE_BAR = 2,
   RESTLUFT_PUNKTE_MAX = 500;
 
-// Liefert die Schwellenwerte des laufenden Einsatzes (im Brandverlauf gelten die Werte von Schwer).
-// Schlägt den im Einsatz gespeicherten Schwierigkeitsgrad in DIFF nach, ersatzweise Mittel.
+// Liefert die Einstellungen des Schwierigkeitsgrads des laufenden Einsatzes (DIFF), ersatzweise Mittel.
 const einsatzSchwellen = () => DIFF[ZUSTAND.m && ZUSTAND.m.diff || 'm'];
 
 // schwierigkeitsKey() liefert den aktuellen Schwierigkeitsgrad, schwierigkeitsDaten() dessen Einstellungen aus DIFF.
-// Im Zuschauen-Modus gilt immer Mittel, im Brandverlauf Schwer, sonst die Wahl im Profil.
-const schwierigkeitsKey = () => ZUSTAND.sim ? 's' : ZUSTAND.watch ? 'm' : (SPIELSTAND.prof.d || 'm'),
+// Im Zuschauen-Modus und im Brandverlauf gilt immer Mittel, sonst die Wahl im Profil.
+const schwierigkeitsKey = () => ZUSTAND.sim || ZUSTAND.watch ? 'm' : (SPIELSTAND.prof.d || 'm'),
   schwierigkeitsDaten = () => DIFF[schwierigkeitsKey()];
 
 // Höchstzahl je Ausrüstungsteil (so viel liegt auf dem Fahrzeug)
@@ -204,9 +207,8 @@ if (!SPIELSTAND.inv) SPIELSTAND.inv = startBestand();
 for (const teil in FAHRZEUG_BELADUNG)
   if (SPIELSTAND.inv[teil] == null) SPIELSTAND.inv[teil] = 0;
 
-// Prüft, ob Ausrüstung gekauft werden muss (nicht auf Leicht und nicht im Zuschauen-Modus).
-// Fragt dazu Zuschauen-Modus und Schwierigkeitsgrad ab.
-const mussKaufen = () => !ZUSTAND.watch && !UEBUNG.aktiv && schwierigkeitsKey() !== 'l';
+// Prüft, ob Ausrüstung gekauft werden muss (auf allen Graden, aber nicht im Zuschauen-Modus und nicht im Lehrgang).
+const mussKaufen = () => !ZUSTAND.watch && !UEBUNG.aktiv;
 
 // Laufender Atemschutzlehrgang (uebung.js): {aktiv, nr, schritt, halt, …}
 let UEBUNG = {
@@ -238,6 +240,17 @@ const saveStore = () => {
     localStorage.setItem('innenangriff-v1', JSON.stringify(SPIELSTAND))
   } catch (fehler) {}
 };
+
+// Umstellung: Die Dorffeuerwehr (Leicht) hatte früher alle Geräte und kein Budget. Bestehende
+// Leicht-Spielstände bekommen einmalig die Grundausstattung und das Startbudget.
+if (!SPIELSTAND.leichtBudget) {
+  if (SPIELSTAND.prof.set && SPIELSTAND.prof.d === 'l') {
+    SPIELSTAND.inv = startBestand();
+    SPIELSTAND.cash = DIFF.l.start
+  }
+  SPIELSTAND.leichtBudget = 1;
+  saveStore()
+}
 
 // Ausrüstung: [Schlüssel, Name, Gewicht kg, Minimum, Maximum, Beschreibung]
 const ITEMS = [

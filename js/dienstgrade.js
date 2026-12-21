@@ -51,7 +51,9 @@ const HOECHSTER_DIENSTGRAD = DIENSTGRADE.length - 1;
    folge      true: am Stück – ein Einsatz, der die Bedingung verfehlt, setzt den Zähler auf 0
               false: ein Einsatz, der sie verfehlt, zählt einfach nicht
    alles      zusätzlich Feuer aus und alle Personen draußen (gerettet oder tot geborgen)
-   Ein Einsatz mit Atemschutznotfall zählt nie (er führt zur Rückstufung). */
+   Ein Einsatz mit Atemschutznotfall zählt nie (er führt zur Rückstufung, rueckstufungAuf).
+   Ein selbst gerufener Mayday, bei dem der Sicherheitstrupp rechtzeitig da ist, zählt auch nicht
+   und stuft genau eine Stufe zurück (maydayRueckstufungAuf). */
 const LAUFBAHN = [
   null, // Feuerwehrmann-Anwärter: Startpunkt
   { einsaetze: 1, prozent: 20, folge: false, alles: false }, // Feuerwehrmann
@@ -81,12 +83,15 @@ const rueckstufungAuf = stufe => {
   return stufe > anfang ? anfang : Math.max(0, anfang - 1)
 };
 
+// Rückstufung nach einem selbst gerufenen Mayday (Sicherheitstrupp rechtzeitig da): genau eine Stufe, Anwärter bleibt Anwärter.
+const maydayRueckstufungAuf = stufe => Math.max(0, stufe - 1);
+
 // Kurzer Text zur Anforderung, z. B. „3 Einsätze in Folge ab 43 %, Feuer aus und alle draußen“.
 const laufbahnBedingung = anforderung => `${anforderung.einsaetze} ${anforderung.einsaetze > 1 ? 'Einsätze' : 'Einsatz'}${anforderung.folge ? ' in Folge' : ''} ab ${anforderung.prozent}\u00a0%${anforderung.alles ? ', Feuer aus und alle draußen' : ''}`;
 
 // Wertet einen Einsatz für die Laufbahn aus (reine Rechnung, ändert nichts).
-// stand: { rank, lauf }  ergebnis: { pct, feuerAus, imHaus (Personen noch drin), notfall }
-// Liefert { rank, lauf, ziel, zaehlt, gerissen, grund, befoerdert, zurueck }.
+// stand: { rank, lauf }  ergebnis: { pct, feuerAus, imHaus (Personen noch drin), notfall, mayday }
+// Liefert { rank, lauf, ziel, zaehlt, gerissen, grund, befoerdert, zurueck } (dazu notfall bzw. mayday).
 function laufbahnWerten(stand, ergebnis) {
   const rank = Math.max(0, Math.min(HOECHSTER_DIENSTGRAD, stand.rank | 0)),
     lauf = Math.max(0, stand.lauf | 0);
@@ -94,6 +99,10 @@ function laufbahnWerten(stand, ergebnis) {
   if (ergebnis.notfall) {
     const neu = rueckstufungAuf(rank);
     return { rank: neu, lauf: 0, ziel: rank + 1, zaehlt: false, gerissen: false, grund: 'Atemschutznotfall', befoerdert: false, zurueck: neu < rank, notfall: true }
+  }
+  if (ergebnis.mayday) {
+    const neu = maydayRueckstufungAuf(rank);
+    return { rank: neu, lauf: 0, ziel: rank + 1, zaehlt: false, gerissen: false, grund: 'Mayday', befoerdert: false, zurueck: neu < rank, mayday: true }
   }
   if (rank >= HOECHSTER_DIENSTGRAD) return { rank, lauf: 0, ziel: null, zaehlt: false, gerissen: false, grund: '', befoerdert: false, zurueck: false };
 

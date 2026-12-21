@@ -13,19 +13,41 @@
      seen[], vis[]    bereits gesehene und gerade sichtbare Kacheln
    ===================================================================== */
 /* ---------- Regeln: Hilfsfunktionen ---------- */
-// Türarten: wie lange sie Rauch dicht halten, wie schnell danach Rauch durch die Ritzen kommt, wann sie durchbrennen.
-//   dicht     Runden mit dichtem Rauch an der Tür, bis Rauch durch die Ritzen kommt (0 = sofort)
-//   takt      danach 1 Rauchstufe je so viele Runden (auf Leicht eine Runde länger)
-//   feuer     Runden mit Feuer an der geschlossenen Tür, bis sie durchbrennt
-//   schliesst fällt von selbst zu, wenn nichts in der Tür ist
+// Türarten: Name und ob sie von selbst zufallen (schliesst: wenn nichts in der Tür ist).
 const TUER_ARTEN = {
-  holz: { name: 'Tür', dicht: 0, takt: 2, feuer: 7, schliesst: false },
-  wohnung: { name: 'Wohnungstür', dicht: 6, takt: 4, feuer: 15, schliesst: false },
-  brandschutz: { name: 'Brandschutztür', dicht: 15, takt: 6, feuer: 30, schliesst: true }
+  holz: { name: 'Tür', schliesst: false },
+  wohnung: { name: 'Wohnungstür', schliesst: false },
+  brandschutz: { name: 'Brandschutztür', schliesst: true }
 };
 
-// Liefert die Werte der Türart einer Tür (ältere Spielstände ohne Art gelten als Holztür).
-const tuerArt = tuer => TUER_ARTEN[tuer.art] || TUER_ARTEN.holz;
+// Bausubstanz je Schwierigkeitsgrad: Das Feuer verhält sich überall gleich, nur die Türen halten
+// auf Leicht (Dorf) länger und auf Schwer kürzer. Je Eintrag [dicht, takt, feuer]:
+//   dicht  Runden mit dichtem Rauch an der Tür, bis Rauch durch die Ritzen kommt (0 = sofort)
+//   takt   danach 1 Rauchstufe je so viele Runden
+//   feuer  Runden mit Feuer an der geschlossenen Tür, bis sie durchbrennt
+const TUER_WERTE = {
+  //              Leicht         Mittel         Schwer
+  holz:        { l: [3, 3, 10],  m: [0, 2, 7],   s: [0, 1, 5] },
+  wohnung:     { l: [8, 5, 18],  m: [6, 4, 15],  s: [4, 3, 12] },
+  brandschutz: { l: [17, 7, 33], m: [15, 6, 30], s: [13, 5, 27] }
+};
+
+// Fertige Türwerte je Grad und Art, z. B. TUER_JE_GRAD.s.holz = { name, schliesst, dicht, takt, feuer }
+const TUER_JE_GRAD = {};
+for (const grad of ['l', 'm', 's']) {
+  TUER_JE_GRAD[grad] = {};
+  for (const art in TUER_ARTEN) {
+    const [dicht, takt, feuer] = TUER_WERTE[art][grad];
+    TUER_JE_GRAD[grad][art] = { ...TUER_ARTEN[art], dicht, takt, feuer }
+  }
+}
+
+// Liefert die Werte der Türart einer Tür für den Grad des laufenden Einsatzes
+// (ältere Spielstände ohne Art gelten als Holztür, ohne Grad als Mittel).
+const tuerArt = tuer => {
+  const jeArt = TUER_JE_GRAD[ZUSTAND.m && ZUSTAND.m.diff] || TUER_JE_GRAD.m;
+  return jeArt[tuer.art] || jeArt.holz
+};
 
 // Länge der Feuerwehrleine in Feldern (1 Feld = 1 m)
 const LEINE_LAENGE = 20;
@@ -95,11 +117,11 @@ function zuendSchwelle(kachel) {
   if (feld.fl === 'holz') return 2;
 
   // Fliesen in Fluren und Treppenräumen (VERKEHRSWEGE): erst bei großer Hitze fängt die Brandlast an Decke und Wänden Feuer
-  if (VERKEHRSWEGE.has(feld.room) && einsatz.heat[feld.room] >= einsatzSchwellen().flz) return 3;
+  if (VERKEHRSWEGE.has(feld.room) && einsatz.heat[feld.room] >= BRAND.flz) return 3;
 
   // Übrige Fliesen (Bad, Küche, Hauswirtschaftsraum): brennen nur sehr zäh, wenn der Raum
   // noch heißer ist – dann kommen Deckenverkleidung, Fugen und Einbauten herunter
-  if (einsatz.heat[feld.room] >= einsatzSchwellen().flz + 1) return 5;
+  if (einsatz.heat[feld.room] >= BRAND.flz + 1) return 5;
 
   return 99
 }
@@ -330,7 +352,6 @@ function weltRunde(silent) {
     rauch = einsatz.smoke,
     stroemung = fanFlow(),
     luftstrom = stroemung && stroemung.path || null,
-    leicht = einsatz.diff === 'l',
     // Gegen den Luftstrom des Lüfters breitet sich Rauch nicht aus (quelle strömt in ziel hinein)
     gegenStrom = (ziel, quelle) => stroemung && stroemung.nx && stroemung.nx[quelle] === ziel;
   einsatz.tick = (einsatz.tick | 0) + 1;
@@ -348,11 +369,10 @@ function weltRunde(silent) {
     neuZeichnen()
   }
 
-  // Feuer: brennende Kacheln sammeln (auf Leicht nur jede zweite Runde)
+  // Feuer: brennende Kacheln sammeln
   const brennendeKacheln = [];
-  if (!leicht || einsatz.tick % 2 === 0)
-    for (let i = 0; i < KACHEL_ANZAHL; i++)
-      if (einsatz.fire[i]) brennendeKacheln.push(i);
+  for (let i = 0; i < KACHEL_ANZAHL; i++)
+    if (einsatz.fire[i]) brennendeKacheln.push(i);
 
   const getroffeneTueren = new Set(),
     neuesFeuer = [];
@@ -382,7 +402,7 @@ function weltRunde(silent) {
     }
 
   // Ein Rauchvorhang brennt nach 3 Runden mit Feuer davor durch; danach ist er verloren und die Tür wieder offen
-  // Geschlossene Türen am Feuer brennen durch: Holztür nach 7 Treffern, Wohnungstür nach 15, Brandschutztür nach 30 (T30)
+  // Geschlossene Türen am Feuer brennen durch (Treffer je Türart und Grad: TUER_WERTE, z. B. Mittel: Holztür 7, Wohnungstür 15, Brandschutztür 30)
   getroffeneTueren.forEach(tuerKachel => {
     const tuer = einsatz.doors[tuerKachel];
     if (tuer.v && doorOpen(tuerKachel)) {
@@ -424,20 +444,20 @@ function weltRunde(silent) {
     const feuerZahl = RAUM_KACHELN[raum].filter(kachel => einsatz.fire[kachel]).length,
       geschlossen = closedRoom(raum);
     if (hitzeZufluss[raum]) einsatz.heat[raum] = Math.min(12, einsatz.heat[raum] + hitzeZufluss[raum]);
-    einsatz.heat[raum] = Math.max(0, Math.min(12, einsatz.heat[raum] + (feuerZahl ? einsatzSchwellen().hf * (geschlossen ? 1 : .5) * Math.min(3, 1 + feuerZahl / 3) : -1)));
+    einsatz.heat[raum] = Math.max(0, Math.min(12, einsatz.heat[raum] + (feuerZahl ? BRAND.hf * (geschlossen ? 1 : .5) * Math.min(3, 1 + feuerZahl / 3) : -1)));
     if (einsatz.cool[raum] > 0) einsatz.cool[raum]--;
 
     // Flashover erst, wenn der Rollover schon mindestens zwei ganze Runden sichtbar war (Vorwarnung)
     if (rollover(raum)) {
       if (einsatz.rollAt[raum] == null) einsatz.rollAt[raum] = einsatz.tick
     } else if (!feuerZahl || geschlossen) delete einsatz.rollAt[raum];
-    if (einsatz.heat[raum] >= einsatzSchwellen().fo && !VERKEHRSWEGE.has(raum) && !einsatz.fo[raum] && !geschlossen && feuerZahl && einsatz.rollAt[raum] != null && einsatz.tick - einsatz.rollAt[raum] >= 3) flashoverRoom(raum, silent);
+    if (einsatz.heat[raum] >= BRAND.fo && !VERKEHRSWEGE.has(raum) && !einsatz.fo[raum] && !geschlossen && feuerZahl && einsatz.rollAt[raum] != null && einsatz.tick - einsatz.rollAt[raum] >= 3) flashoverRoom(raum, silent);
 
-    // Fenster halten eine Weile durch: Sie platzen erst nach 3 Runden mit Hitze ab 9 im Raum
-    // (kühlt der Raum ab, erholt sich der Zähler langsam)
+    // Fenster halten eine Weile durch: Sie platzen erst nach einigen Runden mit Hitze ab FENSTER_HITZE im Raum
+    // (Leicht 5, Mittel 3, Schwer 2 Runden: DIFF.fenster; kühlt der Raum ab, erholt sich der Zähler langsam)
     if (!einsatz.fensterHitze) einsatz.fensterHitze = {};
-    einsatz.fensterHitze[raum] = einsatz.heat[raum] >= 9 ? (einsatz.fensterHitze[raum] | 0) + 1 : Math.max(0, (einsatz.fensterHitze[raum] | 0) - 1);
-    if (einsatz.fensterHitze[raum] >= 3) RAUM_FENSTER[raum].forEach(fenster => {
+    einsatz.fensterHitze[raum] = einsatz.heat[raum] >= FENSTER_HITZE ? (einsatz.fensterHitze[raum] | 0) + 1 : Math.max(0, (einsatz.fensterHitze[raum] | 0) - 1);
+    if (einsatz.fensterHitze[raum] >= einsatzSchwellen().fenster) RAUM_FENSTER[raum].forEach(fenster => {
       if (einsatz.wins[fenster] === 'zu') {
         einsatz.wins[fenster] = 'geplatzt';
         neuZeichnen();
@@ -470,7 +490,7 @@ function weltRunde(silent) {
     }
 
   // Rauch wandert je Runde höchstens rauchSchritte Felder, aus dem Brandraum hinaus nur rauchSchritte − 1
-  const rauchSchritte = einsatzSchwellen().smk;
+  const rauchSchritte = BRAND.smk;
   for (let schritt = 0; schritt < rauchSchritte; schritt++) {
     const neuerRauch = [];
     for (let i = 0; i < KACHEL_ANZAHL; i++)
@@ -491,7 +511,7 @@ function weltRunde(silent) {
       if (!rauchAlt[i] || isOut(i)) continue;
       const raum = MAP[i].room;
       if (raum && brandRaeume.has(raum)) {
-        rauch[i] = Math.min(3, rauchAlt[i] + einsatzSchwellen().smg);
+        rauch[i] = Math.min(3, rauchAlt[i] + BRAND.smg);
         continue
       }
       let maxNachbar = 0,
@@ -508,7 +528,7 @@ function weltRunde(silent) {
     }
   }
 
-  // Rauch drückt durch geschlossene Türen (Türritzen), auf Leicht langsamer.
+  // Rauch drückt durch geschlossene Türen (Türritzen); wie schnell, hängt von Türart und Grad ab (TUER_WERTE).
   // Wohnungs- und Brandschutztüren sind erst dicht; die Runden mit dichtem Rauch an der Tür zählen mit (rauchRunden).
   for (const tuerKachel of DOORS) {
     const feld = MAP[tuerKachel];
@@ -520,7 +540,7 @@ function weltRunde(silent) {
       if (feld.sides.some(seite => rauch[seite] >= 2)) tuer.rauchRunden = (tuer.rauchRunden | 0) + 1;
       if (tuer.rauchRunden <= art.dicht) continue
     }
-    const ritzenTakt = art.takt + (leicht ? 1 : 0);
+    const ritzenTakt = art.takt;
     [
       [0, 1],
       [1, 0]
@@ -666,14 +686,9 @@ function weltRunde(silent) {
 
 /* ---------- Gasflaschen ----------
    Steht Feuer höchstens 2 Felder neben einer Gasflasche, heizt sie sich auf (h).
-   Leicht/Mittel: der Truppmann warnt. Kühlen (Sprühstoß) setzt h zurück und schützt
-   3 Runden, Hinaustragen entfernt sie. Explosion ab h 6 (Mittel) bzw. 4 (Schwer),
-   auf Leicht nie: Feuer ringsum, wer daneben steht, löst einen Atemschutznotfall aus. */
-const GAS_MAX_HITZE = {
-  l: 99,
-  m: 6,
-  s: 4
-};
+   Nur auf Leicht (DIFF.warn) warnt der Truppmann. Kühlen (Sprühstoß) setzt h zurück und schützt
+   3 Runden, Hinaustragen entfernt sie. Explosion auf allen Graden ab h BRAND.gas:
+   Feuer ringsum, wer daneben steht, löst einen Atemschutznotfall aus. */
 
 // Liefert die Kachel, auf der die Gasflasche (Möbelstück) steht.
 // Reicht die Anfrage an ersteMoebelKachel weiter.
@@ -692,7 +707,7 @@ const gasHot = moebel => {
 };
 
 // Lässt alle Gasflaschen je Runde aufheizen oder abkühlen und löst ggf. die Explosion aus.
-// Zählt Kühlschutz herunter, erhöht die Hitze bei Feuer in der Nähe, warnt einmal und vergleicht mit GAS_MAX_HITZE.
+// Zählt Kühlschutz herunter, erhöht die Hitze bei Feuer in der Nähe, warnt (nur Leicht) einmal und vergleicht mit BRAND.gas.
 function gasCheck() {
   const einsatz = ZUSTAND.m;
   if (!einsatz.gas) return;
@@ -709,11 +724,11 @@ function gasCheck() {
     if (gasHot(moebel)) flasche.h++;
     else flasche.h = Math.max(0, flasche.h - 1);
 
-    if (flasche.h && !flasche.warn && einsatz.diff !== 's') {
+    if (flasche.h && !flasche.warn && einsatzSchwellen().warn) {
       flasche.warn = 1;
       say(ZUSTAND.sim ? 'sim' : 'tm', ZUSTAND.sim ? `${GASFLASCHEN_ARTEN[MOEBEL_LISTE[moebel][0]]} im Brandbereich – sie heizt sich auf.` : `Gasflasche im Brandbereich! ${GASFLASCHEN_ARTEN[MOEBEL_LISTE[moebel][0]]} heizt sich auf!`)
     }
-    if (flasche.h >= GAS_MAX_HITZE[einsatz.diff]) gasBoom(moebel)
+    if (flasche.h >= BRAND.gas) gasBoom(moebel)
   }
 }
 
