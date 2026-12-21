@@ -1518,13 +1518,10 @@ canvas.spange {
   justify-content: center
 }
 
-/* Feiner grauer Strich zwischen den Bandschnallen, damit sie nicht ineinander verschmelzen */
+/* Leichter Schatten zwischen den Bandschnallen, damit sie nicht ineinander verschmelzen.
+   Die rechte Spange wirft ihn nach links auf ihre Nachbarin. */
 .uniSpange .reihe .spange+.spange {
-  border-left: 1px solid #b8b8c4
-}
-
-.uniSpange .reihe+.reihe .spange {
-  border-top: 1px solid #b8b8c4
+  box-shadow: -2px 0 2px -1px rgba(0, 0, 0, .55)
 }
 
 .uniSpange .leer {
