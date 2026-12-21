@@ -1518,6 +1518,15 @@ canvas.spange {
   justify-content: center
 }
 
+/* Feiner grauer Strich zwischen den Bandschnallen, damit sie nicht ineinander verschmelzen */
+.uniSpange .reihe .spange+.spange {
+  border-left: 1px solid #b8b8c4
+}
+
+.uniSpange .reihe+.reihe .spange {
+  border-top: 1px solid #b8b8c4
+}
+
 .uniSpange .leer {
   color: var(--mut);
   margin: 0
