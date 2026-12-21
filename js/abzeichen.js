@@ -27,6 +27,8 @@ const BAENDER = {
   einsatz:  [['#f07a18', 7], ['#2440a8', 12], ['#f07a18', 7]],
   bestatter: [['#34343c', 8], ['#8a8a94', 10], ['#34343c', 8]],
   grundaus: [['#8a8a94', 8], ['#c82424', 10], ['#8a8a94', 8]],
+  // Tarngrün mit dunklen Streifen (Rettungsrambo)
+  tarn:     [['#3e4a22', 5], ['#6b7a34', 6], ['#3e4a22', 4], ['#6b7a34', 6], ['#3e4a22', 5]],
   dienst:   [['#e0b030', 2], ['#c82424', 4], ['#e0b030', 2], ['#c82424', 10], ['#e0b030', 2], ['#c82424', 4], ['#e0b030', 2]],
   // Nachbauten echter Bandschnallen
   leistung: [['#d02424', 4], ['#4a36b8', 18], ['#d02424', 4]],
@@ -184,6 +186,16 @@ const EMBLEME = {
     'kNnNnNk',
     'kNNNNNk',
     '.kkkkk.'],
+  // Muskelprotz mit rotem Stirnband (Rettungsrambo)
+  actionheld: [
+    '.kkkkk.',
+    'kzzzzzk',
+    'rrrrrrr',
+    '.kNNNk.',
+    'kNNNNNk',
+    'NkNNNkN',
+    'NkgggkN',
+    '.kg.gk.'],
   eimer: [
     '..kkk..',
     '.k...k.',
@@ -312,7 +324,7 @@ const ABZEICHEN = [
   { id: 'nummersicher', name: 'Auf Nummer sicher', band: 'luft', emblem: 'manoSicher', text: 'Mit 50 bis 60 bar draußen, ohne Warnsignal' },
   { id: 'letztesloch', name: 'Auf dem letzten Loch', band: 'luft', emblem: 'manoLeer', text: 'Mit weniger als 5 bar draußen, ohne Sicherheitstrupp' },
   { id: 'nassgeschwitzt', name: 'Nassgeschwitzt', band: 'luft', emblem: 'tropfen', text: 'Mit weniger als 60 bar wieder ins Haus gegangen' },
-  { id: 'packesel', name: 'Rettungsrambo', band: 'dienst', emblem: 'rucksack', text: 'Mehr als 6 Ausrüstungsteile zusätzlich zur Pflichtausrüstung mitgenommen' },
+  { id: 'packesel', name: 'Rettungsrambo', band: 'tarn', emblem: 'actionheld', text: 'Mehr als 6 Ausrüstungsteile zusätzlich zur Pflichtausrüstung mitgenommen' },
   { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Pflichtausrüstung in den Einsatz gegangen (1 C-Schlauch, Hohlstrahlrohr, Funkgerät) – „mir ham ja nix“' },
   { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'Alle Personen tot aus dem Haus gebracht (0 %)' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
