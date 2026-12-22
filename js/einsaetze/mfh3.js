@@ -91,7 +91,7 @@ LEVELS.mfh3 = {
   ],
   moebel: [
     // Kinderzimmer
-    ['bett', 1, 1],
+    ['bettlinks', 1, 1],
     ['gitterbett', 3, 1],
     ['spielkiste', 1, 5],
     ['kommode', 3, 5],
@@ -110,7 +110,7 @@ LEVELS.mfh3 = {
     ['kommode', 4, 7],
     // Elternschlafzimmer
     ['kommode', 1, 10],
-    ['doppelbett', 1, 11],
+    ['doppelbettlinks', 1, 11],
     ['nachttisch', 1, 13],
     // Bad der Familie
     ['wc', 6, 10],
@@ -127,8 +127,8 @@ LEVELS.mfh3 = {
     ['kuehlschrank', 13, 1],
     ['pflanze', 14, 1],
     ['tisch2', 11, 3],
-    ['couchtisch', 14, 4],
-    ['sofa', 13, 5],
+    ['couchtisch', 13, 5],
+    ['sofarechts', 14, 4],
     // Diele rechts
     ['garderobe', 11, 7],
     ['kommode', 14, 7],

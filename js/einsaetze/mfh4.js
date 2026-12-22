@@ -91,10 +91,10 @@ LEVELS.mfh4 = {
     ['schrank', 2, 1],
     ['schreibtisch', 3, 3],
     // Zimmer 2
-    ['bett', 1, 6],
+    ['bettlinks', 1, 7],
     ['kommode', 4, 5],
-    ['zimmertisch', 2, 7],
-    ['sessel', 3, 7],
+    ['zimmertisch', 3, 7],
+    ['sessel', 4, 7],
     // Zimmer 3
     ['bett', 1, 9],
     ['regal', 2, 9],
@@ -118,10 +118,10 @@ LEVELS.mfh4 = {
     ['kinderwagen', 6, 11],
     // Familienapartment
     ['kochzeile', 8, 13],
-    ['doppelbett', 8, 14],
+    ['doppelbettrechts', 8, 14],
     // Kinderzimmer
-    ['bett', 1, 13],
-    ['regal', 2, 13],
+    ['bettlinks', 1, 13],
+    ['regal', 3, 13],
     ['spielkiste', 1, 15]
   ],
   truck: 5,
@@ -142,7 +142,7 @@ LEVELS.mfh4 = {
   feuer: [
     ['kueche', [[11, 1]], .25],
     ['zimmer1', [[3, 3], [4, 3]], .15],
-    ['zimmer2', [[1, 6]], .15],
+    ['zimmer2', [[1, 7], [2, 7]], .15],
     ['zimmer3', [[1, 9]], .15],
     ['waschraum', [[9, 8]], .15],
     ['apartment', [[8, 13]], .15]

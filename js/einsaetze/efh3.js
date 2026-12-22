@@ -90,8 +90,8 @@ LEVELS.efh3 = {
     // Schlafzimmer
     ['doppelbett', 1, 1],
     ['nachttisch', 3, 1],
-    ['schrank', 1, 6],
-    ['kommode', 3, 6],
+    ['schrankrechts', 3, 5],
+    ['kommode', 1, 6],
     // Offene Küche: Die Theke steht an der Wand, sonst wickelt sich der Schlauch um sie herum
     ['kuehlschrank', 5, 1],
     ['herd', 6, 1],
@@ -99,8 +99,8 @@ LEVELS.efh3 = {
     ['arbeitsplatte', 8, 1],
     ['kuechentheke', 7, 3],
     // Kinderzimmer
-    ['schrank', 10, 1],
-    ['bett', 12, 1],
+    ['schranklinks', 10, 1],
+    ['bettrechts', 11, 1],
     ['schreibtisch', 11, 5],
     ['spielkiste', 10, 5],
     // Wohnzimmer

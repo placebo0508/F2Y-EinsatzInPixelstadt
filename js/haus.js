@@ -29,6 +29,13 @@ const VERSTECK = {
   bett: 'Unter dem Bett',
   doppelbett: 'Unter dem Doppelbett',
   schrank: 'Im Kleiderschrank',
+  // Seitlich stehende Varianten (objekte.js)
+  bettlinks: 'Unter dem Bett',
+  bettrechts: 'Unter dem Bett',
+  doppelbettlinks: 'Unter dem Doppelbett',
+  doppelbettrechts: 'Unter dem Doppelbett',
+  schranklinks: 'Im Kleiderschrank',
+  schrankrechts: 'Im Kleiderschrank',
   wanne: 'In der Badewanne',
   dusche: 'In der Dusche',
   umkleidekabine: 'In der Umkleidekabine'
@@ -42,6 +49,8 @@ const NUR_ERWACHSENE = {
 // Hohe Möbel, die beim Zeichnen über die Kachel darüber ragen
 const HOHE_MOEBEL = {
   schrank: 1,
+  schranklinks: 1,
+  schrankrechts: 1,
   regal: 1,
   kuehlschrank: 1
 };

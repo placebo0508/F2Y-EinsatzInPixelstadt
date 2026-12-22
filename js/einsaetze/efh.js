@@ -108,7 +108,7 @@ LEVELS.efh = {
     ['regal', 3, 7],
     ['sessel', 4, 9],
     ['couchtisch', 2, 10],
-    ['sofa', 1, 12],
+    ['sofalinks', 1, 10],
     ['pflanze', 4, 12],
     ['garderobe', 7, 1],
     ['waschbecken', 9, 1],
@@ -118,8 +118,8 @@ LEVELS.efh = {
     ['nachttisch', 10, 4],
     ['doppelbett', 11, 4],
     ['schrank', 9, 9],
-    ['spielkiste', 12, 9],
-    ['bett', 12, 10],
+    ['spielkiste', 12, 12],
+    ['bettrechts', 11, 9],
     ['schreibtisch', 10, 12],
     ['stuhl', 10, 11]
   ],
@@ -139,7 +139,7 @@ LEVELS.efh = {
     [6, 15]
   ],
   feuer: [
-    ['wohn', [[1, 12], [2, 12]], .4],
+    ['wohn', [[1, 10], [1, 11]], .4],
     ['kueche', [[2, 1]], .25],
     ['schlaf', [[9, 5]], .15],
     ['kind', [[10, 12], [11, 12]], .1],

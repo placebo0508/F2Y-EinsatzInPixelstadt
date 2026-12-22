@@ -99,17 +99,17 @@ LEVELS.mfh = {
     ['kommode', 1, 6],
     ['garderobe', 9, 6],
     // Schlafzimmer
-    ['kommode', 1, 9],
-    ['doppelbett', 1, 10],
-    ['nachttisch', 3, 11],
+    ['nachttisch', 1, 9],
+    ['doppelbettlinks', 1, 10],
+    ['kommode', 3, 11],
     // Küche (Küchenzeile an der Wand)
     ['kuehlschrank', 6, 9],
     ['herd', 6, 10],
     ['spuele', 6, 11],
     ['arbeitsplatte', 5, 11],
     // Kinderzimmer
-    ['bett', 9, 9],
-    ['spielkiste', 9, 11],
+    ['bettrechts', 8, 11],
+    ['spielkiste', 9, 9],
     // Treppenraum
     ['schuhregal', 11, 5],
     ['fussmatte', 11, 6],
@@ -138,7 +138,7 @@ LEVELS.mfh = {
     ['kueche', [[6, 10]], .35],
     ['wohn', [[8, 1]], .1],
     ['schlaf', [[1, 10]], .15],
-    ['kind', [[9, 9]], .15]
+    ['kind', [[8, 11], [9, 11]], .15]
   ],
   personen: [
     {k: 'child', n: 'Kind'},

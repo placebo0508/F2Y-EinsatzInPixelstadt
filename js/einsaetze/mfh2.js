@@ -85,15 +85,15 @@ LEVELS.mfh2 = {
     // Wohnung 1
     ['wc', 1, 1],
     ['herd', 3, 1],
-    ['bett', 1, 4],
-    ['sessel', 3, 5],
+    ['bettlinks', 1, 4],
+    ['sessel', 1, 5],
     // Wohnung 2 (etwas größer)
     ['wc', 5, 1],
     ['herd', 8, 1],
     ['spuele', 9, 1],
-    ['couchtisch', 9, 3],
+    ['couchtisch', 8, 5],
     ['bett', 5, 4],
-    ['sofa', 8, 5],
+    ['sofarechts', 9, 4],
     // Hauswirtschaftsraum
     ['waschmaschine', 11, 1],
     ['waschmaschine', 12, 1],
@@ -101,14 +101,14 @@ LEVELS.mfh2 = {
     ['trockner', 12, 3],
     ['trockner', 12, 4],
     // Wohnung 3
-    ['bett', 1, 9],
-    ['sessel', 2, 10],
+    ['bettlinks', 1, 10],
+    ['sessel', 1, 9],
     ['herd', 3, 13],
     ['wc', 1, 13],
     // Wohnung 4 (Familie, etwas größer)
     ['stuhl', 5, 9],
     ['sessel', 5, 10],
-    ['doppelbett', 9, 9],
+    ['doppelbettrechts', 9, 9],
     ['bett', 10, 11],
     ['spielkiste', 10, 13],
     ['herd', 7, 13],
@@ -133,13 +133,13 @@ LEVELS.mfh2 = {
   feuer: [
     ['whg1', [[1, 4]], .25],
     ['whg2', [[8, 1]], .2],
-    ['whg3', [[1, 9]], .2],
+    ['whg3', [[1, 10], [2, 10]], .2],
     ['whg4', [[7, 13]], .15],
     ['hwr', [[12, 3]], .2]
   ],
   personen: [
     {k: 'child', n: 'Kind'},
-    {k: 'adult', n: 'Bewohner', at: [[3, 3], [7, 3], [3, 10], [7, 11], [2, 4], [8, 4]], wach: .4},
+    {k: 'adult', n: 'Bewohner', at: [[3, 3], [7, 3], [3, 10], [7, 11], [3, 4], [8, 4]], wach: .4},
     {k: 'adult', look: 'nachbar', n: 'Nachbar', at: [[7, 5], [3, 12], [8, 12], [11, 3]], wach: .8, flieht: true},
     {k: 'senior', n: 'Älterer Bewohner', at: [[2, 5], [6, 4], [7, 9], [3, 11]], wach: 0, schwer: true}
   ],

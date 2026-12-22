@@ -29,6 +29,9 @@ Vorhandene Einsätze auf Mittel: efh 89/61/25, mfh 74/37/8, gaststaette 65/23/0,
 Auf Schwer: efh 52/10/1, mfh 22/0/0. Neue Einsätze sollen in diesem Rahmen liegen (Mittel nach 6 Runden mindestens 60).
 
 ## Neue Möbel und Böden
+Betten, Kleiderschränke und Sofas gibt es auch seitlich: `bettlinks`, `doppelbettlinks`, `schranklinks`, `sofalinks`
+für die linke Wand, `bettrechts`, `doppelbettrechts`, `schrankrechts`, `sofarechts` für die rechte. Abwechseln, dann wirken die Räume verschieden.
+
 Vorhandene stehen in `js/sprites.js` (ab `const MOEBEL`) und `js/objekte.js`. Neue kommen in die eigene Datei
 `js/objekte-<gruppe>.js` mit `Object.assign(MOEBEL, {…})` und `Object.assign(BOEDEN, {…})`; dort auch neues Aussehen für
 Personen nur nach dem Muster in objekte.js. Kachel = 16 × 16 Pixel, dunkler Umriss, Licht von oben links, schräg von oben

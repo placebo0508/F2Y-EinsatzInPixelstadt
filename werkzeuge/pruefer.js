@@ -5,6 +5,7 @@
    Aufruf im Browser: werkzeuge/level-pruefer.html?lvl=<key>, dann
      PRUEFE('<key>')          Grundriss, Möbel, Wege, Fenster, Brand, Personen
      await BOTLAUF('<key>', 6, 'm')  Computer-Trupp spielt mehrere Einsätze
+     await SCHWIERIGKEIT('<key>')    Kennzahlen für die Einstufung leicht bis extrem
      ZEIGE('<key>')           Grundriss ohne Rauch und Feuer anzeigen
    ===================================================================== */
 const xy = kachel => kachelSpalte(kachel) + ',' + kachelZeile(kachel);
@@ -252,4 +253,34 @@ function ZEIGE(key) {
   einsatz.ver++;
   draw();
   return LEVEL.name
+}
+
+// Misst die Schwierigkeit eines Einsatzes je Grad ('m', 's'):
+//   zustand  Zustand der schwächsten Person in % nach 10 Runden ohne Eingreifen (Mittel aus 200 Einsätzen)
+//   bot      vom Computer-Trupp gerettete Personen in % (aus laeufe Einsätzen)
+async function SCHWIERIGKEIT(key, laeufe = 20) {
+  const ergebnis = { key },
+    altGrad = SPIELSTAND.prof.d;
+  for (const grad of ['m', 's']) {
+    useLevel(key);
+    SPIELSTAND.prof.d = grad;
+    ZUSTAND.watch = ZUSTAND.sim = false;
+    let summe = 0;
+    for (let nr = 0; nr < 200; nr++) {
+      ZUSTAND.m = null;
+      const einsatz = ZUSTAND.m = makeMission(ZUSTAND.kit);
+      for (let runde = 1; runde <= 10; runde++) weltRunde(true);
+      summe += Math.min(...einsatz.persons.map(person => person.hp / 5))
+    }
+    const berichte = await BOTLAUF(key, laeufe, grad),
+      zahl = stelle => berichte.reduce((zwischen, bericht) => zwischen + +bericht.gerettet.split('/')[stelle], 0);
+    ergebnis[grad] = {
+      zustand: Math.round(summe / 200),
+      bot: Math.round(100 * zahl(0) / zahl(1)),
+      notfaelle: berichte.filter(bericht => bericht.notfall).length,
+      haenger: berichte.filter(bericht => !bericht.fertig && !bericht.notfall).length
+    }
+  }
+  SPIELSTAND.prof.d = altGrad;
+  return ergebnis
 }

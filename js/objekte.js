@@ -379,31 +379,43 @@ Object.assign(MOEBEL, {
     }
   },
   fahrrad: {
-    n: 'Fahrräder',
+    n: 'Fahrrad',
     w: 2,
     h: 1,
-    // Zeichnet zwei Fahrräder von oben (2×1 Kacheln).
-    // Malt je Rad Schatten, Reifen als dunkle Streifen, farbigen Rahmen, Sattel und quer liegenden Lenker.
+    // Zeichnet ein Fahrrad von der Seite (2×1 Kacheln), damit man es auf den ersten Blick erkennt.
+    // Malt Schatten, zwei Reifen mit Felge und Nabe, den roten Rahmen aus Linien, Kurbel, Sattel und Lenker.
     d(kontext, X, Y) {
       const {
-        rechteck,
-        umriss,
-        koerper
+        rechteck
       } = zeichenHelfer(kontext);
 
-      for (const [y, farbe] of [[3, '#e82a2a'], [10, '#3ab04a']]) {
-        rechteck(X + 3, Y + y + 3, 27, 1, 'rgba(24,16,24,.35)');
-        rechteck(X + 2, Y + y, 9, 3, UMRISS_FARBE);
-        rechteck(X + 3, Y + y + 1, 7, 1, '#5a5a70');
-        rechteck(X + 21, Y + y, 9, 3, UMRISS_FARBE);
-        rechteck(X + 22, Y + y + 1, 7, 1, '#5a5a70');
-        rechteck(X + 9, Y + y + 1, 14, 1, farbe);
-        rechteck(X + 9, Y + y, 4, 3, UMRISS_FARBE);
-        rechteck(X + 10, Y + y + 1, 2, 1, '#5a5068');
-        rechteck(X + 23, Y + y - 2, 2, 7, UMRISS_FARBE);
-        rechteck(X + 23, Y + y - 2, 2, 1, '#9a9ab0');
-        rechteck(X + 23, Y + y + 4, 2, 1, '#9a9ab0')
+      // Linie aus kleinen Quadraten der Kantenlänge dicke
+      const linie = (x1, y1, x2, y2, dicke, farbe) => {
+        const schritte = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        for (let i = 0; i <= schritte; i++) rechteck(X + Math.round(x1 + (x2 - x1) * i / schritte), Y + Math.round(y1 + (y2 - y1) * i / schritte), dicke, dicke, farbe)
+      };
+
+      rechteck(X + 3, Y + 15, 27, 1, 'rgba(24,16,24,.35)');
+      // Reifen (dunkel) und Felge (hell) als Ringe um die Nabe, Durchmesser 11
+      for (const mitteX of [7, 24]) {
+        for (let y = -5; y <= 5; y++)
+          for (let x = -5; x <= 5; x++) {
+            const abstand = Math.hypot(x, y);
+            if (abstand < 5.5 && abstand >= 3.9) rechteck(X + mitteX + x, Y + 9 + y, 1, 1, UMRISS_FARBE);
+            else if (abstand < 3.9 && abstand >= 2.9) rechteck(X + mitteX + x, Y + 9 + y, 1, 1, '#c8c8d8')
+          }
+        rechteck(X + mitteX, Y + 9, 1, 1, '#c8c8d8')
       }
+      // Rahmen: Hinterbau, Sattelrohr, Unterrohr, Oberrohr, Gabel
+      const rahmen = [[7, 8, 14, 10], [7, 8, 12, 4], [14, 10, 11, 2], [14, 10, 21, 4], [12, 4, 21, 4], [20, 1, 23, 8]];
+      for (const [x1, y1, x2, y2] of rahmen) linie(x1, y1, x2, y2, 2, '#e82a2a');
+      linie(12, 4, 21, 4, 1, '#ff7a7a');
+      // Kurbel, Sattel, Lenker
+      rechteck(X + 13, Y + 10, 3, 3, UMRISS_FARBE);
+      rechteck(X + 14, Y + 11, 1, 1, '#c8c8d8');
+      rechteck(X + 8, Y + 1, 7, 2, UMRISS_FARBE);
+      rechteck(X + 19, Y, 6, 2, UMRISS_FARBE);
+      rechteck(X + 24, Y + 1, 2, 2, UMRISS_FARBE)
     }
   },
   kartons: {
@@ -1036,4 +1048,107 @@ function personBild(person, pose) {
   if (pose === 'C') return person.hood ? FIGUREN.adCH : FIGUREN.adC;
 
   return person.hood ? FIGUREN.adUH : FIGUREN.adU
+}
+
+/* ---------- Seitlich stehende Betten, Schränke und Sofas ----------
+   Jede Art gibt es zweimal: …links steht an der linken Wand (Kopfende, Rückwand oder Lehne links),
+   …rechts an der rechten. Die rechte Fassung ist die gespiegelte linke. */
+for (const seite of ['links', 'rechts']) {
+  // Zeichenhelfer mit denselben Funktionen wie zeichenHelfer, aber x und Breite zählen von der Wandseite aus.
+  // breite ist die Breite des Möbels in Pixeln, an der gespiegelt wird.
+  const wandHelfer = (kontext, X, breite) => {
+    const helfer = zeichenHelfer(kontext),
+      ab = (x, w) => seite === 'links' ? X + x : X + breite - x - w;
+    return {
+      rechteck: (x, y, w, h, farbe) => helfer.rechteck(ab(x, w), y, w, h, farbe),
+      umriss: (x, y, w, h, farbe) => helfer.umriss(ab(x, w), y, w, h, farbe),
+      koerper: (x, y, w, h, ...rest) => helfer.koerper(ab(x, w), y, w, h, ...rest)
+    }
+  };
+
+  MOEBEL['bett' + seite] = {
+    n: 'Bett',
+    w: 2,
+    h: 1,
+    // Zeichnet ein quer stehendes Einzelbett (2×1 Kacheln): Kopfteil an der Wand, Kissen, blaue Decke.
+    d(kontext, X, Y) {
+      const {
+        rechteck,
+        umriss,
+        koerper
+      } = wandHelfer(kontext, X, 32);
+
+      koerper(1, Y + 1, 30, 14, '#3a8aff', '#1a50c0', '#7ab0ff', 3);
+      umriss(1, Y + 1, 5, 14, '#a06030');
+      rechteck(2, Y + 2, 1, 12, '#c88a50');
+      umriss(5, Y + 2, 6, 9, '#ffffff');
+      rechteck(9, Y + 3, 1, 7, '#c8c8d8');
+      rechteck(12, Y + 2, 1, 9, UMRISS_FARBE);
+      for (let i = 15; i < 28; i += 3) rechteck(i, Y + 3 + i % 2, 1, 6, '#1a50c0')
+    }
+  };
+
+  MOEBEL['doppelbett' + seite] = {
+    n: 'Doppelbett',
+    w: 2,
+    h: 2,
+    // Zeichnet ein quer stehendes Doppelbett (2×2 Kacheln): Kopfteil an der Wand, zwei Kissen, rosa Decke mit Punkten.
+    d(kontext, X, Y) {
+      const {
+        rechteck,
+        umriss,
+        koerper
+      } = wandHelfer(kontext, X, 32);
+
+      koerper(1, Y + 1, 30, 30, '#ff6aa0', '#c83a70', '#ff9ac0', 3);
+      umriss(1, Y + 1, 5, 30, '#a06030');
+      rechteck(2, Y + 2, 1, 28, '#c88a50');
+      umriss(5, Y + 3, 6, 11, '#ffffff');
+      umriss(5, Y + 16, 6, 11, '#ffffff');
+      rechteck(12, Y + 2, 1, 25, UMRISS_FARBE);
+      for (let i = 15; i < 29; i += 3)
+        for (let j = (i % 2) * 2; j < 22; j += 4) rechteck(i, Y + 3 + j, 1, 2, '#c83a70')
+    }
+  };
+
+  MOEBEL['sofa' + seite] = {
+    n: 'Sofa',
+    w: 1,
+    h: 2,
+    // Zeichnet ein Sofa an der Seitenwand (1×2 Kacheln): Rückenlehne an der Wand, Armlehnen oben und unten, zwei Sitzpolster.
+    d(kontext, X, Y) {
+      const {
+        rechteck,
+        umriss,
+        koerper
+      } = wandHelfer(kontext, X, 16);
+
+      koerper(1, Y + 1, 14, 30, '#3a8aff', '#1a50c0', '#7ab0ff', 4);
+      umriss(1, Y + 1, 5, 27, '#1a50c0');
+      rechteck(2, Y + 2, 1, 25, '#3a8aff');
+      umriss(5, Y + 1, 10, 4, '#1a50c0');
+      umriss(5, Y + 24, 10, 4, '#1a50c0');
+      rechteck(6, Y + 14, 8, 1, UMRISS_FARBE)
+    }
+  };
+
+  MOEBEL['schrank' + seite] = {
+    n: 'Kleiderschrank',
+    w: 1,
+    h: 2,
+    // Zeichnet einen Kleiderschrank an der Seitenwand (1×2 Kacheln): große Oberseite, zum Raum hin die beiden Türen mit Griffen.
+    d(kontext, X, Y) {
+      const {
+        rechteck,
+        koerper
+      } = wandHelfer(kontext, X, 16);
+
+      koerper(1, Y + 1, 13, 30, '#c07a38', '#8a5426', '#e0a060', 7);
+      rechteck(10, Y + 2, 3, 21, '#8a5426');
+      rechteck(9, Y + 2, 1, 21, UMRISS_FARBE);
+      rechteck(10, Y + 12, 3, 1, UMRISS_FARBE);
+      rechteck(12, Y + 9, 2, 2, '#ffd800');
+      rechteck(12, Y + 14, 2, 2, '#ffd800')
+    }
+  }
 }

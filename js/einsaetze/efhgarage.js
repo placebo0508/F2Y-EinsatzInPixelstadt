@@ -88,15 +88,15 @@ LEVELS.efhgarage = {
   ],
   moebel: [
     // Schlafzimmer
-    ['doppelbett', 1, 1],
-    ['nachttisch', 3, 1],
-    ['kommode', 4, 1],
-    ['schrank', 1, 5],
+    ['doppelbettrechts', 3, 1],
+    ['nachttisch', 4, 3],
+    ['kommode', 1, 1],
+    ['schranklinks', 1, 4],
     // Wohnzimmer
     ['tv', 6, 1],
     ['kamin', 9, 1],
-    ['sofa', 7, 3],
-    ['sessel', 9, 3],
+    ['sofarechts', 10, 2],
+    ['sessel', 8, 3],
     // Vorratsraum
     ['kisten', 12, 1],
     ['kartons', 13, 1],
@@ -117,7 +117,7 @@ LEVELS.efhgarage = {
     // Kinderzimmer
     ['spielkiste', 1, 7],
     ['schrank', 3, 7],
-    ['bett', 4, 10],
+    ['bettrechts', 3, 11],
     ['schreibtisch', 1, 11],
     // Bad
     ['wanne', 1, 13],
@@ -159,7 +159,7 @@ LEVELS.efhgarage = {
     ['wohn', [[9, 1], [10, 1]], .2],
     // Schreibtisch, Nachttischlampe
     ['kind', [[1, 11], [2, 11]], .1],
-    ['schlaf', [[3, 1]], .1]
+    ['schlaf', [[4, 3]], .1]
   ],
   // Brennt die Garage, liegt der Erwachsene meist im Werkraum dahinter; das Haus schützt die Brandschutztür.
   // Brennt die Küche, liegt niemand im Vorratsraum dahinter
@@ -167,8 +167,8 @@ LEVELS.efhgarage = {
     {k: 'adult', at: brandraum => brandraum === 'garage'
       ? [[11, 9], [12, 10], [13, 10], [2, 4]]
       : brandraum === 'kueche'
-        ? [[3, 3], [10, 2], [3, 9], [7, 8]]
-        : [[3, 3], [10, 2], [11, 6], [3, 9], [7, 8], [12, 2]]},
+        ? [[3, 3], [7, 2], [3, 9], [7, 8]]
+        : [[3, 3], [7, 2], [11, 6], [3, 9], [7, 8], [12, 2]]},
     {k: 'child', n: 'Kind'},
     {k: 'senior', at: [[2, 4], [8, 2], [3, 15], [12, 6], [2, 9]], schwer: true}
   ],
