@@ -504,7 +504,9 @@ function abzeichenAuswerten(einsatz, bericht) {
     alleRaus = lebend.length === einsatz.persons.length,
     feuerAus = !einsatz.fire.some(Boolean),
     geloescht = feuerAus && abz.geloescht > 0,
-    verstoss = !!(einsatz.pen.feuer || einsatz.pen.regel || (einsatz.red || []).some(druck => druck != null)),
+    // Regelverstoß auch bei Atemschutznotfall (der Trupp verlässt das Haus dann nicht selbst, einsatz.red bleibt leer)
+    // und wenn ihn der Sicherheitstrupp nach einem Mayday mit unter 50 bar herausholt
+    verstoss = !!(einsatz.pen.feuer || einsatz.pen.regel || bericht.notfall || einsatz.pen.sich || (einsatz.pen.may && Math.round(einsatz.air) < 50) || (einsatz.red || []).some(druck => druck != null)),
     extraTeile = Object.keys(FAHRZEUG_BELADUNG).reduce((summe, teil) => summe + (einsatz.kit[teil] | 0), 0) - 1;
 
   // Zähler über alle Einsätze
