@@ -892,6 +892,29 @@ Object.assign(MOEBEL, {
       rechteck(X + 5, Y + 11, 6, 2, '#a07800')
     }
   },
+  umkleidekabine: {
+    n: 'Umkleidekabine',
+    w: 1,
+    h: 1,
+    // Zeichnet eine Umkleidekabine von oben: Trennwände, Hocker und davor ein zugezogener Vorhang.
+    // Die Kabine lässt sich durchsuchen (VERSTECK in haus.js); darin sind nur Erwachsene.
+    d(kontext, X, Y) {
+      const {
+        rechteck,
+        umriss
+      } = zeichenHelfer(kontext);
+
+      umriss(X, Y, 16, 10, '#e8d8c0');
+      rechteck(X + 1, Y + 1, 14, 2, '#fff4e0');
+      umriss(X + 5, Y + 3, 6, 5, '#a06030');
+      umriss(X, Y + 8, 16, 8, '#c83a70');
+      for (let i = 2; i < 15; i += 3) {
+        rechteck(X + i, Y + 9, 1, 6, '#ff6aa0');
+        rechteck(X + i + 1, Y + 9, 1, 6, '#8a2450')
+      }
+      rechteck(X + 1, Y + 8, 14, 1, '#ffd800')
+    }
+  },
   wckabine: {
     n: 'Toilettenkabine',
     w: 1,

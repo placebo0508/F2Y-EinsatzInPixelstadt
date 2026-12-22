@@ -29,7 +29,13 @@ const VERSTECK = {
   doppelbett: 'Unter dem Doppelbett',
   schrank: 'Im Kleiderschrank',
   wanne: 'In der Badewanne',
-  dusche: 'In der Dusche'
+  dusche: 'In der Dusche',
+  umkleidekabine: 'In der Umkleidekabine'
+};
+
+// Verstecke, in denen nur Erwachsene sein können (personen.versteck in den Einsatzdateien), nie ein Kind
+const NUR_ERWACHSENE = {
+  umkleidekabine: 1
 };
 
 // Hohe Möbel, die beim Zeichnen über die Kachel darüber ragen

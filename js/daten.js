@@ -495,7 +495,9 @@ function makeMission(kit) {
       known: 0
     }
   });
-  WINS.forEach(fensterKachel => einsatz.wins[fensterKachel] = 'zu');
+  // Fenster beginnen geschlossen, außer sie stehen in LEVEL.fensterOffen (z. B. offene Brüstungen im Parkhaus)
+  const offeneFenster = kachelSet(LEVEL.fensterOffen);
+  WINS.forEach(fensterKachel => einsatz.wins[fensterKachel] = offeneFenster.has(fensterKachel) ? 'offen' : 'zu');
 
   // Brandraum nach Wahrscheinlichkeit auswählen und anzünden
   const brandOrte = LEVEL.feuer.map(([raum, kacheln, wahrscheinlichkeit]) => [raum, kacheln.map(koordinaten => kachelNr(...koordinaten)), wahrscheinlichkeit]);
@@ -529,7 +531,7 @@ function makeMission(kit) {
       if (eintrag.schwer && schwierigkeitsDaten().np <= 2) continue;
 
       if (eintrag.k === 'child') {
-        const verstecke = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]] && MAP[ersteMoebelKachel(moebelNr)].room !== einsatz.fireRoom && !belegt.has(ersteMoebelKachel(moebelNr)));
+        const verstecke = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]] && !NUR_ERWACHSENE[MOEBEL_LISTE[moebelNr][0]] && MAP[ersteMoebelKachel(moebelNr)].room !== einsatz.fireRoom && !belegt.has(ersteMoebelKachel(moebelNr)));
         if (!verstecke.length) continue;
 
         const versteck = zufallsElement(verstecke);
@@ -545,6 +547,32 @@ function makeMission(kit) {
           n: eintrag.n || 'Kind'
         });
         continue
+      }
+
+      // Erwachsene in einem Möbel (z. B. Umkleidekabine): erst beim Durchsuchen zu finden
+      if (eintrag.versteck) {
+        const verstecke = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => eintrag.versteck.includes(MOEBEL_LISTE[moebelNr][0]) && MAP[ersteMoebelKachel(moebelNr)].room !== einsatz.fireRoom && !belegt.has(ersteMoebelKachel(moebelNr)));
+        if (verstecke.length) {
+          const versteck = zufallsElement(verstecke),
+            wach = zufallsZahl() < (eintrag.wach ?? .5);
+          belegt.add(ersteMoebelKachel(versteck));
+          einsatz.persons.push({
+            k: eintrag.k || 'adult',
+            look: eintrag.look || '',
+            n: eintrag.n || 'Person',
+            flee: false,
+            i: ersteMoebelKachel(versteck),
+            st: 'hidden',
+            awake: wach,
+            hp: 500,
+            hood: false,
+            furn: versteck,
+            found: false
+          });
+          if (wach) awake = true;
+          continue
+        }
+        if (!eintrag.at) continue
       }
 
       const kandidaten = jeBrandraum(eintrag.at, einsatz.fireRoom).map(([x, y]) => kachelNr(x, y)).filter(kachel => MAP[kachel].room !== einsatz.fireRoom && !belegt.has(kachel) && MAP[kachel].f < 0);

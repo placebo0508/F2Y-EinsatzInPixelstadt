@@ -25,10 +25,12 @@
             (mech, azubi, koch, gast, gast2, nachbar), n: Bezeichnung, at: [[x,y]…]
             mögliche Plätze, wach: Anteil ansprechbar (0–1), flieht: rettet sich
             selbst, wenn der Weg frei ist, schwer: nur auf Schwer}
+           versteck: ['umkleidekabine'] (freiwillig) Person steckt in einem dieser Möbel statt auf at
            Kinder (k 'child') verstecken sich in Möbeln aus VERSTECK (haus.js).
    zu      (freiwillig) Innentüren [x, y], die immer geschlossen (nicht abgeschlossen) starten
    wohnungstuer, brandschutz  (freiwillig) Innentüren [x, y] dieser Türart (TUER_ARTEN in
            regeln.js); sie starten geschlossen, alle übrigen Innentüren sind Holztüren
+   fensterOffen (freiwillig) Fenster [x, y], die von Anfang an offen stehen (z. B. Parkhaus)
    lage    (freiwillig) (einsatz, wach) => Text der Lagemeldung des Einsatzleiters
    zugang  (freiwillig) z. B. 'über das Rolltor' – Auftrag des Fahrzeugführers
    nbName  (freiwillig) wer den Satz nb sagt, sonst „Nachbarin“

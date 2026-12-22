@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><title>F2Y Level-Prüfer</title></head>
+<body>
+<script>
+// Lädt das Spiel mit getrenntem Testspeicher und hängt pruefer.js an. Aufruf: werkzeuge/level-pruefer.html?lvl=<key>
+(async () => {
+  let html = await (await fetch('../index.html', { cache: 'reload' })).text();
+  const zeit = Date.now(),
+    basis = new URL('../', location.href).href;
+  html = html
+    .replace('<meta charset="utf-8">', `<meta charset="utf-8"><base href="${basis}"><script>
+      // Testspeicher: alle Schlüssel mit Vorsatz, damit echte Spielstände unberührt bleiben
+      for (const name of ['getItem', 'setItem', 'removeItem']) {
+        const alt = Storage.prototype[name];
+        Storage.prototype[name] = function (schluessel, ...rest) { return alt.call(this, 'pruefer-' + schluessel, ...rest) }
+      }
+    <\/script>`)
+    .replace(/src="js\/([^"]+)"/g, `src="js/$1?z=${zeit}"`)
+    .replace('</body>', `<script src="werkzeuge/pruefer.js?z=${zeit}"><\/script></body>`);
+  document.open();
+  document.write(html);
+  document.close()
+})()
+</script>
+</body>
+</html>
