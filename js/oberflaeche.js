@@ -319,9 +319,10 @@ function buildBase(einsatz) {
 
   if (!ZUSTAND.sim) {
     const planeX = kachelSpalte(PLANE[0]) * KACHEL_PX - 2,
-      planeY = kachelZeile(PLANE[0]) * KACHEL_PX + 2,
       breite = 2 * KACHEL_PX + 4,
-      hoehe = KACHEL_PX + 2;
+      hoehe = KACHEL_PX + 2,
+      // In der untersten Reihe etwas höher legen, damit der Rand nicht abgeschnitten wird
+      planeY = Math.min(kachelZeile(PLANE[0]) * KACHEL_PX + 2, REIHEN * KACHEL_PX - hoehe);
     rechteck(planeX, planeY, breite, hoehe, UMRISS_FARBE);
     rechteck(planeX + 1, planeY + 1, breite - 2, hoehe - 2, '#ffd800');
     rechteck(planeX + 1, planeY + 1, breite - 2, 1, '#fff3a0');

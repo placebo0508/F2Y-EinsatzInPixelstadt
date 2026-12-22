@@ -115,6 +115,16 @@ function PRUEFE(key) {
   };
   daten.start.forEach(ort => draussen('start', ort));
   daten.plane.forEach(ort => draussen('plane', ort));
+  // Jeder Zugang muss vom Start aus auf der Straße erreichbar sein (die Plane versperrt den Weg)
+  {
+    const strasse = new Set([kachelNr(...daten.start[0])]);
+    for (const kachel of strasse)
+      for (const nachbar of nachbarKacheln(kachel))
+        if (isOut(nachbar) && MAP[nachbar].t === 'out' && !PLANE_SET.has(nachbar)) strasse.add(nachbar);
+    MAP.forEach((feld, kachel) => {
+      if (feld.t === 'door' && feld.haus && !nachbarKacheln(kachel).some(nachbar => strasse.has(nachbar))) fehler.push(`Zugang ${xy(kachel)} ist von der Straße aus versperrt`)
+    })
+  }
   draussen('vert', daten.vert);
   draussen('luefter', daten.luefter);
   if (daten.start.concat([daten.vert]).some(([x, y]) => PLANE_SET.has(kachelNr(x, y)))) fehler.push('Start oder Verteiler auf der Plane');
@@ -283,4 +293,25 @@ async function SCHWIERIGKEIT(key, laeufe = 20) {
   }
   SPIELSTAND.prof.d = altGrad;
   return ergebnis
+}
+
+// Lässt den Computer-Trupp mehrere Level auf Mittel und Schwer spielen und sammelt kurze Zeilen in window.R
+// (für Läufe in mehreren Tabs gleichzeitig). Ü = Übergaben, N = Atemschutznotfälle.
+async function REIHE(liste, anzahl = 5) {
+  window.R = [];
+  const alt = uebergabe;
+  let zahl = 0;
+  uebergabe = () => {
+    zahl++;
+    alt()
+  };
+  for (const key of liste)
+    for (const grad of ['m', 's']) {
+      zahl = 0;
+      const berichte = await BOTLAUF(key, anzahl, grad),
+        summe = stelle => berichte.reduce((zwischen, bericht) => zwischen + +bericht.gerettet.split('/')[stelle], 0);
+      window.R.push(`${key} ${grad} ${summe(0)}/${summe(1)} Ü${zahl} Runden ${Math.round(berichte.reduce((zwischen, bericht) => zwischen + bericht.runden, 0) / anzahl)} N${berichte.filter(bericht => bericht.notfall).length}${berichte.filter(bericht => bericht.haengt).map(bericht => ' HÄNGT ' + JSON.stringify(bericht.haengt)).join('')}`)
+    }
+  uebergabe = alt;
+  window.R.push('fertig')
 }

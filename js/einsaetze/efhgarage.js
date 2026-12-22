@@ -136,13 +136,8 @@ LEVELS.efhgarage = {
   ],
   truck: 4,
   luefter: [7, 18],
-  plane: [
-    // Sicherheitstrupp zwischen Haustür und Garage
-    [8, 18],
-    [9, 18],
-    [8, 19],
-    [9, 19]
-  ],
+  // Sicherheitstrupp in der unteren Reihe: Die obere bleibt frei, damit der Trupp auf der Straße zum Rolltor kommt
+  plane: [[8, 19], [9, 19], [10, 19], [11, 19]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [6, 18],
   start: [

@@ -186,7 +186,13 @@ function botStep() {
     return
   }
 
-  if (!draussen && (einsatz.carry >= 0 || einsatz.fol.length || rueckzug || fertig)) {
+  // Rauchfrei bis nach draußen: Personen übergeben statt hinaustragen
+  if (!draussen && rettetGerade() && ausfuehren(botHandle(-1, 'Person', 'übergibt die Person'))) return;
+
+  // Vom Feuer eingeschlossen, aber mit Strahlrohr: erst den Weg freilöschen (weiter unten), dann zurück
+  const freiloeschen = !draussen && einsatz.nozzle && trapped();
+
+  if (!draussen && !freiloeschen && (einsatz.carry >= 0 || einsatz.fol.length || rueckzug || fertig)) {
     const ausgaenge = [];
     for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
       if (isOut(kachel)) ausgaenge.push(kachel);
@@ -287,7 +293,9 @@ function botStep() {
     const tuer = einsatz.doors[tuerKachel];
     if (istNachbar(tuerKachel)) {
       const raum = otherRoom(tuerKachel);
-      const handlung = !tuer.chk ? 'Tür prüfen' : tuer.chk === 'heiß' && !einsatz.cool[raum] ? 'Raum durch Türspalt kühlen' : tuer.st === 'locked' && tuer.known ? (einsatz.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : 'Tür öffnen';
+      // Warm kann eine Runde später schon heiß sein: dann vor dem Öffnen noch einmal prüfen
+      const veraltet = tuer.chk === 'warm' && tuer.chkRunde !== einsatz.round;
+      const handlung = !tuer.chk || veraltet ? 'Tür prüfen' : tuer.chk === 'heiß' && !einsatz.cool[raum] ? 'Raum durch Türspalt kühlen' : tuer.st === 'locked' && tuer.known ? (einsatz.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : 'Tür öffnen';
       if (ausfuehren(botHandle(tuerKachel, handlung))) return
     } else if (ausfuehren(botGehe(nachbarKacheln(tuerKachel), 'geht zur nächsten Tür'))) return
   }

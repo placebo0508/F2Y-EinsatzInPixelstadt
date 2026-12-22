@@ -148,6 +148,7 @@ function checkDoor(kachel) {
     hitze = einsatz.heat[raum] || 0,
     ergebnis = hitze >= BRAND.bd ? 'heiß' : hitze >= 2 ? 'warm' : 'kalt';
   einsatz.doors[kachel].chk = ergebnis;
+  einsatz.doors[kachel].chkRunde = einsatz.round;
   say('tf', `${tuerArt(einsatz.doors[kachel]).name} ${RAUM_NAME_ZU[raum]} ist ${ergebnis}.`)
 }
 
@@ -632,25 +633,89 @@ function fanOff() {
   say(ZUSTAND.sim ? 'sim' : 'ff', ZUSTAND.sim ? 'Lüfter aus.' : 'Verstanden, Lüfter aus.')
 }
 
+// Eine Person dem Rettungsdienst übergeben und melden; Lob gibt es nur, wenn sie noch lebt.
+function personGerettet(person) {
+  say('ff', !lebt(person) ? `${person.k === 'child' ? 'Das Kind' : 'Die Person'} ist beim Rettungsdienst, zeigt aber keine Lebenszeichen mehr. Ihr habt getan, was ihr konntet.` : person.k === 'child' && person.st === 'follow' ? 'Das Kind ist draußen und in Sicherheit!' : 'Person ist beim Rettungsdienst. Gut gemacht!');
+  if (lebt(person)) GERAEUSCHE.ok();
+  person.st = 'out'
+}
+
+/* ---------- Übergabe an der Rauchgrenze ----------
+   Im rauchfreien Bereich mit rauchfreiem Weg nach draußen übernehmen weitere Kräfte die Personen:
+   1 AP, einmal je Runde, volle Punkte. Der Trupp kann sofort zurück zu Feuer oder Suche.
+   Geschlossene (nicht abgeschlossene) Türen auf dem Weg stören nicht, unerkundete Felder zählen nicht als Weg. */
+// So viele Runden nach der Übergabe gilt die Abstandsregel noch nicht
+const UEBERGABE_SCHONFRIST = 3;
+
+// Nummern der Personen beim Trupp, die selbst im Rauchfreien sind.
+function uebergabePersonen() {
+  const einsatz = ZUSTAND.m,
+    rauchfrei = kachel => !einsatz.smoke[kachel] && !einsatz.fire[kachel];
+  return [...(einsatz.carry >= 0 && rauchfrei(einsatz.tf) ? [einsatz.carry] : []), ...einsatz.fol.filter(nr => rauchfrei(einsatz.persons[nr].i))]
+}
+
+// Rauchfreier Weg vom Truppführer nach draußen (Kachelliste) oder null.
+function uebergabeWeg() {
+  const einsatz = ZUSTAND.m,
+    tuerZu = kachel => MAP[kachel].t === 'door' && !MAP[kachel].haus && einsatz.doors[kachel].st === 'closed';
+  if (einsatz.smoke[einsatz.tf]) return null;
+  return breitensuche(einsatz.tf, isOut, kachel => isOut(kachel) || (einsatz.seen[kachel] && !einsatz.fire[kachel] && !einsatz.smoke[kachel] && (walkable(kachel) || tuerZu(kachel))))
+}
+
+// Warum gerade keine Übergabe möglich ist; leer, wenn sie geht.
+function uebergabeSperre() {
+  const einsatz = ZUSTAND.m;
+  if (einsatz.uebergabeRunde === einsatz.round) return 'Nur eine Übergabe pro Runde';
+  if (einsatz.smoke[einsatz.tf] || !uebergabePersonen().length) return 'Hier ist noch Rauch';
+  return uebergabeWeg() ? '' : 'Weg nach draußen nicht rauchfrei'
+}
+
+// Alle Personen beim Trupp (und eine getragene Katze) an weitere Kräfte übergeben.
+function uebergabe() {
+  const einsatz = ZUSTAND.m,
+    nummern = uebergabePersonen();
+  einsatz.uebergabeRunde = einsatz.round;
+  const weitWeg = !einsatz.nozzle && lineDist(einsatz.tf, [...einsatz.hose, einsatz.noz], einsatz.leine) > 1;
+  if (weitWeg) einsatz.schonfrist = einsatz.round + UEBERGABE_SCHONFRIST;
+  say('ff', `Weitere Kräfte übernehmen hier und bringen ${nummern.length > 1 ? 'alle' : 'die Person'} raus.${weitWeg ? ` Kommt in den nächsten ${UEBERGABE_SCHONFRIST} Runden zurück an Schlauch oder Leine.` : ''}`);
+  einsatz.fol = einsatz.fol.filter(nr => !nummern.includes(nr));
+  if (nummern.includes(einsatz.carry)) einsatz.carry = -1;
+  nummern.forEach(nr => personGerettet(einsatz.persons[nr]));
+  if (einsatz.cat && einsatz.cat.st === 'carried') {
+    einsatz.cat.st = 'out';
+    say('ff', `${katzenName(einsatz.cat)} ist in Sicherheit – die Nachbarin weint vor Glück. Bonus!`);
+    GERAEUSCHE.cat()
+  }
+}
+
+// Einmal je Rettung melden, dass eine Übergabe möglich ist, wenn es noch mehr als 3 Felder bis draußen sind.
+// Hält dabei das automatische Laufen an und liefert true.
+function uebergabeHinweis() {
+  const einsatz = ZUSTAND.m;
+  if (!rettetGerade()) {
+    einsatz.uebergabeGesagt = false;
+    return false
+  }
+  if (UEBUNG.aktiv || einsatz.may || einsatz.uebergabeGesagt || isOut(einsatz.tf) || uebergabeSperre() || uebergabeWeg().length <= 3) return false;
+  einsatz.uebergabeGesagt = true;
+  say('ff', 'Bei euch ist es rauchfrei, auch bis nach draußen. Ihr könnt die Person hier übergeben.');
+  if (AUTO_LAUF) AUTO_LAUF.stop = true;
+  return true
+}
+
 // Draußen getragene und geführte Personen sowie die Katze übergeben und das Einsatzende prüfen.
 // Setzt alle, die draußen oder nah genug am Truppführer draußen sind, auf „gerettet“ und meldet, wenn alle Ziele erreicht sind.
 function rescue() {
   const einsatz = ZUSTAND.m;
-  // Meldung zur übergebenen Person: Lob nur, wenn sie noch lebt
-  const uebergeben = person => {
-    say('ff', !lebt(person) ? `${person.k === 'child' ? 'Das Kind' : 'Die Person'} ist beim Rettungsdienst, zeigt aber keine Lebenszeichen mehr. Ihr habt getan, was ihr konntet.` : person.k === 'child' && person.st === 'follow' ? 'Das Kind ist draußen und in Sicherheit!' : 'Person ist beim Rettungsdienst. Gut gemacht!');
-    if (lebt(person)) GERAEUSCHE.ok();
-    person.st = 'out'
-  };
   if (einsatz.carry >= 0 && isOut(einsatz.tf)) {
-    uebergeben(einsatz.persons[einsatz.carry]);
+    personGerettet(einsatz.persons[einsatz.carry]);
     einsatz.carry = -1
   }
 
   einsatz.fol = einsatz.fol.filter(index => {
     const person = einsatz.persons[index];
     if (isOut(person.i) || (isOut(einsatz.tf) && kachelAbstand(person.i, einsatz.tf) <= 2)) {
-      uebergeben(person);
+      personGerettet(person);
       return false
     }
     return true
@@ -1140,6 +1205,7 @@ function after() {
   rollCheck();
   catCheck();
   rescue();
+  uebergabeHinweis();
   lineCheck();
   if (checkAir()) return;
 
@@ -1199,6 +1265,12 @@ function doMove(weg, fertig) {
     GERAEUSCHE.step();
     draw();
     ui();
+
+    // Übergabe möglich: anhalten, damit der Spieler entscheiden kann
+    if (uebergabeHinweis()) {
+      beenden();
+      return
+    }
 
     // Funkspruch „Rückweg antreten“ unterbricht den Laufweg
     if (rueckzugPruefen()) {
@@ -1667,6 +1739,11 @@ function dauerAktionen() {
     draussen = isOut(einsatz.tf);
   if (UEBUNG.aktiv) knoepfe.push(...uebungZusatzKnoepfe());
   knoepfe.push(aktionsKnopf('Rufen', 1, 1, shout));
+
+  if (rettetGerade() && !draussen && !einsatz.may && !UEBUNG.aktiv) knoepfe.push({
+    ...aktionsKnopf((einsatz.carry >= 0) + einsatz.fol.length > 1 ? 'Personen übergeben' : 'Person übergeben', 1, 1, uebergabe, uebergabeSperre()),
+    cls: 'wide'
+  });
 
   if (!einsatz.may && trapped()) knoepfe.push({
     l: 'Funk: Mayday',

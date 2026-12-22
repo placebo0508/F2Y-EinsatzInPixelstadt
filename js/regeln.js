@@ -86,7 +86,7 @@ const personAt = kachel => ZUSTAND.m.persons.find(person => (person.st === 'lyin
 // Entscheidet, ob der Trupp diese Kachel für die Wegsuche nutzen darf.
 // Verlangt begehbar, schon gesehen (oder draußen) und keine liegende Person im Weg.
 // Felder mit Personen (auch liegenden) darf der Trupp betreten.
-const canWalk = kachel => walkable(kachel) && (ZUSTAND.m.seen[kachel] || isOut(kachel));
+const canWalk = kachel => walkable(kachel) && (ZUSTAND.m.seen[kachel] || isOut(kachel) || MAP[kachel].haus);
 
 // Prüft, ob sich Rauch auf dieser Kachel ausbreiten kann.
 // Boden und Straße immer, Türen nur offen und ohne Rauchvorhang, alles andere nie.
@@ -1176,6 +1176,8 @@ const rettetGerade = () => ZUSTAND.m.carry >= 0 || ZUSTAND.m.fol.length > 0;
 const offLine = () => {
   const einsatz = ZUSTAND.m;
   if (einsatz.nozzle || isOut(einsatz.tf) || rettetGerade() || einsatz.may) return false;
+  // Nach einer Übergabe bleibt kurz Zeit für den Weg zurück zur Leitung
+  if (einsatz.round <= einsatz.schonfrist) return false;
 
   return lineDist(einsatz.tf, einsatz.noz >= 0 ? [einsatz.noz] : [], []) > 3 && lineDist(einsatz.tf, einsatz.hose, einsatz.leine) > 1
 };
