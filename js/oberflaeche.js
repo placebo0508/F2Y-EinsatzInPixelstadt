@@ -943,7 +943,9 @@ function draw() {
 // Tot geborgene Personen: Punkte und Anteil am Einsatzauftrag (lebend gerettet: 1000 Punkte und 1500 Auftragsanteil)
 const TOT_GEBORGEN_PUNKTE = 300,
   TOT_GEBORGEN_AUFTRAG = 500,
-  KATZE_PUNKTE = 400;
+  KATZE_PUNKTE = 400,
+  // Abzug je Raum, den der Trupp kontaminiert hat
+  KONT_PUNKTE = 300;
 
 function score() {
   const einsatz = ZUSTAND.m,
@@ -993,15 +995,10 @@ function score() {
   if (einsatz.pen.sich) eintragen('Sicherheitstrupp musste retten', '', -1000);
   if (einsatz.pen.may) eintragen('Mayday: Sicherheitstrupp hat euch geholt', '', -1000);
   if (einsatz.notfall && !einsatz.pen.sich) eintragen('Atemschutznotfall: Sicherheitstrupp hat euch geholt', einsatz.notfall, -1000);
-  // Kontamination: je Raum 100 Punkte, getrennt nach Ursache (die zuerst eingetretene zählt)
+  // Kontamination: Räume, in die durch den Trupp (offene Tür oder Lüfter) dichter Rauch gezogen ist
   const kontRaeume = Object.values(einsatz.kontRaum || {}),
-    durchLuefter = kontRaeume.filter(ursache => ursache === KONT_LUEFTER).length,
-    durchTueren = kontRaeume.filter(ursache => ursache === KONT_TUER).length,
-    raeumeText = anzahl => `${anzahl} Raum${anzahl>1?'e':''}`.replace('Raume', 'Räume');
-  if (durchLuefter) eintragen('Falsche Lüftungstaktik', `Kontamination durch Lüfter: ${raeumeText(durchLuefter)}`, -100 * durchLuefter);
-  if (durchTueren) eintragen('Kontamination durch offene Türen', raeumeText(durchTueren), -100 * durchTueren);
-  // Verrauchte Felder kosten keine Punkte mehr, nur Geld (Schadensrechnung unten, auf allen Graden gleich)
-  const verrauchteFelder = Object.keys(einsatz.dmg).length;
+    durchLuefter = kontRaeume.filter(ursache => ursache === KONT_LUEFTER).length;
+  if (kontRaeume.length) eintragen('Kontamination', `${kontRaeume.length} ${kontRaeume.length > 1 ? 'Räume' : 'Raum'}${durchLuefter ? ` (${durchLuefter} durch den Lüfter)` : ''}`, -KONT_PUNKTE * kontRaeume.length);
   // Nicht herausgebrachte Personen: getrennt nach nie gefunden und gefunden, aber im Haus zurückgelassen
   const imHaus = einsatz.persons.filter(person => person.st !== 'out'),
     nieGefunden = imHaus.filter(person => !person.found && !['carried', 'follow', 'rt'].includes(person.st)).length,
@@ -1019,7 +1016,6 @@ function score() {
     schwierigkeit = DIFF[einsatz.diff || 'm'];
 
   const rechnung = [
-    ['Unnötig verraucht', verrauchteFelder, 'Felder', 10],
     ['Wasserschaden', einsatz.pen.wasser, 'Sprühstöße', 30],
     ['Unnötig aufgebrochene Türen', einsatz.pen.halligan, 'Türen', 80]
   ].filter(posten => posten[1] > 0).map(([titel, anzahl, einheit, preis]) => [titel, `${anzahl} ${einheit} × ${preis} €`, anzahl * preis]);

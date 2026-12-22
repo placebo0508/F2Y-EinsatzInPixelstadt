@@ -207,22 +207,41 @@ const LIEGEND_ZEILEN = [
   "........kkk....."
 ];
 
-// Atemschutzgeräteträger am Boden liegend (Atemschutznotfall): Bauchlage, Kopf links, gelbe Flasche auf dem Rücken.
-// Truppführer mit rotem Helmstreifen; Truppmann per Farbtausch r→w. Alternative (Rückenlage mit Maske) im Musterbogen entwurf/liegend.html.
+// Truppführer am Boden liegend (Atemschutznotfall): Bauchlage, Kopf links, ein Arm zur Seite gestreckt,
+// Beine gespreizt, gelbe Flasche auf dem Rücken, roter Helmstreifen.
 const TF_LIEGEND_ZEILEN = [
   "",
   "",
+  "......kkkk......",
+  ".....ksnnk......",
+  "......kknnk.kkk.",
+  ".kkkk..knnkknyNk",
+  "kwwwwkknynnnnyNk",
+  "kwrwwlkYYYYnnkk.",
+  "kwrwwlkYOOYnkk..",
+  "kwrwwlkYYYYnnkkk",
+  "kwwwwkknynnknnyk",
+  ".kkkkknnkkkkkkk.",
+  "...ksnnk........",
+  "...kkkk........."
+];
+
+// Truppmann am Boden liegend (Atemschutznotfall): Seitenlage, Kopf links mit Maskenfenster, Flasche hinter dem Rücken,
+// ein Arm nach vorn, Beine leicht versetzt.
+const TM_LIEGEND_ZEILEN = [
   "",
-  "......kkkkkkk...",
-  ".kkkk.knnyynk...",
-  "kwwwlkNkkkkkkkkk",
-  "kwrwlkNYYYYYknyk",
-  "kwrwlkNYOOOYkNyk",
-  "kwrwlkNYOOOYknyk",
-  "kwrwlkNYYYYYkNyk",
-  "kwwwlkNkkkkkkkkk",
-  ".kkkk.knnyynk...",
-  "......kkkkkkk..."
+  "",
+  "",
+  "......kkkkkk....",
+  ".kkkkkYYYYYYkkk.",
+  "kwwwwkYOOOOYknnk",
+  "kwwwwlkkkkkknnNk",
+  "kwwwwlknnynnnnyk",
+  "kVVVkknnynnkkkkk",
+  ".kkkkknnynnnnnyk",
+  "..kknnnkkkkknnyk",
+  ".ksnnnkk...kkkk.",
+  ".kkkkkk........."
 ];
 
 // Zieht einer Figur die Fluchthaube über: in Zeilen von…bis (Spalten spalteVon…spalteBis) wird Haar h→c und Haut s→V.
@@ -619,7 +638,7 @@ FIGUREN.rtD = blickrichtungen(zeile => zeile.replace(/r/g, 'g'));
 FIGUREN.stD = blickrichtungen(zeile => zeile.replace(/r/g, 'c'));
 // Truppführer (tfL) und Truppmann (tmL) am Boden liegend (Atemschutznotfall)
 FIGUREN.tfL = spriteAusZeilen(TF_LIEGEND_ZEILEN);
-FIGUREN.tmL = spriteAusZeilen(TF_LIEGEND_ZEILEN.map(zeile => zeile.replace(/r/g, 'w')));
+FIGUREN.tmL = spriteAusZeilen(TM_LIEGEND_ZEILEN);
 
 // WAERMEBILD_FIGUREN: Figuren im Wärmebild (orange eingefärbt)
 const WAERMEBILD_FIGUREN = {

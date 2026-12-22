@@ -573,7 +573,6 @@ function weltRunde(silent) {
         if (isOut(ziel) || druckAbstand[quelle] < 0 || druckAbstand[ziel] >= 0 || !rauch[quelle]) return;
         const raum = MAP[ziel].room;
         if (raum && raum !== einsatz.fireRoom && RAUM_KACHELN[raum].every(kachel => !rauch[kachel])) {
-          einsatz.opened[raum] = 1;
           if (!einsatz.fanBad[raum]) {
             einsatz.fanBad[raum] = 1;
             // Von draußen sieht das niemand: nur im Brandverlauf wird es erklärt, im Einsatz muss der Trupp es selbst bemerken
@@ -606,7 +605,6 @@ function weltRunde(silent) {
       for (const raum of fanPush(stroemung)) {
         if (!rauchfrei[raum] || raum === einsatz.fireRoom || einsatz.fanThru[raum]) continue;
         einsatz.fanThru[raum] = 1;
-        einsatz.opened[raum] = 1;
         if (!silent && ZUSTAND.sim) say('sim', `Der Lüfter zieht den Rauch ${RAUM_NAME_IN[raum]} zum Fenster hinaus – dort ist es jetzt auch verraucht.`)
       }
     }
@@ -645,12 +643,6 @@ function weltRunde(silent) {
     neuKontaminiert = true
   }
   if (neuKontaminiert) neuZeichnen();
-
-  // Rauchschaden in geöffneten Räumen merken
-  if (!silent)
-    for (const raum in einsatz.opened)
-      for (const kachel of RAUM_KACHELN[raum])
-        if (rauch[kachel] >= 2) einsatz.dmg[kachel] = 1;
 
   // Personen verlieren im Rauch und am Feuer Gesundheit, Gehende brechen ggf. zusammen
   einsatz.persons.forEach(person => {

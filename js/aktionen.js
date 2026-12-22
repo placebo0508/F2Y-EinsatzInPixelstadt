@@ -152,9 +152,11 @@ function atemschutzNotfall(grund) {
    Truppführer und Truppmann liegen am Boden (Grafik in draw()). Eingaben sind gesperrt (bewegungLaeuft).
    Die Welt rechnet Runde für Runde weiter (Feuer, Rauch, Personen), ohne Luftverbrauch, Regelprüfung oder neue Notfälle.
    Der Sicherheitstrupp läuft je Runde 4 Felder (Feld für Feld sichtbar) zum Trupp. Ist er da, endet der Einsatz. */
+// RETTUNG_LESEZEIT_MS: so lange steht der Mayday-Funkspruch, bevor die erste Runde läuft
 // RETTUNG_RUNDE_MS: Pause je Runde · SICHERHEITSTRUPP_SCHRITT_MS: Pause je Feld des Sicherheitstrupps
 // RETTUNG_MAX_RUNDEN: Sicherheitsnetz – spätestens dann endet der Einsatz auch ohne Ankunft
-const RETTUNG_RUNDE_MS = 800,
+const RETTUNG_LESEZEIT_MS = 2500,
+  RETTUNG_RUNDE_MS = 800,
   SICHERHEITSTRUPP_SCHRITT_MS = 140,
   RETTUNG_MAX_RUNDEN = 15;
 
@@ -176,7 +178,7 @@ function rettungStarten() {
   einsatz.prev = null;
   ui();
   draw();
-  spaeter(() => rettungsRunde(einsatz), RETTUNG_RUNDE_MS)
+  spaeter(() => rettungsRunde(einsatz), RETTUNG_LESEZEIT_MS)
 }
 
 // Eine Runde des Rettungsablaufs: Welt weiterrechnen, Runde zählen, Sicherheitstrupp 4 Felder laufen lassen, nächste Runde einplanen.
@@ -196,6 +198,8 @@ function rettungsRunde(einsatz) {
   einsatz.round++;
   calcVis();
   GERAEUSCHE.round();
+  // Funkfeld zu, damit es Trupp und Sicherheitstrupp nicht verdeckt (Meldungen stehen weiter im Funkverlauf)
+  funkSichtbar = false;
   ui();
   draw();
 
@@ -389,25 +393,6 @@ function rollCheck() {
   }
 }
 
-// Beim Öffnen einer Tür einen rauchfreien Nachbarraum als „geöffnet“ markieren.
-// Schaut von beiden Türseiten in den jeweils anderen Raum und markiert ihn, wenn von hier Rauch hineinziehen kann.
-function tuerGeoeffnetMerken(kachel) {
-  const einsatz = ZUSTAND.m,
-    feld = MAP[kachel];
-  if (!feld.sides) return;
-
-  const [ersteSeite, zweiteSeite] = feld.sides;
-  for (const [hier, dort] of [
-      [ersteSeite, zweiteSeite],
-      [zweiteSeite, ersteSeite]
-    ]) {
-    if (isOut(hier) || isOut(dort)) continue;
-    const raum = MAP[dort].room;
-    if (!raum || raum === einsatz.fireRoom || einsatz.opened[raum] || MAP[hier].room === raum) continue;
-    if (einsatz.smoke[hier] > 0 && RAUM_KACHELN[raum].every(raumKachel => !einsatz.smoke[raumKachel])) einsatz.opened[raum] = 1
-  }
-}
-
 // Eine Tür öffnen; abgeschlossen gibt es einen Hinweis auf Halligan oder Eintreten, heiß und ungekühlt eine Rauchgasexplosion.
 // Prüft den Türzustand, öffnet sonst die Tür und löst bei heißem, ungekühltem Raum dahinter den Backdraft aus.
 function openDoor(kachel) {
@@ -420,7 +405,6 @@ function openDoor(kachel) {
   }
 
   const raum = otherRoom(kachel);
-  tuerGeoeffnetMerken(kachel);
   // Vom Trupp geöffnet: Rauch, der hier hindurchzieht, gilt als Kontamination
   tuer.trupp = 1;
   tuer.st = 'open';
@@ -435,7 +419,6 @@ function halligan(kachel, eintreten) {
     tuer = einsatz.doors[kachel],
     warAbgeschlossen = tuer.st === 'locked',
     raum = otherRoom(kachel);
-  tuerGeoeffnetMerken(kachel);
   tuer.trupp = 1;
   tuer.st = 'kaputt';
   neuZeichnen();
