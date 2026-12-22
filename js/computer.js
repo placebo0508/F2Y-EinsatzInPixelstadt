@@ -186,11 +186,13 @@ function botStep() {
     return
   }
 
-  // Rauchfrei bis nach draußen: Personen übergeben statt hinaustragen
-  if (!draussen && rettetGerade() && ausfuehren(botHandle(-1, 'Person', 'übergibt die Person'))) return;
-
   // Vom Feuer eingeschlossen, aber mit Strahlrohr: erst den Weg freilöschen (weiter unten), dann zurück
   const freiloeschen = !draussen && einsatz.nozzle && trapped();
+
+  // Schlauchtrupp dabei: Personen nur abgeben, wenn noch jemand zu suchen und der Weg nach draußen weit ist.
+  // Selbst hinaustragen bringt mehr Punkte und geht schneller.
+  const nochZuSuchen = einsatz.persons.some(person => ['hidden', 'lying', 'crouch'].includes(person.st));
+  if (einsatz.rt && !draussen && rettetGerade() && nochZuSuchen && (breitensuche(einsatz.tf, isOut, canWalk) || []).length > 5 && ausfuehren(botHandle(-1, 'Funk: Schlauchtrupp', 'gibt die Person an den Schlauchtrupp ab'))) return;
 
   if (!draussen && !freiloeschen && (einsatz.carry >= 0 || einsatz.fol.length || rueckzug || fertig)) {
     const ausgaenge = [];
@@ -229,6 +231,15 @@ function botStep() {
     if (istNachbar(flaschenKachel)) {
       if (ausfuehren(botHandle(flaschenKachel, 'Gasflasche kühlen', 'kühlt die Gasflasche'))) return
     } else if (ausfuehren(botGehe(nachbarKacheln(flaschenKachel), 'geht zur heißen Gasflasche'))) return
+  }
+
+  // Sind noch Personen zu finden, hilft der Schlauchtrupp beim Löschen. Bis er da ist, löscht der Trupp selbst weiter
+  // (sonst verraucht das Haus während des Anmarschs), danach überlässt er ihm das Feuer und sucht.
+  if (einsatz.rt) {
+    if (nochZuSuchen && !draussen && sichtbaresFeuer.length > 2 && einsatz.rt.st === 'ready' && ausfuehren(botHandle(einsatz.tf, 'Funk: Schlauchtrupp zur Brand', 'fordert den Schlauchtrupp zum Löschen nach'))) return;
+    if (nochZuSuchen && einsatz.rt.st === 'loeschen' && !trapped())
+      for (let i = sichtbaresFeuer.length - 1; i >= 0; i--)
+        if (feuerUebernommen(sichtbaresFeuer[i])) sichtbaresFeuer.splice(i, 1)
   }
 
   for (const feuerKachel of sichtbaresFeuer)

@@ -133,13 +133,9 @@ LEVELS.parkhaus = {
   ],
   truck: 2,
   luefter: [5, 19],
-  plane: [
-    // Sicherheitstrupp neben der Einfahrt
-    [7, 18],
-    [8, 18],
-    [7, 19],
-    [8, 19]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[7, 19], [8, 19]],
+  schlauchtrupp: [[7, 18], [8, 18]],
   // Verteiler direkt vor der Einfahrt: hier beginnt der Schlauch des Trupps
   vert: [4, 18],
   start: [

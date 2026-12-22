@@ -133,7 +133,7 @@ function ui() {
   const anzahlPersonen = einsatz.persons.length,
     gerettet = einsatz.persons.filter(person => person.st === 'out' && lebt(person)).length,
     tot = einsatz.persons.filter(person => person.st === 'out' && !lebt(person)).length;
-  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}${tot ? ` · ${tot} tot` : ''}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Zus. Trupp</span><b>${({ready:'bereit',in:'geht vor',carry:'rettet',home:'kommt zurück',used:'war im Einsatz'})[einsatz.rt.st]}</b>`:''}`;
+  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}${tot ? ` · ${tot} tot` : ''}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Schlauchtrupp</span><b>${einsatz.rt.st==='loeschen'&&einsatz.rt.gewartet?'wartet':({ready:'bereit',vor:'geht vor',loeschen:'löscht',in:'geht vor',carry:'rettet',home:'kommt zurück'})[einsatz.rt.st]}</b>`:''}`;
   $('pips').innerHTML = Array.from({
     length: 9
   }, (_, stelle) => `<i class="${stelle<einsatz.ap?'on':''}"></i>`).join('');
@@ -756,6 +756,13 @@ function draw() {
     kontext.fillRect(kastenX + 7, kastenY + 1, 2, 2)
   }
 
+  // 2. Rohr des Schlauchtrupps: oranger Schlauch, etwas versetzt, damit er neben dem gelben zu sehen ist
+  if (einsatz.rt && einsatz.rt.hose.length > 1) linieZeichnen(einsatz.rt.hose.map(kachel => mitte(kachel).map(wert => wert + 4)), [
+    [5, UMRISS_FARBE],
+    [3, '#ff8a1e'],
+    [1, '#ffc080']
+  ]);
+
   if (!ZUSTAND.sim) linieZeichnen([
     ...einsatz.hose.map(mitte)
   ], [
@@ -823,16 +830,17 @@ function draw() {
   }
 
   if (einsatz.rt) {
-    const zusatzTrupp = einsatz.rt,
-      zeigen = kachel => isOut(kachel) || sichtbar[kachel];
-    const richtung = zusatzTrupp.b != null && zusatzTrupp.b !== zusatzTrupp.a && !(zusatzTrupp.a === PLANE[2] && zusatzTrupp.b === PLANE[3]) ? richtungVon(zusatzTrupp.b, zusatzTrupp.a) : 'u';
-    if (zeigen(zusatzTrupp.b)) figurZeichnen(zusatzTrupp.b === PLANE[3] ? FIGUREN.rt2 : FIGUREN.rtD[richtung], zusatzTrupp.b, kriecht(zusatzTrupp.b) ? 3 : -2);
-    if (zeigen(zusatzTrupp.a)) {
-      figurZeichnen(zusatzTrupp.a === PLANE[2] ? FIGUREN.rt1 : FIGUREN.rtD[richtung], zusatzTrupp.a, kriecht(zusatzTrupp.a) ? 3 : -2);
-      if (zusatzTrupp.st === 'carry') {
-        const person = einsatz.persons[zusatzTrupp.p];
-        kontext.drawImage(personBild(person, 'L'), kachelSpalte(zusatzTrupp.a) * KACHEL_PX, kachelZeile(zusatzTrupp.a) * KACHEL_PX - 9)
-      }
+    const trupp = einsatz.rt,
+      bereit = trupp.st === 'ready',
+      zeigen = kachel => isOut(kachel) || sichtbar[kachel],
+      richtung = trupp.b !== trupp.a ? richtungVon(trupp.b, trupp.a) : 'u',
+      person = trupp.st === 'carry' ? einsatz.persons[trupp.p] : null;
+    if (zeigen(trupp.b)) figurZeichnen(bereit ? FIGUREN.rt2 : FIGUREN.rtD[richtung], trupp.b, kriecht(trupp.b) ? 3 : -2);
+    if (zeigen(trupp.a)) {
+      figurZeichnen(bereit ? FIGUREN.rt1 : FIGUREN.rtD[richtung], trupp.a, kriecht(trupp.a) ? 3 : -2);
+      if (person && !trupp.fuehrt) kontext.drawImage(personBild(person, 'L'), kachelSpalte(trupp.a) * KACHEL_PX, kachelZeile(trupp.a) * KACHEL_PX - 9);
+      // Geführte Person geht dicht neben dem Schlauchtrupp
+      else if (person) kontext.drawImage(person.k === 'child' ? (person.hood ? FIGUREN.kidH : FIGUREN.kid) : personBild(person, 'U'), kachelSpalte(trupp.a) * KACHEL_PX + 6, kachelZeile(trupp.a) * KACHEL_PX)
     }
   }
 
@@ -940,7 +948,7 @@ function draw() {
 /* ---------- Einsatzbericht ---------- */
 // Berechnet die Wertung des Einsatzes samt Prozent der Höchstpunktzahl und Budgetabrechnung.
 // Sammelt Plus- und Minuspunkte als Berichtszeilen und summiert sie. Den Dienstgrad (Laufbahn) rechnet endMission() aus.
-// Gewertet werden Luft × Aufgaben, Personen (1000, durch zusätzlichen Trupp 600), Zustand, Fluchthauben,
+// Gewertet werden Luft × Aufgaben, Personen (1000, durch den Schlauchtrupp 600), Zustand, Fluchthauben,
 // Katze, Feuer aus, Tempo – abzüglich Strafen.
 // Tot geborgene Personen: Punkte und Anteil am Einsatzauftrag (lebend gerettet: 1000 Punkte und 1500 Auftragsanteil)
 const TOT_GEBORGEN_PUNKTE = 300,
@@ -973,13 +981,15 @@ function score() {
   }
 
   const durchZusatzTrupp = gerettete.filter(person => person.rt).length;
-  eintragen('Personen gerettet', `${gerettete.length} / ${anzahlPersonen}${durchZusatzTrupp?` (${durchZusatzTrupp} durch zus. Trupp)`:''}`, 1000 * (gerettete.length - durchZusatzTrupp) + 600 * durchZusatzTrupp);
+  eintragen('Personen gerettet', `${gerettete.length} / ${anzahlPersonen}${durchZusatzTrupp?` (${durchZusatzTrupp} durch Schlauchtrupp)`:''}`, 1000 * (gerettete.length - durchZusatzTrupp) + 600 * durchZusatzTrupp);
   if (totGeborgen) eintragen('Tot geborgen', `${totGeborgen} Person${totGeborgen>1?'en':''}`, TOT_GEBORGEN_PUNKTE * totGeborgen);
   if (gerettete.length) eintragen('Zustand der Geretteten', `${Math.round(gerettete.reduce((summe,person)=>summe+person.hp,0)/gerettete.length/5)} %`, gerettete.reduce((summe, person) => summe + Math.round(person.hp), 0));
   const mitHaube = gerettete.filter(person => person.hood).length;
   if (mitHaube) eintragen('Mit Fluchthaube gerettet', mitHaube, 100 * mitHaube);
   if (katzeGerettet) eintragen('Bonus: Katze gerettet', einsatz.cat.erwaehnt ? katzenName(einsatz.cat) : `${katzenName(einsatz.cat)} · Überraschung!`, KATZE_PUNKTE);
-  eintragen('Brandherd gelöscht', feuerAus ? 'ja' : 'nein', feuerAus ? 500 : 0);
+  // Vom Schlauchtrupp gelöschte Felder zählen weniger: anteilig zwischen 500 (alles selbst) und 300 (alles von ihm)
+  const anteilSchlauchtrupp = einsatz.rtGeloescht ? einsatz.rtGeloescht / (einsatz.rtGeloescht + einsatzAbz(einsatz).geloescht) : 0;
+  eintragen('Brandherd gelöscht', feuerAus ? 'ja' + (anteilSchlauchtrupp ? ` (${Math.round(anteilSchlauchtrupp * 100)} % durch Schlauchtrupp)` : '') : 'nein', feuerAus ? Math.round(FEUER_PUNKTE - (FEUER_PUNKTE - FEUER_PUNKTE_SCHLAUCHTRUPP) * anteilSchlauchtrupp) : 0);
   const allesErledigt = gerettete.length === anzahlPersonen && feuerAus;
   if (allesErledigt && einsatz.round < 25) eintragen('Schnell fertig', `${einsatz.round} Runden`, (25 - einsatz.round) * 20);
 

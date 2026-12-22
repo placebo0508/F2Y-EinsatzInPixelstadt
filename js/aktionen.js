@@ -4,7 +4,7 @@
    Alles, was der Trupp tun kann, und der Ablauf einer Runde.
 
    - Einzelne Handlungen: rufen, durchsuchen, tragen, führen, Türen,
-     löschen, Leine, Lüfter, Katze, zusätzlicher Trupp, Truppwechsel
+     löschen, Leine, Lüfter, Katze, Truppwechsel (Schlauchtrupp: schlauchtrupp.js)
    - endRound(): Runde beenden, Welt weiterrechnen, Luft prüfen
    - doMove() / autoGo(): Laufen (auch automatisch über mehrere Runden)
    - kachelAktionen() / dauerAktionen(): welche Knöpfe gerade angeboten werden
@@ -215,7 +215,7 @@ function rettungsRunde(einsatz) {
   rettung.runde++;
 
   weltRunde(false);
-  zusatzTruppBewegen();
+  schlauchtruppRunde();
   if (einsatz.over || ZUSTAND.m !== einsatz) return;
   einsatz.round++;
   calcVis();
@@ -459,7 +459,8 @@ function schliessenGrund(kachel) {
   const einsatz = ZUSTAND.m,
     tuer = einsatz.doors[kachel];
   if (tuer.st !== 'open') return 'Tür ist zerstört';
-  if (einsatz.hose.includes(kachel)) return 'Der Schlauch liegt in der Tür';
+  if (einsatz.hose.includes(kachel) || (einsatz.rt && einsatz.rt.hose.includes(kachel))) return 'Der Schlauch liegt in der Tür';
+  if (einsatz.rt && einsatz.rt.st !== 'ready' && (einsatz.rt.a === kachel || einsatz.rt.b === kachel)) return 'Die Tür ist nicht frei';
   if (einsatz.persons.some(person => person.i === kachel && person.st !== 'out' && person.st !== 'hidden' && person.st !== 'carried') || einsatz.fire[kachel]) return 'Die Tür ist nicht frei';
 
   return ''
@@ -492,10 +493,14 @@ function spray(raum, vonTuer, kachel) {
 
 // Das Feuer auf einer Kachel löschen (hinterlässt Pfütze und Brandspuren).
 // Setzt Feuer und Brandbelastung der Kachel zurück, senkt die Raumhitze um 1 und lobt, wenn nirgends mehr Feuer ist.
-function extinguish(kachel) {
+// vomSchlauchtrupp: zählt nicht als eigenes Löschen (Punkte, Abzeichen, Grundsatz „am Feuer nicht vorbeigehen“).
+function extinguish(kachel, vomSchlauchtrupp) {
   const einsatz = ZUSTAND.m;
-  einsatz.ext = einsatz.round;
-  if (einsatz.fire[kachel]) einsatzAbz(einsatz).geloescht++;
+  if (vomSchlauchtrupp) einsatz.rtGeloescht++;
+  else {
+    einsatz.ext = einsatz.round;
+    if (einsatz.fire[kachel]) einsatzAbz(einsatz).geloescht++
+  }
   einsatz.fire[kachel] = 0;
   einsatz.burnt[kachel] = 1;
   einsatz.expo[kachel] = 0;
@@ -640,69 +645,6 @@ function personGerettet(person) {
   person.st = 'out'
 }
 
-/* ---------- Übergabe an der Rauchgrenze ----------
-   Im rauchfreien Bereich mit rauchfreiem Weg nach draußen übernehmen weitere Kräfte die Personen:
-   1 AP, einmal je Runde, volle Punkte. Der Trupp kann sofort zurück zu Feuer oder Suche.
-   Geschlossene (nicht abgeschlossene) Türen auf dem Weg stören nicht, unerkundete Felder zählen nicht als Weg. */
-// So viele Runden nach der Übergabe gilt die Abstandsregel noch nicht
-const UEBERGABE_SCHONFRIST = 3;
-
-// Nummern der Personen beim Trupp, die selbst im Rauchfreien sind.
-function uebergabePersonen() {
-  const einsatz = ZUSTAND.m,
-    rauchfrei = kachel => !einsatz.smoke[kachel] && !einsatz.fire[kachel];
-  return [...(einsatz.carry >= 0 && rauchfrei(einsatz.tf) ? [einsatz.carry] : []), ...einsatz.fol.filter(nr => rauchfrei(einsatz.persons[nr].i))]
-}
-
-// Rauchfreier Weg vom Truppführer nach draußen (Kachelliste) oder null.
-function uebergabeWeg() {
-  const einsatz = ZUSTAND.m,
-    tuerZu = kachel => MAP[kachel].t === 'door' && !MAP[kachel].haus && einsatz.doors[kachel].st === 'closed';
-  if (einsatz.smoke[einsatz.tf]) return null;
-  return breitensuche(einsatz.tf, isOut, kachel => isOut(kachel) || (einsatz.seen[kachel] && !einsatz.fire[kachel] && !einsatz.smoke[kachel] && (walkable(kachel) || tuerZu(kachel))))
-}
-
-// Warum gerade keine Übergabe möglich ist; leer, wenn sie geht.
-function uebergabeSperre() {
-  const einsatz = ZUSTAND.m;
-  if (einsatz.uebergabeRunde === einsatz.round) return 'Nur eine Übergabe pro Runde';
-  if (einsatz.smoke[einsatz.tf] || !uebergabePersonen().length) return 'Hier ist noch Rauch';
-  return uebergabeWeg() ? '' : 'Weg nach draußen nicht rauchfrei'
-}
-
-// Alle Personen beim Trupp (und eine getragene Katze) an weitere Kräfte übergeben.
-function uebergabe() {
-  const einsatz = ZUSTAND.m,
-    nummern = uebergabePersonen();
-  einsatz.uebergabeRunde = einsatz.round;
-  const weitWeg = !einsatz.nozzle && lineDist(einsatz.tf, [...einsatz.hose, einsatz.noz], einsatz.leine) > 1;
-  if (weitWeg) einsatz.schonfrist = einsatz.round + UEBERGABE_SCHONFRIST;
-  say('ff', `Weitere Kräfte übernehmen hier und bringen ${nummern.length > 1 ? 'alle' : 'die Person'} raus.${weitWeg ? ` Kommt in den nächsten ${UEBERGABE_SCHONFRIST} Runden zurück an Schlauch oder Leine.` : ''}`);
-  einsatz.fol = einsatz.fol.filter(nr => !nummern.includes(nr));
-  if (nummern.includes(einsatz.carry)) einsatz.carry = -1;
-  nummern.forEach(nr => personGerettet(einsatz.persons[nr]));
-  if (einsatz.cat && einsatz.cat.st === 'carried') {
-    einsatz.cat.st = 'out';
-    say('ff', `${katzenName(einsatz.cat)} ist in Sicherheit – die Nachbarin weint vor Glück. Bonus!`);
-    GERAEUSCHE.cat()
-  }
-}
-
-// Einmal je Rettung melden, dass eine Übergabe möglich ist, wenn es noch mehr als 3 Felder bis draußen sind.
-// Hält dabei das automatische Laufen an und liefert true.
-function uebergabeHinweis() {
-  const einsatz = ZUSTAND.m;
-  if (!rettetGerade()) {
-    einsatz.uebergabeGesagt = false;
-    return false
-  }
-  if (UEBUNG.aktiv || einsatz.may || einsatz.uebergabeGesagt || isOut(einsatz.tf) || uebergabeSperre() || uebergabeWeg().length <= 3) return false;
-  einsatz.uebergabeGesagt = true;
-  say('ff', 'Bei euch ist es rauchfrei, auch bis nach draußen. Ihr könnt die Person hier übergeben.');
-  if (AUTO_LAUF) AUTO_LAUF.stop = true;
-  return true
-}
-
 // Draußen getragene und geführte Personen sowie die Katze übergeben und das Einsatzende prüfen.
 // Setzt alle, die draußen oder nah genug am Truppführer draußen sind, auf „gerettet“ und meldet, wenn alle Ziele erreicht sind.
 function rescue() {
@@ -829,11 +771,13 @@ function luftProRunde() {
 /* Einsatzgrundsatz: Bei der Menschenrettung wird ein gefundenes Feuer bekämpft, man geht nicht daran vorbei.
    Verstoß: Am Rundenende ist ein Feuerfeld sichtbar und höchstens 3 Felder entfernt, und der Trupp hat in
    dieser Runde nicht gelöscht. Die erste solche Runde ist frei (Funkspruch „Feuer gefunden“), danach −100 je Runde.
-   Ausnahmen: Person wird getragen oder geführt, Trupp eingeschlossen oder Mayday. */
+   Ausnahmen: Person wird getragen oder geführt, Trupp eingeschlossen oder Mayday,
+   und Feuer, das der nachgeforderte Schlauchtrupp übernommen hat (feuerUebernommen). */
 function fireRule() {
   const einsatz = ZUSTAND.m;
+  const zaehlt = (brennt, kachel) => brennt && einsatz.vis[kachel] && kachelAbstand(kachel, einsatz.tf) <= 3 && !feuerUebernommen(kachel);
   const feuerNah = !isOut(einsatz.tf) && !einsatz.may && einsatz.carry < 0 && !einsatz.fol.length &&
-    einsatz.fire.some((brennt, kachel) => brennt && einsatz.vis[kachel] && kachelAbstand(kachel, einsatz.tf) <= 3) && !trapped();
+    einsatz.fire.some(zaehlt) && !trapped();
   if (!feuerNah || einsatz.ext === einsatz.round) {
     if (!feuerNah) einsatz.fireWarn = 0;
     return
@@ -841,7 +785,7 @@ function fireRule() {
 
   if (!einsatz.fireWarn) {
     einsatz.fireWarn = 1;
-    const feuerKachel = einsatz.fire.findIndex((brennt, kachel) => brennt && einsatz.vis[kachel] && kachelAbstand(kachel, einsatz.tf) <= 3),
+    const feuerKachel = einsatz.fire.findIndex(zaehlt),
       feuerRaum = MAP[feuerKachel].room;
     say('tf', `Funk an den Fahrzeugführer: „Feuer gefunden${feuerRaum && RAUM_NAME_IN[feuerRaum] ? ' ' + RAUM_NAME_IN[feuerRaum] : ''}.“`);
     return
@@ -852,7 +796,7 @@ function fireRule() {
 }
 
 // Die Runde beenden: Regelverstöße zählen, Luft verbrauchen, Welt weiterrechnen und die nächste Runde vorbereiten.
-// Nimmt übrige AP (höchstens 3) mit, leert den Kamera-Akku, bewegt zusätzlichen Trupp und Sicherheitstrupp und zählt die Runde hoch.
+// Nimmt übrige AP (höchstens 3) mit, leert den Kamera-Akku, bewegt Schlauchtrupp und Sicherheitstrupp und zählt die Runde hoch.
 function endRound() {
   const einsatz = ZUSTAND.m;
   if (bewegungLaeuft || einsatz.over) return;
@@ -877,7 +821,7 @@ function endRound() {
   weltRunde(false);
   // Atemschutznotfall in dieser Runde (z. B. Gasflasche, Flashover): ab jetzt übernimmt der Rettungsablauf
   if (einsatz.over || einsatz.rettung) return;
-  zusatzTruppBewegen();
+  schlauchtruppRunde();
 
   // Die Runde abschließen (nach dem Laufen des Sicherheitstrupps).
   const rundeAbschliessen = () => {
@@ -1063,90 +1007,6 @@ function sicherheitsTruppBewegen(felder = 4, fertig) {
   schritt()
 }
 
-// Per Funk einen zusätzlichen Trupp für eine bestimmte Person anfordern.
-// Setzt den zusätzlichen Trupp auf „rein“ und merkt sich den Index der Person, die er holen soll.
-function zusatzTruppRufen(personIndex) {
-  const einsatz = ZUSTAND.m;
-  einsatz.funk = true;
-  einsatz.rt.st = 'in';
-  einsatz.rt.p = personIndex;
-  say('zf', 'Schlauchtrupp geht vor – er folgt dem Schlauch zur Person.')
-}
-
-// Den zusätzlichen Trupp eine Runde lang bewegen: am Schlauch zur Person, mit ihr hinaus und zurück zur Plane (6 AP pro Runde).
-// Arbeitet je nach Zustand (rein, tragen, heim) ein Ziel ab, sucht den Weg per Breitensuche entlang Schlauch und Leine und zieht die Schrittkosten ab.
-function zusatzTruppBewegen() {
-  const einsatz = ZUSTAND.m,
-    trupp = einsatz.rt;
-  if (!trupp || trupp.st === 'ready' || trupp.st === 'used') return;
-
-  let restAp = 6;
-  const leitung = new Set([...einsatz.hose, ...einsatz.leine]),
-    // Prüft, ob der zusätzliche Trupp eine Kachel betreten darf.
-    // Erlaubt draußen oder begehbare Kacheln an Schlauch oder Leine, solange dort niemand liegt.
-    begehbar = kachel => (isOut(kachel) || (leitung.has(kachel) && walkable(kachel))) && !lyingAt(kachel),
-    person = trupp.p >= 0 ? einsatz.persons[trupp.p] : null;
-
-  for (let i = 0; i < 40; i++) {
-    let ziel;
-    const traegt = trupp.st === 'carry';
-
-    if (trupp.st === 'in') {
-      if (!person || person.st !== 'lying') {
-        trupp.st = 'home';
-        continue
-      }
-      if (nachbarKacheln(person.i).includes(trupp.a)) {
-        if (restAp < 1) break;
-        restAp--;
-        person.st = 'rt';
-        person.i = trupp.a;
-        trupp.st = 'carry';
-        say('zf', 'Der Schlauchtrupp hat die Person aufgenommen und bringt sie raus.');
-        continue
-      }
-      ziel = kachel => nachbarKacheln(person.i).includes(kachel)
-    } else if (trupp.st === 'carry') {
-      if (isOut(trupp.a)) {
-        person.st = 'out';
-        person.rt = true;
-        trupp.st = 'home';
-        trupp.done = 1;
-        say('zf', 'Der Schlauchtrupp hat die Person dem Rettungsdienst übergeben.');
-        GERAEUSCHE.ok();
-        rescue();
-        continue
-      }
-      ziel = isOut
-    } else {
-      if (trupp.a === PLANE[2]) {
-        trupp.b = PLANE[3];
-        trupp.st = trupp.done ? 'used' : 'ready';
-        break
-      }
-      ziel = kachel => kachel === PLANE[2]
-    }
-
-    const weg = breitensuche(trupp.a, ziel, begehbar);
-    if (!weg) {
-      if (!trupp.stuck) {
-        trupp.stuck = 1;
-        say('zf', 'Der Schlauchtrupp kommt nicht weiter – der Weg am Schlauch ist versperrt.')
-      }
-      break
-    }
-    trupp.stuck = 0;
-
-    const naechste = weg[0],
-      kosten = traegt ? 3 : (!isOut(naechste) && einsatz.smoke[naechste] >= 2 ? 2 : 1);
-    if (kosten > restAp) break;
-    restAp -= kosten;
-    trupp.b = trupp.a;
-    trupp.a = naechste;
-    if (traegt) person.i = naechste
-  }
-}
-
 // Truppwechsel bei leerer Luft: ein zweiter Trupp übernimmt mit vollen Flaschen (kostet 1 Runde und Punkte).
 // Rechnet die Welt eine Runde weiter und setzt Luft, AP und Warnungen auf die Werte eines frischen Trupps.
 function swapTrupp() {
@@ -1205,7 +1065,6 @@ function after() {
   rollCheck();
   catCheck();
   rescue();
-  uebergabeHinweis();
   lineCheck();
   if (checkAir()) return;
 
@@ -1265,12 +1124,6 @@ function doMove(weg, fertig) {
     GERAEUSCHE.step();
     draw();
     ui();
-
-    // Übergabe möglich: anhalten, damit der Spieler entscheiden kann
-    if (uebergabeHinweis()) {
-      beenden();
-      return
-    }
 
     // Funkspruch „Rückweg antreten“ unterbricht den Laufweg
     if (rueckzugPruefen()) {
@@ -1556,23 +1409,7 @@ function kachelAktionen() {
       } else hinzufuegen(hingehenNeben([kachel]))
     } else if (person.st === 'follow' && erreichbar && !person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)));
 
-    if (einsatz.rt && person.st === 'lying') {
-      const funkText = 'Funk: Schlauchtrupp anfordern';
-      if (einsatz.rt.st !== 'ready') knoepfe.push({
-        l: funkText,
-        dis: einsatz.rt.st === 'used' ? 'War schon im Einsatz' : 'Ist schon unterwegs'
-      });
-      else if (lineDist(kachel, einsatz.hose, einsatz.leine) > 1) knoepfe.push({
-        l: funkText,
-        dis: 'Person muss am Schlauch oder an der Leine liegen'
-      });
-      else knoepfe.push({
-        l: funkText,
-        ap: 1,
-        fn: () => zusatzTruppRufen(einsatz.persons.indexOf(person)),
-        dis: einsatz.funk ? 'Nur ein Funkspruch pro Runde' : einsatz.ap < 1 ? 'Zu wenig AP' : ''
-      })
-    }
+    if (einsatz.rt && (person.st === 'lying' || person.st === 'crouch')) knoepfe.push(rettungsKnopf(einsatz.persons.indexOf(person), 'Funk: Schlauchtrupp zur Menschenrettung'))
   }
 
   if (einsatz.carry >= 0 && !person && nebenan && canWalk(kachel) && kachel !== einsatz.tm && !isOut(kachel)) knoepfe.push(aktionsKnopf('Person hier ablegen', 1, 1, () => putDown(kachel)));
@@ -1724,6 +1561,8 @@ function kachelAktionen() {
     }
   } else if (einsatz.nozzle && feld.t === 'floor' && sichtbar && kachel !== einsatz.tf && reach(kachel)) knoepfe.push(aktionsKnopf('Sprühstoß: Raum kühlen', 1, 2, () => spray(feld.room, false, kachel)));
 
+  hinzufuegen(loeschKnopf(kachel));
+
   if (!einsatz.nozzle && kachel === einsatz.noz && (nebenan || kachel === einsatz.tf)) knoepfe.push(strahlrohrKnopf());
 
   return knoepfe
@@ -1738,12 +1577,18 @@ function dauerAktionen() {
     knoepfe = [],
     draussen = isOut(einsatz.tf);
   if (UEBUNG.aktiv) knoepfe.push(...uebungZusatzKnoepfe());
-  knoepfe.push(aktionsKnopf('Rufen', 1, 1, shout));
 
-  if (rettetGerade() && !draussen && !einsatz.may && !UEBUNG.aktiv) knoepfe.push({
-    ...aktionsKnopf((einsatz.carry >= 0) + einsatz.fol.length > 1 ? 'Personen übergeben' : 'Person übergeben', 1, 1, uebergabe, uebergabeSperre()),
-    cls: 'wide'
+  // Getragene und geführte Personen an den Schlauchtrupp abgeben
+  if (einsatz.rt && !draussen && !einsatz.may)(einsatz.carry >= 0 ? [einsatz.carry] : []).concat(einsatz.fol).forEach((personNr, stelle, alle) => {
+    const { k, n } = einsatz.persons[personNr];
+    knoepfe.push({
+      ...rettungsKnopf(personNr, 'Funk: Schlauchtrupp zur Menschenrettung'),
+      cls: 'wide',
+      ...(alle.length > 1 ? { l: `Funk: Schlauchtrupp übernimmt ${k === 'child' ? 'Kind' : n || 'Person'}` } : {})
+    })
   });
+
+  knoepfe.push(aktionsKnopf('Rufen', 1, 1, shout));
 
   if (!einsatz.may && trapped()) knoepfe.push({
     l: 'Funk: Mayday',
@@ -1819,8 +1664,10 @@ function dauerAktionen() {
   // Immer ganz unten: Einsatz beenden. Im Haus erst nach einer Rückfrage (zweites Antippen).
   // Ebenso, wenn der Trupp zwar draußen ist, eine geführte Person aber noch im Haus.
   const begleitetDrin = draussen && einsatz.fol.length > 0,
-    sofortEnde = draussen && !begleitetDrin,
-    werDrin = begleitetDrin ? 'Geführte Person ist noch im Haus' : 'Trupp ist noch im Haus';
+    // Der Schlauchtrupp ist noch im Haus oder hat noch jemanden dabei
+    schlauchtruppDrin = !!einsatz.rt && einsatz.rt.st !== 'ready' && (!isOut(einsatz.rt.a) || einsatz.rt.st === 'carry'),
+    sofortEnde = draussen && !begleitetDrin && !schlauchtruppDrin,
+    werDrin = begleitetDrin ? 'Geführte Person ist noch im Haus' : draussen ? 'Schlauchtrupp ist noch im Haus' : 'Trupp ist noch im Haus';
   const rueckfrageAktiv = !sofortEnde && einsatz.quitArm != null && einsatz.quitArm === einsatz.batch;
   knoepfe.push({
     l: rueckfrageAktiv ? 'Wirklich beenden?' : 'Einsatz beenden',

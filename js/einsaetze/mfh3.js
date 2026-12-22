@@ -142,13 +142,9 @@ LEVELS.mfh3 = {
   ],
   truck: 5,
   luefter: [9, 16],
-  plane: [
-    // Sicherheitstrupp neben dem Eingang
-    [10, 15],
-    [11, 15],
-    [10, 16],
-    [11, 16]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[10, 16], [11, 16]],
+  schlauchtrupp: [[10, 15], [11, 15]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [8, 15],
   start: [

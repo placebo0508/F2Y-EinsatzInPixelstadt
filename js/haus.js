@@ -15,7 +15,8 @@
      RAUM_BODEN                 Bodenbelag je Raum
      MOEBEL_LISTE                Möbel [Art, x, y]
      VERKEHRSWEGE                Verkehrswege (Flure, Treppenräume)
-     PLANE, PLANE_SET        Wartepunkte auf der gelben Plane
+     PLANE, PLANE_SET        Sicherheitstrupp auf der gelben Plane (nicht begehbar)
+     SCHLAUCHTRUPP_PLATZ     Wartefelder des Schlauchtrupps neben dem Eingang (begehbar)
      HAUS_ZUGAENGE                alle Zugänge von draußen (Haustür H, Rolltor R; immer offen)
      LUEFTER_ZUGAENGE                 Zugang am Lüfter (dort bläst der Lüfter hinein)
      GASFLASCHEN                 Möbelnummern der Gasflaschen (Propan, Schweißwagen)
@@ -93,6 +94,7 @@ let LEVEL = null,
   PLANE = [],
   VERTEILER_KACHEL = -1,
   PLANE_SET = new Set(),
+  SCHLAUCHTRUPP_PLATZ = [],
   HAUS_ZUGAENGE = [],
   LUEFTER_ZUGAENGE = [],
   GASFLASCHEN = [];
@@ -274,6 +276,7 @@ function useLevel(key) {
   PLANE = levelDaten.plane.map(([x, y]) => kachelNr(x, y));
   VERTEILER_KACHEL = kachelNr(...(levelDaten.vert || levelDaten.start[0]));
   PLANE_SET = new Set(PLANE);
+  SCHLAUCHTRUPP_PLATZ = (levelDaten.schlauchtrupp || []).map(([x, y]) => kachelNr(x, y));
 
   if (typeof resetLayers === 'function') resetLayers()
 }

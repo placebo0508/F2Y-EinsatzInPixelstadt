@@ -118,13 +118,9 @@ LEVELS.boutique = {
   ],
   truck: 3,
   luefter: [6, 18],
-  plane: [
-    // Sicherheitstrupp neben dem Eingang
-    [7, 17],
-    [8, 17],
-    [7, 18],
-    [8, 18]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[7, 18], [8, 18]],
+  schlauchtrupp: [[7, 17], [8, 17]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [5, 17],
   start: [

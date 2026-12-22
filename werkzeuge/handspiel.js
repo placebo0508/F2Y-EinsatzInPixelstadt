@@ -56,6 +56,7 @@ function handFeld(kachel) {
     ende = draussen ? ' ' : !sicht ? '~' : smokeSpace(kachel) && einsatz.smoke[kachel] ? einsatz.smoke[kachel] : ' ';
   if (kachel === einsatz.tf) return 'T' + ende;
   if (kachel === einsatz.tm) return 'M' + ende;
+  if (einsatz.rt && kachel === einsatz.rt.a && (draussen || sicht)) return 'S' + ende; // Schlauchtrupp
   if (!einsatz.seen[kachel] && !draussen && !fassadeKachel(kachel)) return '??';
   const person = personAt(kachel);
   if (person && (sicht || draussen) && person.st !== 'out') return 'P' + ende;

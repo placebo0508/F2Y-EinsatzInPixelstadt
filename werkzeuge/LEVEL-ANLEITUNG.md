@@ -10,7 +10,9 @@ Texte je Brandraum), `mfh2.js` (Wohnungen, Treppenraum), `keller.js` (verwinkelt
 - Räume brauchen Platz zum Bewegen, freie Felder vor Türen auf beiden Seiten, keine zugestellten Ecken.
 - Fenster `A` in waagerechten, `B` in senkrechten Außenwänden. Ohne Fenster keine Abluft für den Lüfter.
 - Zugang `H` (Tür) oder `R` (Rolltor) in der untersten Reihe; Türen sonst Kleinbuchstaben, quer zwischen zwei Wänden.
-- Unter dem Haus liegen zwei Reihen Straße (y = Höhe und Höhe + 1): start, vert, plane, luefter dort, rechts von `truck`.
+- Unter dem Haus liegen zwei Reihen Straße (y = Höhe und Höhe + 1): start, vert, plane, schlauchtrupp, luefter dort, rechts von `truck`.
+  `plane` = 2 Felder Sicherheitstrupp (versperrt), `schlauchtrupp` = 2 Wartefelder neben dem Eingang (begehbar, das nächste zuerst);
+  Eingang und Weg zu Rolltoren frei lassen.
 - Brandherde: 4–6 mögliche Orte in mindestens 2–3 Räumen, Summe der Wahrscheinlichkeiten 1.
 - Personen: nie im Brandraum (macht daten.js). Es müssen bei jedem Brandraum genug Plätze übrig bleiben:
   `at` über mehrere Räume verteilen oder als Funktion `brandraum => [...]`.

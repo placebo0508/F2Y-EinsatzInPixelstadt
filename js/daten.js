@@ -338,7 +338,7 @@ const ITEMS = [
   ['leine', 'Feuerwehrleine 20 m', 3, 0, 1, 'Am abgelegten Strahlrohr oder an einer Tür angeschlagen, sichert sie den Weg bis 20 m. Lässt sich am Anschlagpunkt wieder einholen.'],
   ['loescher', 'Feuerlöscher (Schaum, 9 l)', 12, 0, 1, 'Löscht ohne Schlauch bis 2 Felder weit, 6 Mal pro Einsatz. Kühlt keine Rauchgase. Ohne Strahlrohr gilt weiter: Leine anschlagen.'],
   ['luefter', 'Drucklüfter', 0, 0, 1, 'Steht vor der Haustür. Per Funk starten: drückt Rauch durch offene Fenster hinaus, wenn der Weg frei ist. Ohne Abluft drückt er ihn in andere Räume.'],
-  ['rtrupp', 'Atemschutzgeräte für Schlauchtrupp', 0, 0, 1, 'Der Schlauchtrupp steht damit neben der Haustür in Bereitschaft. Einmal pro Einsatz per Funk anfordern: holt eine Person, die am Schlauch oder an der Leine liegt.']
+  ['rtrupp', 'Atemschutzgeräte für Schlauchtrupp', 0, 0, 1, 'Der Schlauchtrupp steht damit neben der Haustür in Bereitschaft. Per Funk nachfordern, so oft du willst: Er löscht mit einem 2. Rohr oder bringt eine Person hinaus. Neu einsetzbar, sobald er zurück ist.']
 ];
 
 // Berechnet das Gesamtgewicht einer Ausrüstung in kg (Strahlrohr und Funkgerät zählen fest 2 kg).
@@ -430,12 +430,9 @@ function makeMission(kit) {
     fanBad: {},
     // Atemschutznotfall: Grund (z. B. „Flashover“), sonst null
     notfall: null,
-    rt: kit.rtrupp ? {
-      st: 'ready',
-      a: PLANE[2],
-      b: PLANE[3],
-      p: -1
-    } : null,
+    rt: schlauchtruppNeu(kit),
+    // Vom Schlauchtrupp gelöschte Felder (für die Punkte)
+    rtGeloescht: 0,
     pen: {
       wasser: 0,
       halligan: 0,

@@ -96,13 +96,9 @@ LEVELS.efh2 = {
   ],
   truck: 5,
   luefter: [8, 15],
-  plane: [
-    // Sicherheitstrupp neben dem Eingang
-    [9, 14],
-    [10, 14],
-    [9, 15],
-    [10, 15]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[9, 15], [10, 15]],
+  schlauchtrupp: [[9, 14], [10, 14]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [7, 14],
   start: [

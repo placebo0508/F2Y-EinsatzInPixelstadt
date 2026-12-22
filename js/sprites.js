@@ -623,14 +623,14 @@ const ICON = {
   })()
 };
 
-// st = Sicherheitstrupp (cyan), rt = zusätzlicher Trupp (grün)
+// st = Sicherheitstrupp (cyan), rt = Schlauchtrupp (grün)
 FIGUREN.st1 = spriteAusZeilen(TF_GELB_ZEILEN.map(zeile => zeile.replace(/r/g, 'c')));
 FIGUREN.st2 = FIGUREN.st1;
 FIGUREN.rt1 = spriteAusZeilen(TF_GELB_ZEILEN.map(zeile => zeile.replace(/r/g, 'g')));
 FIGUREN.rt2 = FIGUREN.rt1;
 ICON.rtrupp = FIGUREN.rt1;
 
-// Blickrichtungen für Truppführer (tfD), Truppmann (tmD) und zusätzlichen Trupp (rtD)
+// Blickrichtungen für Truppführer (tfD), Truppmann (tmD) und Schlauchtrupp (rtD)
 FIGUREN.tfD = blickrichtungen(zeile => zeile);
 FIGUREN.tmD = blickrichtungen(zeile => zeile.replace(/r/g, 'w'));
 FIGUREN.rtD = blickrichtungen(zeile => zeile.replace(/r/g, 'g'));

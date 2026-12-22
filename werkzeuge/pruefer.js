@@ -115,6 +115,13 @@ function PRUEFE(key) {
   };
   daten.start.forEach(ort => draussen('start', ort));
   daten.plane.forEach(ort => draussen('plane', ort));
+  if (daten.plane.length !== 2) fehler.push('plane braucht genau 2 Felder (Sicherheitstrupp)');
+  if ((daten.schlauchtrupp || []).length !== 2) fehler.push('schlauchtrupp braucht 2 Wartefelder');
+  else daten.schlauchtrupp.forEach(ort => {
+    draussen('schlauchtrupp', ort);
+    if (PLANE_SET.has(kachelNr(...ort))) fehler.push(`Schlauchtrupp ${ort} steht auf der Plane`);
+    if (nachbarKacheln(kachelNr(...ort)).some(nachbar => MAP[nachbar].t === 'door' && MAP[nachbar].haus)) fehler.push(`Schlauchtrupp ${ort} versperrt einen Zugang`)
+  });
   // Jeder Zugang muss vom Start aus auf der Straße erreichbar sein (die Plane versperrt den Weg)
   {
     const strasse = new Set([kachelNr(...daten.start[0])]);
@@ -190,14 +197,18 @@ function PRUEFE(key) {
 }
 
 // Lässt den Computer-Trupp anzahl Einsätze ohne Wartezeit spielen und fasst die Ergebnisse zusammen.
-async function BOTLAUF(key, anzahl = 6, grad = 'm') {
-  const altesTimeout = window.setTimeout,
+// mehr: zusätzliche Ausrüstung, z. B. { rtrupp: 1 }
+async function BOTLAUF(key, anzahl = 6, grad = 'm', mehr = {}) {
+  // Zeichnen kostet fast die ganze Rechenzeit und wird beim Messen nicht gebraucht
+  const altesDraw = window.draw,
+    altesTimeout = window.setTimeout,
     kanal = new MessageChannel(),
     warteschlange = [];
   kanal.port1.onmessage = () => {
     const funktion = warteschlange.shift();
     if (funktion) funktion()
   };
+  window.draw = () => {};
   window.setTimeout = funktion => {
     warteschlange.push(funktion);
     kanal.port2.postMessage(0);
@@ -215,7 +226,7 @@ async function BOTLAUF(key, anzahl = 6, grad = 'm') {
       BOT.init = BOT.ret = BOT.idle = 0;
       BOT.call = BOT.shout = null;
       ZUSTAND.m = null;
-      const einsatz = ZUSTAND.m = makeMission(BOT_AUSRUESTUNG);
+      const einsatz = ZUSTAND.m = makeMission({ ...BOT_AUSRUESTUNG, ...mehr });
       einsatz.maxHose = BOT_AUSRUESTUNG.schlauch * 15;
       ZUSTAND.scr = 'game';
       for (let schritt = 0; schritt < 4000 && !einsatz.over && !einsatz.rettung && einsatz.round < 70; schritt++) {
@@ -233,6 +244,8 @@ async function BOTLAUF(key, anzahl = 6, grad = 'm') {
         feuerAus: !einsatz.fire.some(Boolean),
         notfall: einsatz.notfall || (einsatz.rettung ? 'ja' : ''),
         fertig: !!einsatz.over,
+        punkte: score().total,
+        zusatz: { ...einsatz.pen, rt: einsatz.persons.filter(person => person.rt).length, geloescht: einsatz.rtGeloescht },
         ...(einsatz.over || einsatz.rettung ? {} : { haengt: { trupp: xy(einsatz.tf), draussen: isOut(einsatz.tf), sagt: BOT.say, luft: Math.round(einsatz.air), rohr: einsatz.nozzle, traegt: einsatz.carry, folgt: einsatz.fol.length, schlauch: hoseLen(), eingeschlossen: trapped(), may: !!einsatz.may, wege: nachbarKacheln(einsatz.tf).filter(canWalk).map(xy).join(' ') } })
       });
       einsatz.over = true;
@@ -240,6 +253,7 @@ async function BOTLAUF(key, anzahl = 6, grad = 'm') {
     }
   } finally {
     window.setTimeout = altesTimeout;
+    window.draw = altesDraw;
     SPIELSTAND.prof.d = altGrad;
     ZUSTAND.watch = false;
     ZUSTAND.m = null;
@@ -295,23 +309,28 @@ async function SCHWIERIGKEIT(key, laeufe = 20) {
   return ergebnis
 }
 
-// Lässt den Computer-Trupp mehrere Level auf Mittel und Schwer spielen und sammelt kurze Zeilen in window.R
-// (für Läufe in mehreren Tabs gleichzeitig). Ü = Übergaben, N = Atemschutznotfälle.
-async function REIHE(liste, anzahl = 5) {
+// Lässt den Computer-Trupp mehrere Level spielen und sammelt je Level und Grad eine Zeile in window.R
+// (für Läufe in mehreren Tabs gleichzeitig). mehr: zusätzliche Ausrüstung, z. B. { rtrupp: 1 }
+async function REIHE(liste, anzahl = 5, mehr = {}, grade = ['m', 's']) {
   window.R = [];
-  const alt = uebergabe;
-  let zahl = 0;
-  uebergabe = () => {
-    zahl++;
-    alt()
-  };
   for (const key of liste)
-    for (const grad of ['m', 's']) {
-      zahl = 0;
-      const berichte = await BOTLAUF(key, anzahl, grad),
-        summe = stelle => berichte.reduce((zwischen, bericht) => zwischen + +bericht.gerettet.split('/')[stelle], 0);
-      window.R.push(`${key} ${grad} ${summe(0)}/${summe(1)} Ü${zahl} Runden ${Math.round(berichte.reduce((zwischen, bericht) => zwischen + bericht.runden, 0) / anzahl)} N${berichte.filter(bericht => bericht.notfall).length}${berichte.filter(bericht => bericht.haengt).map(bericht => ' HÄNGT ' + JSON.stringify(bericht.haengt)).join('')}`)
+    for (const grad of grade) {
+      const berichte = await BOTLAUF(key, anzahl, grad, mehr),
+        zahl = werte => berichte.reduce((zwischen, bericht) => zwischen + +werte(bericht), 0);
+      window.R.push({
+        key,
+        grad,
+        n: anzahl,
+        gerettet: zahl(b => b.gerettet.split('/')[0]),
+        personen: zahl(b => b.gerettet.split('/')[1]),
+        feuerAus: zahl(b => b.feuerAus),
+        punkte: Math.round(zahl(b => b.punkte) / anzahl),
+        runden: Math.round(zahl(b => b.runden) / anzahl),
+        notfaelle: zahl(b => !!b.notfall),
+        vomSchlauchtrupp: zahl(b => b.zusatz.rt),
+        geloescht: zahl(b => b.zusatz.geloescht),
+        haenger: berichte.filter(b => b.haengt).map(b => b.haengt)
+      })
     }
-  uebergabe = alt;
   window.R.push('fertig')
 }

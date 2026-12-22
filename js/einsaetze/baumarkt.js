@@ -124,8 +124,9 @@ LEVELS.baumarkt = {
   ],
   truck: 4,
   luefter: [7, 19],
-  // Sicherheitstrupp in der unteren Reihe: Die obere bleibt frei, damit der Trupp auf der Straße zum Rolltor kommt
-  plane: [[8, 19], [9, 19], [10, 19], [11, 19]],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[8, 19], [9, 19]],
+  schlauchtrupp: [[9, 18], [8, 18]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [6, 18],
   start: [

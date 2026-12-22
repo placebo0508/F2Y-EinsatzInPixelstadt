@@ -89,9 +89,7 @@ SONDER_LEVELS.uebung = {
   luefter: [12, 15],
   plane: [
     [9, 14],
-    [10, 14],
-    [9, 15],
-    [10, 15]
+    [10, 14]
   ],
   vert: [11, 14],
   start: [

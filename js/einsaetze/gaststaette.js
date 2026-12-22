@@ -111,13 +111,9 @@ LEVELS.gaststaette = {
   ],
   truck: 5,
   luefter: [7, 16],
-  plane: [
-    // Sicherheitstrupp neben dem Eingang
-    [8, 15],
-    [9, 15],
-    [12, 16],
-    [13, 16]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[12, 16], [13, 16]],
+  schlauchtrupp: [[8, 15], [9, 15]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [6, 15],
   start: [

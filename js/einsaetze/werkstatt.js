@@ -125,13 +125,9 @@ LEVELS.werkstatt = {
   ],
   truck: 3,
   luefter: [6, 19],
-  plane: [
-    // Sicherheitstrupp neben dem Eingang
-    [9, 18],
-    [10, 18],
-    [13, 18],
-    [13, 19]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[12, 19], [13, 19]],
+  schlauchtrupp: [[9, 18], [10, 18]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [5, 18],
   start: [

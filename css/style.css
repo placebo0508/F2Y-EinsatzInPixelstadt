@@ -726,6 +726,7 @@ h3 {
 }
 
 .kv b {
+  white-space: nowrap;
   color: var(--ink);
   font-weight: 600;
   text-align: right

@@ -110,13 +110,9 @@ LEVELS.keller2 = {
   ],
   truck: 5,
   luefter: [9, 19],
-  plane: [
-    // Sicherheitstrupp neben dem Eingang
-    [10, 18],
-    [11, 18],
-    [10, 19],
-    [11, 19]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[10, 19], [11, 19]],
+  schlauchtrupp: [[10, 18], [11, 18]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [8, 18],
   start: [

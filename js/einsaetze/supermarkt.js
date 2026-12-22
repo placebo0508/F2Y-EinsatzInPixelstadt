@@ -106,13 +106,9 @@ LEVELS.supermarkt = {
   ],
   truck: 4,
   luefter: [7, 18],
-  plane: [
-    // Sicherheitstrupp neben dem Eingang
-    [8, 17],
-    [9, 17],
-    [8, 18],
-    [9, 18]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[8, 18], [9, 18]],
+  schlauchtrupp: [[8, 17], [9, 17]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [6, 17],
   start: [

@@ -1176,7 +1176,7 @@ const rettetGerade = () => ZUSTAND.m.carry >= 0 || ZUSTAND.m.fol.length > 0;
 const offLine = () => {
   const einsatz = ZUSTAND.m;
   if (einsatz.nozzle || isOut(einsatz.tf) || rettetGerade() || einsatz.may) return false;
-  // Nach einer Übergabe bleibt kurz Zeit für den Weg zurück zur Leitung
+  // Hat der Schlauchtrupp eine Person abgenommen, bleibt kurz Zeit für den Weg zurück zur Leitung
   if (einsatz.round <= einsatz.schonfrist) return false;
 
   return lineDist(einsatz.tf, einsatz.noz >= 0 ? [einsatz.noz] : [], []) > 3 && lineDist(einsatz.tf, einsatz.hose, einsatz.leine) > 1

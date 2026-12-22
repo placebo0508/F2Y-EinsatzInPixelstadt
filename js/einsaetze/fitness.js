@@ -125,13 +125,9 @@ LEVELS.fitness = {
   ],
   truck: 5,
   luefter: [8, 19],
-  plane: [
-    // Sicherheitstrupp neben dem Eingang
-    [9, 18],
-    [10, 18],
-    [9, 19],
-    [10, 19]
-  ],
+  // Gelbe Plane mit dem Sicherheitstrupp, darunter die Wartefelder des Schlauchtrupps neben dem Eingang
+  plane: [[9, 19], [10, 19]],
+  schlauchtrupp: [[9, 18], [10, 18]],
   // Verteiler direkt vor dem Eingang: hier beginnt der Schlauch des Trupps
   vert: [7, 18],
   start: [

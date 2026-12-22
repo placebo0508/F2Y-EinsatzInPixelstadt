@@ -499,12 +499,7 @@ $('bGo').onclick = () => {
   ZUSTAND.m.kit = {
     ...ZUSTAND.kit
   };
-  ZUSTAND.m.rt = ZUSTAND.kit.rtrupp ? {
-    st: 'ready',
-    a: PLANE[2],
-    b: PLANE[3],
-    p: -1
-  } : null;
+  ZUSTAND.m.rt = schlauchtruppNeu(ZUSTAND.kit);
   ZUSTAND.m.maxHose = ZUSTAND.kit.schlauch * 15;
   ZUSTAND.m.msgs = [];
   lage.forEach(([sprecher, text]) => say(sprecher, text));
