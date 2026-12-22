@@ -1142,7 +1142,11 @@ function renderReport() {
   const fazit = bericht.watch ? 'So sieht ein Einsatz aus. Schaut genau hin, gleich seid ihr dran.' : bericht.notfall ? 'Atemschutznotfall! Gut, dass der Sicherheitstrupp bereitstand. Atemschutz ist kein Spiel – das arbeiten wir auf der Wache gründlich auf.' : bericht.pct >= 80 ? 'Saubere Arbeit, Trupp! So stelle ich mir einen Innenangriff vor.' : bericht.pct >= 55 ? 'Ordentlich gemacht. Ein paar Punkte besprechen wir noch auf der Wache.' : 'Das war knapp. Nachbesprechung auf der Wache – das üben wir noch.';
   $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p></div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} Runden · ${bericht.hose} m Schlauch verlegt${bericht.notfall&&!bericht.watch?' · Atemschutznotfall':bericht.fail?' · Sicherheitstrupp':''}</p><table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${bericht.watch?'':laufbahnBerichtHtml(bericht)}${!bericht.watch&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>Schaden: ${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}${bericht.money.notfall?`<tr><td>Atemschutznotfall: Klinik und Ersatzausrüstung</td><td>25 % des Budgets, mind. ${NOTFALL_BUDGET_MIN} €</td><td class="n">−${zahlDeutsch(bericht.money.notfall)}&nbsp;€</td></tr>`:''}${bericht.money.mayday?`<tr><td>Mayday: Einsatz des Sicherheitstrupps</td><td></td><td class="n">−${zahlDeutsch(bericht.money.mayday)}&nbsp;€</td></tr>`:''}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (durchgebrannt)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}${abzeichenBerichtHtml(bericht.abzeichenNeu)}`;
   abzeichenBerichtMalen(bericht.abzeichenNeu);
-  ['awh', 'bcv', 'rk', 'nb', 'collLbl', 'coll'].forEach(elementId => $(elementId).style.display = bericht.watch ? 'none' : '');
+  // Dienstgrad-Tafel (Abzeichen, Name, Übersicht) nur bei einer Beförderung; der Hinweis auf einen Bestwert (nb) bleibt immer
+  const laufbahn = bericht.lauf || {},
+    befoerdert = !bericht.watch && !!laufbahn.befoerdert;
+  ['awh', 'bcv', 'rk', 'collLbl', 'coll'].forEach(elementId => $(elementId).style.display = befoerdert ? '' : 'none');
+  $('nb').style.display = bericht.watch ? 'none' : '';
 
   // Abzeichen groß auf einem Strahlenkranz mit vier Funkelsternen
   const leinwand = $('bcv'),
@@ -1171,9 +1175,8 @@ function renderReport() {
     kontext.fillRect(x - 5, y - 1, 10, 2)
   });
 
-  const laufbahn = bericht.lauf || {};
-  $('awh').textContent = bericht.watch ? 'Dienstgrad des Computer-Trupps' : laufbahn.befoerdert ? (SPIELSTAND.prof.name ? 'Dienstgrad verliehen an ' + SPIELSTAND.prof.name : 'Dienstgrad verliehen') : laufbahn.zurueck ? 'Zurückgestuft' : 'Dein Dienstgrad';
-  $('rk').textContent = bericht.watch ? DIENSTGRADE[bericht.rank][0] : rankName(bericht.rank);
+  $('awh').textContent = SPIELSTAND.prof.name ? 'Dienstgrad verliehen an ' + SPIELSTAND.prof.name : 'Dienstgrad verliehen';
+  $('rk').textContent = rankName(bericht.rank);
   $('nb').innerHTML = bericht.newBest ? '<span class="nb">Neuer Bestwert für dieses Haus!</span>' : '';
 
   $('coll').innerHTML = DIENSTGRADE.map((rang, stufe) => `<div class="${SPIELSTAND.got.includes(stufe)?'yes':'no'}${stufe===bericht.rank?' cur':''}"><canvas data-b="${stufe}"></canvas><span>${rankName(stufe)}</span></div>`).join('');

@@ -556,7 +556,7 @@ function abzeichenAuswerten(einsatz, bericht) {
 
 /* ---------- Anzeige: Titel, Uniform, Einsatzbericht ---------- */
 // Offizielle Abzeichen sind immer mit Bedingung zu sehen; alle anderen sind geheim, bis man sie hat.
-const OFFIZIELL = new Set(['obermufti', 'ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'fitness',
+const OFFIZIELL = new Set(['ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'fitness',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh']);
 // Zähler, an dem man den Fortschritt der Abzeichen mit Stufen abliest
 const STUFEN_ZAEHLER = { leistung: 'einsaetze', rettung: 'gerettet', ehren: 'braende', fitness: 'getragen', regelfest: 'serieRegel', unverwundbar: 'serieLeben' };
