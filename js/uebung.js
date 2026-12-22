@@ -169,7 +169,7 @@ const STATIONEN = [{
       }],
       fertig: () => UEBUNG.merk.ekp
     }, {
-      text: '300 bar – das zeigt auch dein <b>Manometer</b>. Wann du umkehren musst, sagt dir die Atemschutzüberwachung per Funk. Bei 55 bar pfeift das Warnsignal.<br><b>Aufgabe:</b> Melde dich bei der Atemschutzüberwachung an.',
+      text: '300 bar – das zeigt auch dein <b>Manometer</b>. Wann du umkehren musst, sagt dir die Atemschutzüberwachung per Funk. Bei 55 bar pfeift das Warnsignal.<br>Kurzprüfung und Anmeldung machst du nur hier von Hand. Im Spiel passiert beides später automatisch, bevor du reingehst.<br><b>Aufgabe:</b> Melde dich bei der Atemschutzüberwachung an.',
       knoepfe: [{
         l: 'Bei der Atemschutzüberwachung anmelden',
         note: 'Name, Druck, Uhrzeit',
