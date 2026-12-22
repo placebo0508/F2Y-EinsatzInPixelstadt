@@ -198,8 +198,8 @@ async function BOTLAUF(key, anzahl = 6, grad = 'm') {
   try {
     for (let nr = 0; nr < anzahl; nr++) {
       useLevel(key);
-      ZUSTAND.watch = true;
-      ZUSTAND.sim = false;
+      // Nicht als „Zuschauen“ starten, sonst gilt immer Mittel
+      ZUSTAND.watch = ZUSTAND.sim = false;
       BOT.pause = true;
       BOT.init = BOT.ret = BOT.idle = 0;
       BOT.call = BOT.shout = null;
@@ -221,7 +221,8 @@ async function BOTLAUF(key, anzahl = 6, grad = 'm') {
         gerettet: einsatz.persons.filter(person => person.st === 'out' && person.hp > 0).length + '/' + einsatz.persons.length,
         feuerAus: !einsatz.fire.some(Boolean),
         notfall: einsatz.notfall || (einsatz.rettung ? 'ja' : ''),
-        fertig: !!einsatz.over
+        fertig: !!einsatz.over,
+        ...(einsatz.over || einsatz.rettung ? {} : { haengt: { trupp: xy(einsatz.tf), draussen: isOut(einsatz.tf), sagt: BOT.say, luft: Math.round(einsatz.air), rohr: einsatz.nozzle, traegt: einsatz.carry, folgt: einsatz.fol.length, schlauch: hoseLen(), eingeschlossen: trapped(), may: !!einsatz.may, wege: nachbarKacheln(einsatz.tf).filter(canWalk).map(xy).join(' ') } })
       });
       einsatz.over = true;
       bewegungLaeuft = false

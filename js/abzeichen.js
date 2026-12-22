@@ -360,7 +360,7 @@ const ABZEICHEN = [
   { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Pflichtausrüstung in den Einsatz gegangen (1 C-Schlauch, Hohlstrahlrohr, Funkgerät) – „mir ham ja nix“' },
   { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'Alle Personen tot aus dem Haus gebracht (0 %)' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
-  { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'uhr', text: 'Alles erledigt innerhalb der Rundengrenze: EFH 20, EFH Lindenweg 22, Keller 18, Werkstatt 24, MFH 28, Mehrparteienhaus 30, Gaststätte 30' },
+  { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'uhr', text: 'Alles erledigt innerhalb der Rundengrenze, je nach Gebäude 18 bis 30 Runden' },
   { id: 'mehrnicht', name: 'Mehr ist nicht drin', band: 'dienst', emblem: 'balken', text: 'Den höchsten Dienstgrad der Freiwilligen Feuerwehr erreicht' },
 
   { id: 'leistung', name: 'Feuerwehr-Leistungsabzeichen', band: 'leistung', emblem: 'kranz', text: 'Einsätze gespielt', stufen: [10, 25, 50, 100] },
@@ -438,7 +438,13 @@ function uniformReihen(erreicht) {
 //   katzen  Namen der bisher geretteten Katzen
 
 const STUFEN = ['eisen', 'bronze', 'silber', 'gold'];
-const QUICKIE_RUNDEN = { efh: 20, efh2: 22, keller: 18, werkstatt: 24, mfh: 28, mfh2: 30, gaststaette: 30 };
+const QUICKIE_RUNDEN = {
+  efh: 20, efh2: 22, efh3: 22, efhgarage: 24,
+  mfh: 28, mfh2: 30, mfh3: 28, mfh4: 30,
+  keller: 18, keller2: 22, parkhaus: 24,
+  gaststaette: 30, fitness: 28,
+  werkstatt: 24, supermarkt: 28, baumarkt: 28, boutique: 24
+};
 // Kategorien der Einsätze: Jede gehört zu einer Einsatzmedaille (id aus ABZEICHEN) und nennt die Kurznamen (key) ihrer Einsätze.
 // Danach sind auch die Bestwerte im Profil und die Gebäudewahl im Brandverlauf sortiert.
 const EINSATZ_KATEGORIEN = [

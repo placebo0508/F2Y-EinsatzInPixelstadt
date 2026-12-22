@@ -127,12 +127,13 @@ function zuendSchwelle(kachel) {
 }
 
 // Prüft, ob der Raum ganz geschlossen ist (alle Türen und Fenster zu).
-// Geht alle Türen und Fenster des Raums durch und verlangt jeweils den geschlossenen Zustand.
-const closedRoom = raum => RAUM_TUEREN[raum].every(tuerKachel => {
+// Geht alle Türen und Fenster des Raums durch und verlangt jeweils den geschlossenen Zustand;
+// ohne Tür verbundene Räume (RAUM_ZONE) zählen mit.
+const closedRoom = raum => RAUM_ZONE[raum].every(teil => RAUM_TUEREN[teil].every(tuerKachel => {
   const zustand = ZUSTAND.m.doors[tuerKachel].st;
 
   return zustand === 'closed' || zustand === 'locked'
-}) && RAUM_FENSTER[raum].every(fenster => ZUSTAND.m.wins[fenster] === 'zu');
+}) && RAUM_FENSTER[teil].every(fenster => ZUSTAND.m.wins[fenster] === 'zu'));
 
 /** Berechnet den Luftstrom des Überdrucklüfters von der Haustür zu den offenen Fenstern.
  *  Breitensuche ab der Haustür, dann Räume auf dem Weg zu offenen Fenstern markieren und
