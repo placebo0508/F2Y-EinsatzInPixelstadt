@@ -103,10 +103,10 @@ LEVELS.werkstatt = {
     ['kuehlschrank', 3, 5],
     ['stuhl', 1, 6],
     ['esstisch', 1, 7],
-    // Halle links: Hebebühne, Regal, Kundenauto, Ölfass
+    // Halle links: Hebebühne, Kundenauto, Ölfass (Fenster links bleibt frei), Regal an der Rückwand
     ['hebebuehne', 1, 9],
     ['werkzeugwagen', 3, 11],
-    ['teileregal', 2, 12],
+    ['teileregal', 5, 9],
     ['auto2', 1, 13],
     ['reifen', 3, 15],
     ['oelfass', 1, 16],
@@ -137,11 +137,14 @@ LEVELS.werkstatt = {
   ],
   // Werkbank und Reifen rechts liegen höchstens 2 Felder vom Schweißwagen entfernt
   feuer: [
-    ['halle', [[1, 14], [2, 14]], .35],
-    ['halle', [[10, 14], [11, 14]], .15],
-    ['halle', [[1, 10], [2, 10]], .25],
-    ['halle', [[1, 16], [2, 16]], .15],
-    ['halle', [[10, 16]], .05],
+    // links: Kundenauto, Hebebühne, Ölfass
+    ['halle', [[1, 14], [2, 14]], .2],
+    ['halle', [[1, 10], [2, 10]], .15],
+    ['halle', [[1, 16], [2, 16]], .1],
+    // rechts: Werkbank, Auto, Reifen
+    ['halle', [[10, 14], [11, 14]], .2],
+    ['halle', [[11, 10], [12, 10]], .2],
+    ['halle', [[10, 16]], .1],
     ['lager', [[12, 5], [12, 6]], .05]
   ],
   personen: [

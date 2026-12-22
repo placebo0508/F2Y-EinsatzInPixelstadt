@@ -1172,11 +1172,24 @@ function doMove(weg, fertig) {
 var AUTO_LAUF = null;
 
 // Prüfen, ob ein Weg automatisch gelaufen werden darf.
-// Erlaubt es auch beim Tragen und Führen und in jedem Rauch; nur Feuer auf dem Weg verhindert es.
+// Erlaubt es auch beim Tragen und Führen und in jedem Rauch; Feuer auf dem Weg oder knappe Luft verhindern es.
 const autoErlaubt = weg => {
   const einsatz = ZUSTAND.m;
-  return weg.every(kachel => !einsatz.fire[kachel])
+  return !luftKnapp(einsatz) && weg.every(kachel => !einsatz.fire[kachel])
 };
+
+// Unter 50 bar läuft der Trupp nicht mehr von selbst weiter: Jede Runde entscheidet der Spieler neu
+// (z. B. eine getragene Person ablegen, um den Trupp zu retten).
+const luftKnapp = einsatz => Math.round(einsatz.air) < 50;
+
+// Beendet das automatische Laufen bei knapper Luft mit einer Meldung. Liefert true, wenn angehalten wurde.
+function autoLuftStopp(einsatz) {
+  if (!luftKnapp(einsatz)) return false;
+  say('tf', `Nur noch ${Math.round(einsatz.air)} bar – automatisches Laufen gestoppt.`);
+  AUTO_LAUF = null;
+  ui();
+  return true
+}
 
 // Entscheidet, ob eine Meldung das automatische Laufen anhält.
 // Halten: Funde und Rufe (Truppführer), Gefahren (Warnungen). Luftwarnungen nur, wenn der Weg nicht nach draußen führt.
@@ -1226,6 +1239,8 @@ function autoStep() {
     return
   }
 
+  if (autoLuftStopp(einsatz)) return;
+
   if (!autoErlaubt(restWeg)) {
     say('tf', 'Vor uns brennt es – automatisches Laufen gestoppt.');
     AUTO_LAUF = null;
@@ -1260,6 +1275,8 @@ function autoStep() {
       ui();
       return
     }
+    // Vor dem Rundenende anhalten, damit die übrigen AP noch nutzbar sind
+    if (autoLuftStopp(einsatz)) return;
     endRound();
     if (AUTO_LAUF && !AUTO_LAUF.stop) spaeter(autoStep, 450);
     else {
@@ -1310,11 +1327,12 @@ const hingehenNeben = kacheln => hingehenKnopf(kacheln.flatMap(nachbarKacheln));
 const schachbrettAbstand = (kachel1, kachel2) => Math.max(Math.abs(kachelSpalte(kachel1) - kachelSpalte(kachel2)), Math.abs(kachelZeile(kachel1) - kachelZeile(kachel2)));
 
 // Die Kacheln bestimmen, von denen aus sich ein Fenster öffnen lässt.
-// Nimmt die begehbaren Nachbarfelder und, wenn vor dem Fenster innen kein Möbel steht, alle Raumkacheln im Umkreis von 2 Feldern.
+// Nimmt die begehbaren Nachbarfelder und, wenn vor dem Fenster innen ein Möbel steht oder das Feld davor
+// ringsum zugestellt ist, alle Raumkacheln im Umkreis von 2 Feldern.
 function fensterStandorte(fenster) {
   const feld = MAP[fenster],
     plaetze = nachbarKacheln(fenster).filter(canWalk);
-  if (MAP[feld.ins].f >= 0)
+  if (MAP[feld.ins].f >= 0 || !nachbarKacheln(feld.ins).some(walkable))
     for (const kachel of RAUM_KACHELN[feld.wroom])
       if (schachbrettAbstand(kachel, fenster) <= 2 && canWalk(kachel)) plaetze.push(kachel);
 

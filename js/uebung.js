@@ -8,6 +8,7 @@
    Eine Station besteht aus Schritten. Jeder Schritt hat
      text          was der Ausbilder sagt (HTML)
      weiter        true: Schritt endet mit „Weiter“
+     schonErledigt Schritt auslassen, wenn seine Aufgabe schon vorher erledigt ist (freiwillig)
      erlaubt       freigegebene Knöpfe (Textteile, z. B. 'gehen', 'Runde beenden')
      ziel(e)       Felder, die blau markiert werden ([[x, y], …])
      fertig(e)     Erfolgsprüfung nach jeder Handlung
@@ -371,15 +372,17 @@ const STATIONEN = [{
     },
     schritte: [{
       text: 'In der Anlage sind zwei Übungsdarsteller versteckt. Vermisste findest du nicht durch Zufall – <b>ruf</b>! Wer wach ist, antwortet.<br><b>Aufgabe:</b> Geh in den Gang und ruf.',
-      erlaubt: ['gehen', 'Runde beenden', 'Rufen'],
-      fertig: einsatz => einsatz.msgs.slice(UEBUNG.beginn.msgs).some(meldung => meldung.x.includes('Ist hier jemand'))
+      // Durchsuchen ist in jedem Schritt frei: Wer das Kind vor dem Erwachsenen findet, macht nichts falsch
+      erlaubt: ['gehen', 'Runde beenden', 'Rufen', 'durchsuchen'],
+      fertig: einsatz => einsatz.msgs.slice(UEBUNG.beginn.msgs).some(meldung => /Ist hier jemand|Hilfe!/.test(meldung.x))
     }, {
       text: 'Gehört? Ein Erwachsener sagt dir, wo er ist. Das Kind weint nur – Kinder verstecken sich aus Angst.<br><b>Aufgabe:</b> Hol zuerst den Erwachsenen: Tür prüfen, öffnen, hingehen und mitnehmen.',
-      erlaubt: ['gehen', 'Runde beenden', 'Rufen', 'Tür prüfen', 'Tür öffnen', 'mitnehmen'],
+      erlaubt: ['gehen', 'Runde beenden', 'Rufen', 'durchsuchen', 'Tür prüfen', 'Tür öffnen', 'mitnehmen'],
       fertig: einsatz => einsatz.persons[0].st === 'follow'
     }, {
       text: 'Er hält sich an dir fest und folgt. Jetzt das Kind: Ruf noch einmal, wenn du die Richtung brauchst.<br><b>Aufgabe:</b> Durchsuch die Verstecke und finde das Kind.',
       erlaubt: ['gehen', 'Runde beenden', 'Rufen', 'durchsuchen'],
+      schonErledigt: einsatz => einsatz.persons[1].found,
       fertig: einsatz => einsatz.persons[1].found
     }, {
       text: 'Gefunden! Beide folgen dir.<br><b>Aufgabe:</b> Bring sie nach draußen.',
@@ -643,9 +646,12 @@ function uebungPruefen() {
 // Nächster Schritt oder Station geschafft
 function uebungWeiter() {
   const station = uebungStation();
-  if (UEBUNG.schritt + 1 < station.schritte.length) {
+  // Schritte auslassen, deren Aufgabe schon nebenbei erledigt wurde
+  let naechster = UEBUNG.schritt + 1;
+  while (naechster < station.schritte.length - 1 && station.schritte[naechster].schonErledigt?.(ZUSTAND.m)) naechster++;
+  if (naechster < station.schritte.length) {
     GERAEUSCHE.ok();
-    uebungSchrittBeginnen(UEBUNG.schritt + 1);
+    uebungSchrittBeginnen(naechster);
     return
   }
 
@@ -853,7 +859,9 @@ function uebungKnoepfe() {
     const frei = !UEBUNG.halt && (aktion.ueb || uebungErlaubt(aktion.l));
     if (!frei) {
       knopf.disabled = true;
-      knopf.classList.add('uebAus')
+      knopf.classList.add('uebAus');
+      // Sagen, warum der Knopf gesperrt ist – sonst sieht es nach einem Fehler aus
+      if (!aktion.dis) knopf.querySelector('small').textContent = 'erst die Aufgabe'
     } else if (!aktion.dis) knopf.classList.add('uebHl')
   })
 }
