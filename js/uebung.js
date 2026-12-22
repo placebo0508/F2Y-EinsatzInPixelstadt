@@ -734,7 +734,7 @@ function uebungNachbesprechung() {
   if (ungeprueft) hinweise.push(`${ungeprueft === 1 ? 'Eine Tür' : ungeprueft + ' Türen'} ohne Prüfung geöffnet`);
   if (einsatz.pen.regel) hinweise.push(`Abstandsregel ${einsatz.pen.regel}× verletzt (mehr als 3 Felder vom Strahlrohr)`);
   if (kontaminiert) hinweise.push(`Kontamination: ${kontaminiert} ${kontaminiert === 1 ? 'Raum' : 'Räume'} verraucht`);
-  if (einsatz.red && einsatz.red.length) hinweise.push('Mit Restdruck im roten Bereich herausgekommen');
+  if (einsatz.red && einsatz.red.length) hinweise.push('Mit weniger als 50 bar herausgekommen');
   if (einsatz.pen.wasser) hinweise.push('Wasser ohne Feuer gegeben – Wasserschaden');
   if (person.st === 'out' && !person.hood && einsatz.kit.haube) hinweise.push('Fluchthaube nicht benutzt');
 

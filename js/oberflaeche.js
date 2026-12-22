@@ -962,7 +962,7 @@ function score() {
   const auftragAnteil = Math.min(1, (gerettete.length * 1500 + totGeborgen * TOT_GEBORGEN_AUFTRAG + (katzeGerettet ? 250 : 0) + (feuerAus ? 500 : 0)) / (anzahlPersonen * 1500 + 500));
 
   // Auftrag: bis 1800 Punkte je nach erledigtem Anteil. Luftverbrauch zählt nicht mehr –
-  // nur wer im roten Bereich (≤ 45 bar) das Haus verlässt, verliert Punkte (siehe unten).
+  // nur wer mit weniger als 50 bar das Haus verlässt, verliert Punkte (siehe unten).
   eintragen('Einsatzauftrag', `${Math.round(auftragAnteil*100)} % erledigt`, Math.round(1800 * auftragAnteil));
   // Restluft-Bonus: Druck beim letzten Verlassen des Hauses, nur wenn der Trupp draußen ist
   if (isOut(einsatz.tf) && einsatz.lastAir != null && !einsatz.may) {
@@ -984,7 +984,7 @@ function score() {
   // Missachtete Einsatzgrundsätze
   if (einsatz.pen.feuer) eintragen('Grundsatz: am Feuer vorbeigegangen', `${einsatz.pen.feuer} Runde${einsatz.pen.feuer>1?'n':''} Feuer in Sicht, nicht gelöscht`, -Math.min(500, 100 * einsatz.pen.feuer));
   if (einsatz.pen.regel) eintragen('Grundsatz: Abstand zu Strahlrohr, Schlauch, Leine', `${einsatz.pen.regel} Runde${einsatz.pen.regel>1?'n':''} zu weit entfernt`, -Math.min(500, 50 * einsatz.pen.regel));
-  // Restdruck: je Flasche der niedrigste Druck beim Verlassen des Hauses, wenn er ≤ 45 bar war
+  // Restdruck: je Flasche der niedrigste Druck beim Verlassen des Hauses, wenn er unter 50 bar lag
   (einsatz.red || []).forEach((druck, nummer) => {
     if (druck != null) eintragen('Grundsatz: Rückzug zu spät' + (einsatz.red.length > 1 ? ` (${nummer ? 'zweiter' : 'erster'} Trupp)` : ''), `mit ${druck} bar draußen – Restdruckwarner pfeift bei 50 bar`, -rotStrafe(druck))
   });

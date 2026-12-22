@@ -1100,14 +1100,14 @@ function schrittAusfuehren(ziel) {
   if (!isOut(tfAlt) && isOut(ziel)) einsatz.lastAir = Math.max(0, Math.round(einsatz.air));
   abzeichenSchritt(einsatz, tfAlt, ziel);
 
-  // Verlässt der Trupp im roten Bereich das Haus, wird der Restdruck je Flasche notiert
-  if (!isOut(tfAlt) && isOut(ziel) && !einsatz.may && einsatz.air <= 45) {
+  // Verlässt der Trupp mit weniger als 50 bar das Haus, wird der Restdruck je Flasche notiert
+  if (!isOut(tfAlt) && isOut(ziel) && !einsatz.may && Math.round(einsatz.air) < 50) {
     const flaschenNr = einsatz.t2 ? 1 : 0,
       restDruck = Math.max(0, Math.round(einsatz.air));
     einsatz.red = einsatz.red || [];
     if (einsatz.red[flaschenNr] == null || restDruck < einsatz.red[flaschenNr]) {
       einsatz.red[flaschenNr] = restDruck;
-      say('zf', `„Mit ${restDruck} bar raus? Der Restdruckwarner pfeift bei 50 bar!“ (−${zahlDeutsch(rotStrafe(restDruck))} Punkte)`)
+      say('zf', `„Mit ${restDruck} bar raus? Der Restdruckwarner pfeift bei 50 bar!“ (−${zahlDeutsch(rotStrafe(restDruck))} ${rotStrafe(restDruck) === 1 ? 'Punkt' : 'Punkte'})`)
     }
   }
 }

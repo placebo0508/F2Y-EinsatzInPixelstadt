@@ -137,9 +137,9 @@ const FENSTER_HITZE = 9;
 
 // Ab dieser Hitze züngeln in einem belüfteten Brandraum Flammen durch die Rauchschicht (Rollover)
 const ROLLOVER_HITZE = 8;
-// Strafe, wenn ein Trupp mit ≤ 45 bar (roter Bereich) das Haus verlässt: Sie steigt mit jedem bar
+// Strafe, wenn ein Trupp mit weniger als 50 bar das Haus verlässt: Sie steigt mit jedem bar
 // unter 50 an – das 1. bar kostet ROT_STRAFE_ANSTIEG Punkte, das 2. doppelt so viel, das 3. dreimal …,
-// höchstens ROT_STRAFE_MAX (45 bar: −15, 40 bar: −55, 30 bar: −210, 20 bar: −465, darunter −500)
+// höchstens ROT_STRAFE_MAX (49 bar: −1, 45 bar: −15, 40 bar: −55, 30 bar: −210, 20 bar: −465, darunter −500)
 const ROT_STRAFE_ANSTIEG = 1,
   ROT_STRAFE_MAX = 500;
 const rotStrafe = druck => {
