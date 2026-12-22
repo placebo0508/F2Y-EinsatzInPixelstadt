@@ -1135,7 +1135,75 @@ h3 {
   opacity: 1
 }
 
-#bNew.warn {
+/* Speicherplätze */
+#platzListe {
+  display: grid;
+  gap: 12px
+}
+
+.platz {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px 14px;
+  background: rgba(0, 0, 0, .25);
+  border: 2px solid var(--k);
+  border-radius: 8px;
+  padding: 12px
+}
+
+.platz.aktiv {
+  border-color: var(--yel)
+}
+
+.platz.leer {
+  grid-template-columns: auto 1fr auto
+}
+
+.platzNr {
+  color: var(--yel);
+  font-size: 28px;
+  min-width: 22px;
+  text-align: center
+}
+
+.platz b,
+.platz small {
+  display: block;
+  overflow-wrap: anywhere
+}
+
+.platz small {
+  color: var(--mut);
+  font-size: 14px;
+  margin-top: 4px
+}
+
+.platz.leer b {
+  color: var(--mut)
+}
+
+.platzKn {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px
+}
+
+.platz.leer .platzKn {
+  grid-column: auto
+}
+
+.platzKn .b.pri {
+  flex: 1
+}
+
+.platzKn p {
+  flex: 1 1 100%;
+  margin: 0
+}
+
+.b.gefahr {
   background: #b0283c;
   color: #fff
 }

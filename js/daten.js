@@ -5,7 +5,7 @@
 
    ZUSTAND aktueller Zustand im Browserfenster (Bildschirm, gepackte Ausrüstung,
           laufender Einsatz ZUSTAND.m, letzter Bericht ZUSTAND.rep)
-   SPIELSTAND  dauerhafter Spielstand im Browser (localStorage 'innenangriff-v1'):
+   SPIELSTAND  dauerhafter Spielstand des laufenden Speicherplatzes (PLATZ 1 bis 3, siehe „Speicherplätze“):
           Dienstgrad (rank) und Laufbahn-Zähler (lauf), Abzeichen, Profil,
           Brandschutzbudget, Gerätehaus
    DIFF   Schwierigkeitsgrade: rate = Punkte je 1 € (z. B. 10 = 1 € je 10 Punkte), start = Startbudget,
@@ -21,10 +21,9 @@
           gas = Hitzestufe, ab der eine Gasflasche explodiert
    ITEMS  Ausrüstung mit Gewicht, Mindest- und Höchstzahl und Beschreibung
    ===================================================================== */
-// Zustand der laufenden Sitzung (geht beim Neuladen verloren, außer über die Wiederherstellung in start.js)
-let ZUSTAND = {
-  scr: 'title',
-  kit: {
+// Ausrüstung, die zu Beginn eingepackt ist (wird auf den Bestand begrenzt)
+function startGepaeck() {
+  return {
     schlauch: 2,
     halligan: 0,
     vorhang: 1,
@@ -36,54 +35,20 @@ let ZUSTAND = {
     loescher: 0,
     luefter: 1,
     rtrupp: 0
-  },
+  }
+}
+
+// Zustand der laufenden Sitzung (geht beim Neuladen verloren, außer über die Wiederherstellung in start.js)
+let ZUSTAND = {
+  scr: 'title',
+  kit: startGepaeck(),
   m: null,
   rep: null,
   mute: false
 };
 
-// Dauerhafter Spielstand; wird unten aus dem Browser geladen und mit saveStore() gespeichert
-let SPIELSTAND = {
-  rank: 0,
-  lauf: 0,
-  got: [],
-  v2: 1,
-  prof: null,
-  cash: 0,
-  inv: null
-};
-
-// Gespeicherten Stand laden; alte Spielstände (ohne v2) werden auf die neue Dienstgrad-Zählung umgestellt
-try {
-  const gespeichert = JSON.parse(localStorage.getItem('innenangriff-v1') || 'null');
-  if (gespeichert) {
-    if (!gespeichert.v2) {
-      gespeichert.best = gespeichert.best >= 0 ? gespeichert.best + 1 : -1;
-      gespeichert.got = (gespeichert.got || []).map(stufe => stufe + 1);
-      gespeichert.v2 = 1
-    }
-    // Laufbahn: alte Spielstände übernehmen ihren bisherigen Dienstgrad (bester Einsatz) als Startpunkt;
-    // Leben gibt es nicht mehr (Atemschutznotfall statt Lebensverlust)
-    if (gespeichert.rank == null) {
-      gespeichert.rank = Math.max(0, gespeichert.best ?? -1);
-      gespeichert.lauf = 0
-    }
-    delete gespeichert.best;
-    delete gespeichert.lives;
-
-    SPIELSTAND = {
-      ...SPIELSTAND,
-      ...gespeichert
-    }
-  }
-} catch (fehler) {}
-if (!SPIELSTAND.prof) SPIELSTAND.prof = {
-  name: '',
-  g: 'm',
-  ff: '',
-  set: 0
-};
-if (SPIELSTAND.prof.set && !SPIELSTAND.prof.d) SPIELSTAND.prof.set = 0;
+// Dauerhafter Spielstand des laufenden Speicherplatzes; platzLaden() füllt ihn, saveStore() speichert ihn
+let SPIELSTAND;
 
 // Schwierigkeitsgrade Leicht / Mittel / Schwer (Bedeutung der Felder siehe Kopf der Datei)
 const DIFF = {
@@ -203,9 +168,6 @@ const startBestand = () => ({
   luefter: 0,
   rtrupp: 0
 });
-if (!SPIELSTAND.inv) SPIELSTAND.inv = startBestand();
-for (const teil in FAHRZEUG_BELADUNG)
-  if (SPIELSTAND.inv[teil] == null) SPIELSTAND.inv[teil] = 0;
 
 // Prüft, ob Ausrüstung gekauft werden muss (auf allen Graden, aber nicht im Zuschauen-Modus und nicht im Lehrgang).
 const mussKaufen = () => !ZUSTAND.watch && !UEBUNG.aktiv;
@@ -233,24 +195,134 @@ function clampKit() {
 // Liefert den Namen der Katze (ältere Spielstände kennen noch keinen Namen).
 const katzenName = katze => katze.name || 'Die Katze';
 
-// Speichert den dauerhaften Spielstand im Browser.
-// Schreibt SPIELSTAND als JSON in den localStorage und ignoriert Fehler (z. B. privater Modus).
+/* ---------- Speicherplätze ----------
+   Drei unabhängige Spielstände: 'f2y-platz1' bis 'f2y-platz3', 'f2y-aktiv' merkt sich den zuletzt gespielten.
+   Der frühere einzige Spielstand ('innenangriff-v1') wird einmalig zu Platz 1. */
+const PLATZ_ANZAHL = 3,
+  ALTER_SCHLUESSEL = 'innenangriff-v1',
+  AKTIV_SCHLUESSEL = 'f2y-aktiv',
+  platzSchluessel = nr => 'f2y-platz' + nr;
+
+// Nummer des Speicherplatzes (1 bis 3), auf dem gerade gespielt wird
+let PLATZ = 1;
+
+// Liefert einen vollständigen Spielstand: Startwerte, darüber das Gespeicherte (null = neues Spiel).
+// Stellt ältere Spielstände auf den heutigen Aufbau um.
+function standVorbereiten(gespeichert) {
+  const alt = {
+    ...(gespeichert || {})
+  };
+
+  if (gespeichert) {
+    // Alte Spielstände (ohne v2): neue Dienstgrad-Zählung
+    if (!alt.v2) {
+      alt.best = alt.best >= 0 ? alt.best + 1 : -1;
+      alt.got = (alt.got || []).map(stufe => stufe + 1)
+    }
+    // Laufbahn: alte Spielstände übernehmen ihren bisherigen Dienstgrad (bester Einsatz) als Startpunkt;
+    // Leben gibt es nicht mehr (Atemschutznotfall statt Lebensverlust)
+    if (alt.rank == null) {
+      alt.rank = Math.max(0, alt.best ?? -1);
+      alt.lauf = 0
+    }
+    delete alt.best;
+    delete alt.lives
+  }
+
+  const stand = {
+    rank: 0,
+    lauf: 0,
+    got: [],
+    cash: 0,
+    ...alt,
+    v2: 1
+  };
+  stand.prof = {
+    name: '',
+    g: 'm',
+    ff: '',
+    set: 0,
+    ...(alt.prof || {})
+  };
+  if (!stand.prof.d) stand.prof.set = 0;
+  stand.inv = {
+    ...startBestand(),
+    ...(alt.inv || {})
+  };
+
+  // Umstellung: Die Dorffeuerwehr (Leicht) hatte früher alle Geräte und kein Budget. Bestehende
+  // Leicht-Spielstände bekommen einmalig die Grundausstattung und das Startbudget.
+  if (!stand.leichtBudget) {
+    if (stand.prof.set && stand.prof.d === 'l') {
+      stand.inv = startBestand();
+      stand.cash = DIFF.l.start
+    }
+    stand.leichtBudget = 1
+  }
+  return stand
+}
+
+// Liest einen Speicherplatz; null, wenn er leer oder nicht lesbar ist.
+function platzLesen(nr) {
+  try {
+    const gespeichert = JSON.parse(localStorage.getItem(platzSchluessel(nr)) || 'null');
+    return gespeichert ? standVorbereiten(gespeichert) : null
+  } catch (fehler) {
+    return null
+  }
+}
+
+// Liefert die Nummern aller belegten Speicherplätze.
+const belegtePlaetze = () => Array.from({ length: PLATZ_ANZAHL }, (_, index) => index + 1).filter(nr => platzLesen(nr));
+
+// Liefert den zuletzt gespielten Speicherplatz.
+function aktiverPlatz() {
+  try {
+    const nr = +localStorage.getItem(AKTIV_SCHLUESSEL);
+    return nr >= 1 && nr <= PLATZ_ANZAHL ? nr : 1
+  } catch (fehler) {
+    return 1
+  }
+}
+
+// Macht einen Speicherplatz zum laufenden Spiel; ein leerer Platz ergibt ein neues Spiel.
+// Gespeichert wird dabei nichts: Ein neues Spiel belegt den Platz erst mit dem fertigen Profil.
+function platzLaden(nr) {
+  PLATZ = nr;
+  SPIELSTAND = platzLesen(nr) || standVorbereiten(null);
+  ZUSTAND.kit = startGepaeck();
+  ZUSTAND.m = null;
+  ZUSTAND.rep = null;
+  ZUSTAND.watch = false
+}
+
+// Löscht einen Speicherplatz endgültig (Platz 1 samt dem früheren Einzelspielstand).
+function platzLoeschen(nr) {
+  try {
+    localStorage.removeItem(platzSchluessel(nr));
+    if (nr === 1) localStorage.removeItem(ALTER_SCHLUESSEL)
+  } catch (fehler) {}
+  if (nr === PLATZ) platzLaden(nr)
+}
+
+// Speichert das laufende Spiel auf seinem Speicherplatz und merkt sich den Platz als zuletzt gespielt.
+// Ignoriert Fehler (z. B. privater Modus).
 const saveStore = () => {
   try {
-    localStorage.setItem('innenangriff-v1', JSON.stringify(SPIELSTAND))
+    localStorage.setItem(platzSchluessel(PLATZ), JSON.stringify(SPIELSTAND));
+    localStorage.setItem(AKTIV_SCHLUESSEL, PLATZ)
   } catch (fehler) {}
 };
 
-// Umstellung: Die Dorffeuerwehr (Leicht) hatte früher alle Geräte und kein Budget. Bestehende
-// Leicht-Spielstände bekommen einmalig die Grundausstattung und das Startbudget.
-if (!SPIELSTAND.leichtBudget) {
-  if (SPIELSTAND.prof.set && SPIELSTAND.prof.d === 'l') {
-    SPIELSTAND.inv = startBestand();
-    SPIELSTAND.cash = DIFF.l.start
+// Einmalig: früheren Einzelspielstand auf Platz 1 übernehmen (das Original bleibt als Sicherung liegen)
+try {
+  const alt = localStorage.getItem(ALTER_SCHLUESSEL);
+  if (alt && !localStorage.getItem(AKTIV_SCHLUESSEL)) {
+    if (!localStorage.getItem(platzSchluessel(1))) localStorage.setItem(platzSchluessel(1), alt);
+    localStorage.setItem(AKTIV_SCHLUESSEL, 1)
   }
-  SPIELSTAND.leichtBudget = 1;
-  saveStore()
-}
+} catch (fehler) {}
+platzLaden(aktiverPlatz());
 
 // Ausrüstung: [Schlüssel, Name, Gewicht kg, Minimum, Maximum, Beschreibung]
 const ITEMS = [

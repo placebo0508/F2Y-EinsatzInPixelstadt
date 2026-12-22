@@ -55,7 +55,18 @@
         <button class="b" id="bUeb"><span>Atemschutzlehrgang</span><small id="uebTxt"></small></button>
         <button class="b pri" id="bStart"><span>Zum Dienst</span><small id="bestTxt"></small></button>
         <button class="b" id="bProf"><span>Profil</span><small>Name, Wehr, Schwierigkeit</small></button>
+        <button class="b" id="bPlaetze"><span>Spielstand wechseln</span><small>3 Speicherplätze</small></button>
         <button class="b bonusb" id="bBonus">Bonus</button>
+      </div>
+    </section>
+
+    <!-- Speicherplätze: Karten füllt renderPlaetze() -->
+    <section id="plaetze" class="scr" style="align-items:flex-start;justify-content:center;overflow:auto">
+      <img class="bgi" src="img/titel.webp" alt="" style="filter:brightness(.45)">
+      <div class="card" style="margin:auto">
+        <h2 style="color:var(--yel);font-size:clamp(30px,7vw,44px)">Spielstand wählen</h2>
+        <div id="platzListe"></div>
+        <button class="b c" id="bPlaetzeZurueck">Zurück</button>
       </div>
     </section>
 
@@ -90,12 +101,12 @@
           </div>
           <small style="color:var(--mut)" id="dEx"></small>
         </div>
-        <div class="fld">
+        <div class="fld" id="bestFeld">
           <label>Bestwerte je Einsatz</label>
           <div class="bestl" id="bestList"></div>
         </div>
         <button class="b pri c" id="bProfOk">Zum Dienst melden</button>
-        <button class="b c" id="bNew" style="display:none">Neues Spiel</button>
+        <button class="b c" id="bProfZurueck" style="display:none">Zurück</button>
       </div>
     </section>
 

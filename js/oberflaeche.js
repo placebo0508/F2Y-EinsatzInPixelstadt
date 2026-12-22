@@ -1210,7 +1210,7 @@ const truppfuehrerWort = geschlecht => {
   return geschlecht === 'w' ? 'Truppführerin' : geschlecht === 'd' ? 'Truppführer:in' : 'Truppführer'
 };
 
-// Füllt den Titelbildschirm: Dienstgrad, Abzeichen, nächste Beförderung, Feuerwehr, Budget und Bestwerte je Einsatz.
+// Füllt den Titelbildschirm: Dienstgrad, Abzeichen, nächste Beförderung, Feuerwehr und Budget.
 // Liest Profil und Spielstand und schreibt die Werte in die Elemente; das Abzeichen wird doppelt so groß gezeichnet.
 function renderTitle() {
   const profil = SPIELSTAND.prof,
@@ -1222,10 +1222,6 @@ function renderTitle() {
   $('tlauf').textContent = laufbahnMenuText();
   $('bestTxt').textContent = 'Warten auf Alarm';
 
-  // Bestwerte je Einsatz im Profil: beste Wertung in Prozent (ältere Spielstände: früherer Dienstgrad)
-  const bestProzent = SPIELSTAND.bestPct || {},
-    bestDienstgrad = SPIELSTAND.bestBy || {};
-  $('bestList').innerHTML = Object.values(LEVELS).map(einsatzDaten => `<span>${einsatzDaten.name}</span><b>${bestProzent[einsatzDaten.key]!=null?bestProzent[einsatzDaten.key]+' %':bestDienstgrad[einsatzDaten.key]!=null?rankName(bestDienstgrad[einsatzDaten.key]):'–'}</b>`).join('')
   {
     const abzeichen = zeichneAbzeichen(dienstgrad),
       leinwand = $('tbadge');
@@ -1243,9 +1239,29 @@ function renderTitle() {
   $('who').innerHTML = profil.name || profil.ff ? `<b>${htmlSicher(profil.name||'')}</b>${profil.ff?' · '+htmlSicher(profil.ff):''}` : ''
 }
 
-// Im Profil gewählter Schwierigkeitsgrad; neustartGedrueckt = „Neu beginnen“ wurde einmal angetippt
-let profilGrad = 'm',
-  neustartGedrueckt = false;
+// Füllt die Auswahl der Speicherplätze: je Platz eine Karte mit den wichtigsten Werten und den Knöpfen.
+// loeschNr = Platz, für den gerade die Rückfrage zum Löschen offen ist (0 = keiner).
+function renderPlaetze(loeschNr = 0) {
+  const knopf = (nr, tun, text, art = '') => `<button class="b c ${art}" data-nr="${nr}" data-tun="${tun}">${text}</button>`;
+
+  $('platzListe').innerHTML = Array.from({ length: PLATZ_ANZAHL }, (_, index) => {
+    const nr = index + 1,
+      stand = nr === PLATZ && SPIELSTAND.prof.set ? SPIELSTAND : platzLesen(nr);
+    if (!stand) return `<div class="platz leer"><div class="platzNr">${nr}</div><div><b>Leer</b></div><div class="platzKn">${knopf(nr, 'neu', 'Neues Spiel')}</div></div>`;
+
+    const profil = stand.prof,
+      abzeichen = Object.keys(stand.abz && stand.abz.got || {}).length,
+      wer = [profil.name || 'Ohne Namen', profil.ff].filter(Boolean).map(htmlSicher).join(' · '),
+      werte = profil.set ? `${DIFF[profil.d].n} · ${rankName(stand.rank | 0, profil.g)}<br>${zahlDeutsch(stand.cash)} € · Abzeichen: ${abzeichen}` : 'Profil noch nicht fertig';
+    return `<div class="platz${nr === PLATZ ? ' aktiv' : ''}"><div class="platzNr">${nr}</div><div><b>${wer}</b><small>${werte}</small></div><div class="platzKn">${loeschNr === nr
+      ? `<p>Diesen Spielstand endgültig löschen? Das lässt sich nicht rückgängig machen.</p>${knopf(nr, 'loeschenJa', 'Ja, löschen', 'gefahr')}${knopf(nr, 'abbrechen', 'Abbrechen')}`
+      : `${knopf(nr, 'spielen', 'Weiterspielen', 'pri')}${knopf(nr, 'loeschen', 'Löschen')}`}</div></div>`
+  }).join('');
+  $('bPlaetzeZurueck').style.display = SPIELSTAND.prof.set ? '' : 'none'
+}
+
+// Im Profil gewählter Schwierigkeitsgrad
+let profilGrad = 'm';
 
 // Füllt den Profilbildschirm mit Name, Feuerwehr, Geschlecht und Schwierigkeitsgrad.
 // Überträgt die Profilwerte in die Eingabefelder und sperrt die anderen Grade, sobald ein Spiel mit festem Grad läuft.
@@ -1258,12 +1274,14 @@ function renderProf() {
 
   const gesperrt = !!(profil.set && profil.d);
   $('segD').querySelectorAll('button').forEach(knopf => knopf.disabled = gesperrt && knopf.dataset.d !== profilGrad);
-  $('bNew').style.display = gesperrt ? '' : 'none';
+  $('bProfZurueck').style.display = !gesperrt && belegtePlaetze().length ? '' : 'none';
+  $('bestFeld').style.display = gesperrt ? '' : 'none';
+  if (gesperrt) $('dEx').textContent += ' Der Grad ist fest. Für einen anderen Grad: im Hauptmenü „Spielstand wechseln“ und ein neues Spiel beginnen.';
 
-  neustartGedrueckt = false;
-  $('bNew').classList.remove('warn');
-  $('bNew').textContent = 'Neues Spiel';
-  if (gesperrt) $('dEx').textContent += ' Der Grad ist fest. Für einen anderen Grad: „Neues Spiel“.'
+  // Bestwerte je Einsatz im Profil: beste Wertung in Prozent (ältere Spielstände: früherer Dienstgrad)
+  const bestProzent = SPIELSTAND.bestPct || {},
+    bestDienstgrad = SPIELSTAND.bestBy || {};
+  $('bestList').innerHTML = Object.values(LEVELS).map(einsatzDaten => `<span>${einsatzDaten.name}</span><b>${bestProzent[einsatzDaten.key]!=null?bestProzent[einsatzDaten.key]+' %':bestDienstgrad[einsatzDaten.key]!=null?rankName(bestDienstgrad[einsatzDaten.key]):'–'}</b>`).join('')
 }
 
 // Wählt im Profil einen Schwierigkeitsgrad aus (l, m oder s).

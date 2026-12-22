@@ -15,7 +15,7 @@
                    und setzt auf den Anfang des Schritts zurück
      knoepfe       eigene Übungsknöpfe [{l, note, fn}]
      ausruecken(k) nur im Gerätehaus: Prüfung beim Ausrücken, liefert Fehlertext
-   Der Fortschritt steht in SPIELSTAND.uebung.fertig (bleibt beim Neubeginn erhalten).
+   Der Fortschritt steht in SPIELSTAND.uebung.fertig (je Speicherplatz).
    ===================================================================== */
 
 /* ---------- Übungsanlage ---------- */

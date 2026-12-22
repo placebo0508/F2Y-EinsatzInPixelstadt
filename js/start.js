@@ -12,13 +12,14 @@ let zeichenTakt = null;
 // Schaltet die passenden Bereiche sichtbar, hält laufende Zeitgeber an und baut den neuen Bildschirm auf (im Spiel samt Zeichenschleife).
 function show(bildschirm) {
   ZUSTAND.scr = bildschirm;
-  ['splash', 'prof', 'title', 'uniform', 'uebSel', 'pack', 'game', 'report'].forEach(elementId => $(elementId).classList.toggle('on', elementId === bildschirm));
+  ['splash', 'plaetze', 'prof', 'title', 'uniform', 'uebSel', 'pack', 'game', 'report'].forEach(elementId => $(elementId).classList.toggle('on', elementId === bildschirm));
 
   clearInterval(zeichenTakt);
   clearTimeout(BOT.tm);
   clearTimeout(SIM.tm);
   if (bildschirm !== 'game') ZUSTAND.sim = false;
 
+  if (bildschirm === 'plaetze') renderPlaetze();
   if (bildschirm === 'prof') renderProf();
   if (bildschirm === 'title') renderTitle();
   if (bildschirm === 'uniform') renderUniform();
@@ -351,7 +352,7 @@ addEventListener('keydown', ereignis => {
   }
 }, true);
 
-// Profil: Geschlecht, Schwierigkeitsgrad, speichern, neu beginnen
+// Profil: Geschlecht, Schwierigkeitsgrad, speichern
 $('bProf').onclick = () => show('prof');
 $('bUni').onclick = () => show('uniform');
 $('bUniZurueck').onclick = () => show('title');
@@ -376,19 +377,7 @@ $('bProfOk').onclick = () => {
   if (neuesProfil) {
     SPIELSTAND.cash = DIFF[profilGrad].start;
     SPIELSTAND.inv = startBestand();
-    ZUSTAND.kit = {
-      schlauch: 2,
-      halligan: 0,
-      vorhang: 1,
-      wbk: 1,
-      lampe: 0,
-      haube: 2,
-      tuch: 1,
-      leine: 0,
-      loescher: 0,
-      luefter: 1,
-      rtrupp: 0
-    };
+    ZUSTAND.kit = startGepaeck();
     clampKit()
   }
 
@@ -400,26 +389,31 @@ $('bProfOk').onclick = () => {
     $('uebFrage').classList.add('on')
   }
 };
-$('bNew').onclick = () => {
-  if (!neustartGedrueckt) {
-    neustartGedrueckt = true;
-    $('bNew').classList.add('warn');
-    $('bNew').textContent = 'Wirklich? Dienstgrade, Kasse und Geräte werden gelöscht – die Uniform bleibt';
-    return
-  }
+// Neues Spiel abbrechen: zurück zur Auswahl, der zuletzt gespielte Platz bleibt geladen
+$('bProfZurueck').onclick = () => {
+  platzLaden(aktiverPlatz());
+  show('plaetze')
+};
 
-  SPIELSTAND.rank = 0;
-  SPIELSTAND.lauf = 0;
-  SPIELSTAND.got = [];
-  SPIELSTAND.cash = 0;
-  SPIELSTAND.inv = startBestand();
-  SPIELSTAND.prof = {
-    ...SPIELSTAND.prof,
-    set: 0,
-    d: ''
-  };
-  saveStore();
-  renderProf()
+// Speicherplätze: weiterspielen, neues Spiel beginnen, löschen (mit Rückfrage)
+$('bPlaetze').onclick = () => show('plaetze');
+$('bPlaetzeZurueck').onclick = () => show('title');
+$('platzListe').onclick = ereignis => {
+  const knopf = ereignis.target.closest('button');
+  if (!knopf) return;
+  const nr = +knopf.dataset.nr;
+
+  if (knopf.dataset.tun === 'spielen') {
+    if (nr !== PLATZ) platzLaden(nr);
+    if (SPIELSTAND.prof.set) saveStore();
+    show(SPIELSTAND.prof.set ? 'title' : 'prof')
+  } else if (knopf.dataset.tun === 'neu') {
+    platzLaden(nr);
+    show('prof')
+  } else {
+    if (knopf.dataset.tun === 'loeschenJa') platzLoeschen(nr);
+    renderPlaetze(knopf.dataset.tun === 'loeschen' ? nr : 0)
+  }
 };
 
 // Steuerung im Zuschauen-Modus und im Brandverlauf: Tempo, Pause, Beenden
@@ -763,11 +757,12 @@ function start(gesichert) {
   show(ZUSTAND.scr)
 }
 
-// Startbildschirm: Ein Tipp (oder eine Taste) schaltet still den Ton frei und führt zum Profil (neu) bzw. ins Hauptmenü.
+// Startbildschirm: Ein Tipp (oder eine Taste) schaltet still den Ton frei und führt ins Hauptmenü des zuletzt gespielten Platzes,
+// ist der leer zur Auswahl der Speicherplätze und ganz ohne Spielstand zum Profil.
 function splashWeiter() {
   if (ZUSTAND.scr !== 'splash') return;
   audioKontext();
-  show(SPIELSTAND.prof.set ? 'title' : 'prof')
+  show(SPIELSTAND.prof.set ? 'title' : belegtePlaetze().length ? 'plaetze' : 'prof')
 }
 $('splash').onclick = splashWeiter;
 document.addEventListener('keydown', ereignis => {
