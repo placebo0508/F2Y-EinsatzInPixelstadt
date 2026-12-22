@@ -337,13 +337,14 @@ const EMBLEME = {
 };
 
 // stufen: Schwellen für Eisern, Bronze, Silber, Gold (gezählt wird `zaehlt`).
+// anzahl, zaehler: Abzeichen ohne Stufen, das es erst ab dieser Zahl gibt (Zähler in abzeichenStand().z).
 // metall: feste Metallfarbe für Abzeichen ohne Stufen (sonst Silber).
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
 const ABZEICHEN = [
   { id: 'obermufti', name: 'Obermufti', band: 'obermufti', emblem: 'krone', metall: 'gold', text: 'Stadtbrandinspektor geworden – sei der König der Feuerwehr. Einmal Obermufti, immer Obermufti!' },
   { id: 'grundausbildung', name: 'Atemschutz-Grundausbildung', band: 'grundaus', emblem: 'maske', text: 'Alle 12 Stationen des Atemschutzlehrgangs geschafft' },
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
-  { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: 'Ein verstecktes Kind gefunden und gerettet' },
+  { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: '10 Kinder gefunden und gerettet', anzahl: 10, zaehler: 'kinder' },
   { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Eine Katze gerettet' },
   { id: 'dosenoeffner', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
   { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Geretteten eines Einsatzes mit Fluchthaube' },
@@ -445,7 +446,7 @@ const GRAD_STUFE = { l: 'bronze', m: 'silber', s: 'gold' };
 function abzeichenStand() {
   const stand = SPIELSTAND.abz = SPIELSTAND.abz || {};
   stand.got = stand.got || {};
-  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, ...(stand.z || {}) };
+  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, kinder: 0, ...(stand.z || {}) };
   stand.katzen = stand.katzen || [];
   return stand
 }
@@ -512,6 +513,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   // Zähler über alle Einsätze
   z.einsaetze++;
   z.gerettet += lebend.length;
+  z.kinder += lebend.filter(person => person.k === 'child').length;
   if (geloescht) z.braende++;
   z.getragen += abz.getragen;
   z.serieRegel = verstoss ? 0 : z.serieRegel + 1;
@@ -521,7 +523,7 @@ function abzeichenAuswerten(einsatz, bericht) {
 
   // Abzeichen ohne Stufen
   if (gerettete.some(person => !person.awake && person.hp > 0)) geben('ersthelfer');
-  if (lebend.some(person => person.k === 'child')) geben('jugendflamme');
+  if (z.kinder >= abzeichenDaten('jugendflamme').anzahl) geben('jugendflamme');
   if (einsatz.cat && einsatz.cat.st === 'out') geben('tiere');
   if (['Gnöm', 'Stöpsel'].every(name => stand.katzen.includes(name))) geben('dosenoeffner');
   if (lebend.length && lebend.every(person => person.hood)) geben('gummifutt');
@@ -611,7 +613,7 @@ function renderUniform() {
     return div
   };
   // Erst alle erreichten Abzeichen (offizielle und geheime) in der Rangfolge, dann die offenen offiziellen
-  const mitText = (a, erreichtEintrag) => a.stufen || a.schwer ? abzeichenFortschritt(a, erreichtEintrag) : a.text;
+  const mitText = (a, erreichtEintrag) => a.anzahl && !erreichtEintrag ? `${a.text}: ${stand.z[a.zaehler] | 0} / ${a.anzahl}` : a.stufen || a.schwer ? abzeichenFortschritt(a, erreichtEintrag) : a.text;
   const erreichtIds = RANGFOLGE.filter(id => stand.got[id]),
     offenIds = RANGFOLGE.filter(id => OFFIZIELL.has(id) && !stand.got[id]);
   $('uniErreichtLbl').textContent = `Erreicht: ${erreichtIds.length}`;
