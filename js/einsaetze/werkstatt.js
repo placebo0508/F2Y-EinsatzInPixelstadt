@@ -14,7 +14,9 @@ LEVELS.werkstatt = {
   key: 'werkstatt',
   name: 'Kfz-Werkstatt',
   stich: 'F3Y – Brand Kfz-Werkstatt, Gasflaschen, Personen vermisst',
-  info: ['Schwarzer Rauch aus dem Rolltor', 'Knallgeräusche aus der Halle', 'Gasflaschen im Gebäude', 'Zwei Mitarbeiter nicht erreichbar', 'Brandmeldung durch Kunden'],
+  info: brandraum => brandraum === 'halle'
+    ? ['Schwarzer Rauch aus dem Rolltor', 'Knallgeräusche aus der Halle', 'Gasflaschen im Gebäude', 'Zwei Mitarbeiter nicht erreichbar', 'Brandmeldung durch Kunden']
+    : ['Rauch aus dem hinteren Gebäudeteil', 'Halle noch rauchfrei', 'Gasflaschen im Gebäude', 'Zwei Mitarbeiter nicht erreichbar', 'Brandmeldung durch Kunden'],
   plan: [
     "WWWWAWWWWWWWWW",
     "W....W..W....W",
@@ -138,19 +140,24 @@ LEVELS.werkstatt = {
   // Werkbank und Reifen rechts liegen höchstens 2 Felder vom Schweißwagen entfernt
   feuer: [
     // links: Kundenauto, Hebebühne, Ölfass
-    ['halle', [[1, 14], [2, 14]], .2],
-    ['halle', [[1, 10], [2, 10]], .15],
+    ['halle', [[1, 14], [2, 14]], .15],
+    ['halle', [[1, 10], [2, 10]], .1],
     ['halle', [[1, 16], [2, 16]], .1],
     // rechts: Werkbank, Auto, Reifen
-    ['halle', [[10, 14], [11, 14]], .2],
-    ['halle', [[11, 10], [12, 10]], .2],
+    ['halle', [[10, 14], [11, 14]], .15],
+    ['halle', [[11, 10], [12, 10]], .1],
     ['halle', [[10, 16]], .1],
-    ['lager', [[12, 5], [12, 6]], .05]
+    // hinten: Kartons, Schreibtisch, Kaffeeküche
+    ['lager', [[12, 5], [12, 6]], .1],
+    ['buero', [[2, 1], [3, 1]], .1],
+    ['sozial', [[1, 5], [2, 5]], .1]
   ],
+  // Brennt es hinten, liegt niemand im Brandraum (regelt daten.js) oder im Gang: Dort überlebt man nur wenige Runden.
+  // Fallen durch den Brandraum die üblichen Plätze weg, kommen Büro und Umkleide dazu.
   personen: [
-    {k: 'adult', look: 'mech', n: 'Mechaniker', at: [[10, 6], [11, 6], [9, 7], [2, 3]]},
-    {k: 'adult', look: 'azubi', n: 'Azubi', at: [[2, 6], [3, 6], [4, 7]], wach: .6},
-    {k: 'adult', look: 'gast', n: 'Kunde', at: [[6, 3], [7, 4], [6, 5], [3, 13], [8, 11]], schwer: true}
+    {k: 'adult', look: 'mech', n: 'Mechaniker', at: brandraum => brandraum === 'lager' ? [[2, 3], [3, 3], [10, 2], [11, 2]] : [[10, 6], [11, 6], [9, 7], [2, 3]]},
+    {k: 'adult', look: 'azubi', n: 'Azubi', at: brandraum => brandraum === 'sozial' ? [[2, 3], [3, 3], [10, 2], [10, 3]] : [[2, 6], [3, 6], [4, 7]], wach: .6},
+    {k: 'adult', look: 'gast', n: 'Kunde', at: brandraum => brandraum === 'halle' ? [[6, 3], [7, 4], [6, 5]] : [[3, 13], [8, 11]], schwer: true}
   ],
   // Liefert den Text der Lagemeldung des Einsatzleiters für diesen Einsatz.
   // Setzt Brandraum, Zahl der Vermissten und – falls jemand wach ist – einen Zusatzsatz in eine Vorlage ein.
@@ -158,5 +165,9 @@ LEVELS.werkstatt = {
   zugang: 'über das Rolltor',
   nbName: 'Werkstattmeister',
   katze: [],
-  nb: '„Hinten sind noch zwei Kollegen – der Azubi ist bestimmt im Sozialraum! Und am Schweißwagen in der Halle stehen Gasflaschen!“'
+  nb: brandraum => brandraum === 'halle'
+    ? '„Hinten sind noch zwei Kollegen – der Azubi ist bestimmt im Sozialraum! Und am Schweißwagen in der Halle stehen Gasflaschen!“'
+    : brandraum === 'sozial'
+      ? '„Es brennt hinten, und da sind noch zwei Kollegen! Der Azubi war eben noch in der Umkleide oder im Büro. Und am Schweißwagen in der Halle stehen Gasflaschen!“'
+      : '„Es brennt hinten, und da sind noch zwei Kollegen! Der Azubi ist bestimmt im Sozialraum. Und am Schweißwagen in der Halle stehen Gasflaschen!“'
 };

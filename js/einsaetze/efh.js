@@ -36,6 +36,7 @@
    katze   Räume, in denen die Katze sein darf
    stich   Einsatzstichwort auf dem Pager · info: mögliche Zusatzinfos
    nb      Satz der Nachbarin in der Lagemeldung
+   info, nb und personen.at dürfen auch Funktionen sein: brandraum => Wert (siehe werkstatt.js)
    nbKatze (freiwillig) Funktion name => Satz, den die Nachbarin anhängt, wenn sie die Katze erwähnt
    ===================================================================== */
 LEVELS.efh = {

@@ -375,6 +375,9 @@ function nextLevel(keep) {
   useLevel(gewaehlt)
 }
 
+// Liefert eine Angabe aus der Einsatzdatei; ist sie eine Funktion, hängt sie vom Brandraum ab.
+const jeBrandraum = (angabe, brandraum) => typeof angabe === 'function' ? angabe(brandraum) : angabe;
+
 // Erzeugt einen neuen Einsatz mit der gepackten Ausrüstung kit.
 // Legt den Einsatz-Zustand an, verteilt Türzustände, Feuer, Personen und Katze, lässt das Feuer vorbrennen und schreibt Lage- und Alarmmeldung.
 //  - Türen zufällig offen, zu oder abgeschlossen
@@ -544,7 +547,7 @@ function makeMission(kit) {
         continue
       }
 
-      const kandidaten = eintrag.at.map(([x, y]) => kachelNr(x, y)).filter(kachel => MAP[kachel].room !== einsatz.fireRoom && !belegt.has(kachel) && MAP[kachel].f < 0);
+      const kandidaten = jeBrandraum(eintrag.at, einsatz.fireRoom).map(([x, y]) => kachelNr(x, y)).filter(kachel => MAP[kachel].room !== einsatz.fireRoom && !belegt.has(kachel) && MAP[kachel].f < 0);
       if (!kandidaten.length) continue;
 
       const personKachel = zufallsElement(kandidaten),
@@ -636,15 +639,16 @@ function makeMission(kit) {
   einsatz.round = 1;
 
   // Meldungen und Pager-Text
+  const nachbarSatz = jeBrandraum(LEVEL.nb, einsatz.fireRoom);
   einsatz.lage = [
     ['el', LEVEL.lage ? LEVEL.lage(einsatz, awake) : `Lagemeldung: ${einsatz.persons.length>2?'Drei Personen vermisst: ein Erwachsener, eine ältere Person und ein Kind.':'Zwei Personen vermisst, ein Erwachsener und ein Kind.'} Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}.${awake?' Eine Person hat über Notruf angerufen und ist noch ansprechbar.':''}`],
     ['ff', `${truppName()}, zum Innenangriff ${LEVEL.zugang || 'über die Haustür'} vor!`],
-    ['nb', einsatz.cat && einsatz.cat.erwaehnt && LEVEL.nbKatze ? LEVEL.nb.replace(/“$/, ' ' + LEVEL.nbKatze(einsatz.cat.name) + '“') : LEVEL.nb]
+    ['nb', einsatz.cat && einsatz.cat.erwaehnt && LEVEL.nbKatze ? nachbarSatz.replace(/“$/, ' ' + LEVEL.nbKatze(einsatz.cat.name) + '“') : nachbarSatz]
   ];
   einsatz.alarm = {
     t: String(6 + Math.floor(zufallsZahl() * 17)).padStart(2, '0') + ':' + String(Math.floor(zufallsZahl() * 60)).padStart(2, '0'),
     str: zufallsElement(STRASSEN) + ' ' + (1 + Math.floor(zufallsZahl() * 40)),
-    info: zufallsElement(LEVEL.info),
+    info: zufallsElement(jeBrandraum(LEVEL.info, einsatz.fireRoom)),
     stich: LEVEL.stich
   };
   ZUSTAND.m = vorherigerEinsatz;

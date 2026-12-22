@@ -511,7 +511,7 @@ $('bGo').onclick = () => {
   show('game');
 
   // Einweisung als Overlay; die Meldungen stehen danach im Funkverlauf, das Funkfeld bleibt zu
-  $('introEL').innerHTML = `<p><b>Einsatzleiter</b></p>` + lage.filter(([sprecher]) => sprecher !== 'ff').map(([sprecher, text]) => `<p>${sprecher==='nb'?'<b>Nachbarin:</b> ':''}${text}</p>`).join('');
+  $('introEL').innerHTML = `<p><b>Einsatzleiter</b></p>` + lage.filter(([sprecher]) => sprecher !== 'ff').map(([sprecher, text]) => `<p>${sprecher==='nb'?`<b>${LEVEL.nbName || 'Nachbarin'}:</b> `:''}${text}</p>`).join('');
   $('introFF').innerHTML = `<p><b>Fahrzeugführer</b></p>` + lage.filter(([sprecher]) => sprecher === 'ff').map(([sprecher, text]) => `<p>${text}</p>`).join('');
   funkSichtbar = false;
   $('intro').classList.add('on')
