@@ -11,7 +11,8 @@
    ===================================================================== */
 LEVELS.gaststaette = {
   key: 'gaststaette',
-  name: 'Gaststätte',
+  name: 'Gaststätte „Zum Löschkrug“',
+  adresse: 'Am Spritzenhaus 1',
   stich: 'F2Y – Brand Gaststätte, mehrere Personen',
   info: ['Rauch aus Küchenfenster', 'Brandmeldeanlage ausgelöst', 'Gäste stehen auf der Straße', 'Feuerschein im Hinterhof', 'Wirtin meldet Personen im Gebäude'],
   plan: [

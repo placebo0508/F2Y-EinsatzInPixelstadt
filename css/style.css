@@ -1501,6 +1501,14 @@ h3 {
   font-size: 14px
 }
 
+/* Überschrift einer Einsatzkategorie (Bestwerte, Gebäudewahl) */
+.kat {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  color: var(--yel);
+  font-size: 14px
+}
+
 .bestl span {
   color: var(--mut)
 }
@@ -1509,6 +1517,8 @@ h3 {
 .simpick {
   display: none;
   gap: 6px;
+  max-height: 46vh;
+  overflow: auto;
   margin: -2px 0 8px 14px;
   padding-left: 10px;
   border-left: 3px solid var(--yel)

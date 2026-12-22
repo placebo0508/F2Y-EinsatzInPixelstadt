@@ -36,6 +36,8 @@
    nbName  (freiwillig) wer den Satz nb sagt, sonst „Nachbarin“
    Gasflaschen: Möbel gasflasche oder schweisswagen gelten automatisch als Gasflasche.
    katze   Räume, in denen die Katze sein darf
+   name    Anzeigename, enthält die Straße oder den Namen des Betriebs · adresse: Straße und Hausnummer für den Pager
+   key     technischer Kurzname (bleibt fest, daran hängen Bestwerte); Kategorie siehe EINSATZ_KATEGORIEN in abzeichen.js
    stich   Einsatzstichwort auf dem Pager · info: mögliche Zusatzinfos
    nb      Satz der Nachbarin in der Lagemeldung
    info, nb und personen.at dürfen auch Funktionen sein: brandraum => Wert (siehe werkstatt.js)
@@ -43,7 +45,8 @@
    ===================================================================== */
 LEVELS.efh = {
   key: 'efh',
-  name: 'Einfamilienhaus',
+  name: 'Einfamilienhaus am Ahornweg',
+  adresse: 'Ahornweg 12',
   stich: 'F2Y – Wohnhausbrand, Personen vermisst',
   info: ['Rauch aus Fenster', 'Rauchmelder ausgelöst', 'Nachbar meldet Hilferufe', 'Feuerschein im Erdgeschoss', 'Rauch aus Dachbereich'],
   plan: [

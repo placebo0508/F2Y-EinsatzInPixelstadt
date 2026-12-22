@@ -353,9 +353,6 @@ const MAX_GEWICHT = 32;
 const zahlDeutsch = zahl => Math.round(zahl).toLocaleString('de-DE');
 
 /* ---------- Einsatz erzeugen ---------- */
-// Straßennamen für die Alarmmeldung auf dem Pager (Zusatzinfos stehen beim Einsatz)
-const STRASSEN = ['Ahornweg', 'Lindenstraße', 'Am Spritzenhaus', 'Brunnengasse', 'Kastanienallee', 'Mühlweg', 'Gartenstraße', 'Birkenring', 'Am Pixelpark', 'Holunderweg', 'Rosengasse', 'Eichendorffstraße'];
-
 // Wählt den nächsten Einsatz zufällig (nie zweimal hintereinander derselbe) und lädt ihn.
 // Zieht aus allen Einsätzen außer dem letzten, merkt sich die Wahl im Spielstand und ruft useLevel auf.
 // keep = true: die Wahl nicht im Spielstand merken (Zuschauen).
@@ -675,7 +672,7 @@ function makeMission(kit) {
   ];
   einsatz.alarm = {
     t: String(6 + Math.floor(zufallsZahl() * 17)).padStart(2, '0') + ':' + String(Math.floor(zufallsZahl() * 60)).padStart(2, '0'),
-    str: zufallsElement(STRASSEN) + ' ' + (1 + Math.floor(zufallsZahl() * 40)),
+    str: LEVEL.adresse || LEVEL.name,
     info: zufallsElement(jeBrandraum(LEVEL.info, einsatz.fireRoom)),
     stich: LEVEL.stich
   };

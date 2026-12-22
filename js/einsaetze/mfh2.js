@@ -12,7 +12,8 @@
    ===================================================================== */
 LEVELS.mfh2 = {
   key: 'mfh2',
-  name: 'Mehrparteienhaus',
+  name: 'Mehrparteienhaus in der Brunnengasse',
+  adresse: 'Brunnengasse 9',
   stich: 'F2Y – Wohnungsbrand 1. OG, Personen vermisst',
   info: ['Rauch aus Fenster 1. OG', 'Rauchmelder im Flur', 'Mehrere Anrufer', 'Bewohner auf der Straße', 'Brandgeruch im Treppenhaus'],
   plan: [

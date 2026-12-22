@@ -371,9 +371,9 @@ const ABZEICHEN = [
   { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'ritterschild', text: 'Einsätze am Stück ohne Atemschutznotfall', stufen: [3, 5, 10, 20] },
   { id: 'em_efh', name: 'Einsatzmedaille Einfamilienhaus', band: 'einsatz', emblem: 'efh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
   { id: 'em_mfh', name: 'Einsatzmedaille Mehrfamilienhaus', band: 'einsatz', emblem: 'mfh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
-  { id: 'em_keller', name: 'Einsatzmedaille Kellerbrand', band: 'einsatz', emblem: 'keller', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
-  { id: 'em_gaststaette', name: 'Einsatzmedaille Gaststätte', band: 'einsatz', emblem: 'krug', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
-  { id: 'em_werkstatt', name: 'Einsatzmedaille Werkstatt', band: 'einsatz', emblem: 'schluessel', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
+  { id: 'em_keller', name: 'Einsatzmedaille Keller und Tiefgarage', band: 'einsatz', emblem: 'keller', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
+  { id: 'em_gaststaette', name: 'Einsatzmedaille Gaststätte und Freizeit', band: 'einsatz', emblem: 'krug', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
+  { id: 'em_werkstatt', name: 'Einsatzmedaille Gewerbe', band: 'einsatz', emblem: 'schluessel', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
 ];
 
 // Zeichnet eine Bandschnalle. stufe: 'eisen' | 'bronze' | 'silber' | 'gold'
@@ -439,7 +439,23 @@ function uniformReihen(erreicht) {
 
 const STUFEN = ['eisen', 'bronze', 'silber', 'gold'];
 const QUICKIE_RUNDEN = { efh: 20, efh2: 22, keller: 18, werkstatt: 24, mfh: 28, mfh2: 30, gaststaette: 30 };
-const EINSATZ_MEDAILLE = { efh: 'em_efh', efh2: 'em_efh', mfh: 'em_mfh', mfh2: 'em_mfh', keller: 'em_keller', gaststaette: 'em_gaststaette', werkstatt: 'em_werkstatt' };
+// Kategorien der Einsätze: Jede gehört zu einer Einsatzmedaille (id aus ABZEICHEN) und nennt die Kurznamen (key) ihrer Einsätze.
+// Danach sind auch die Bestwerte im Profil und die Gebäudewahl im Brandverlauf sortiert.
+const EINSATZ_KATEGORIEN = [
+  { id: 'em_efh', name: 'Einfamilienhäuser', einsaetze: ['efh', 'efh2', 'efh3', 'efhgarage'] },
+  { id: 'em_mfh', name: 'Mehrfamilienhäuser', einsaetze: ['mfh', 'mfh2', 'mfh3', 'mfh4'] },
+  { id: 'em_keller', name: 'Keller und Tiefgarage', einsaetze: ['keller', 'keller2', 'parkhaus'] },
+  { id: 'em_gaststaette', name: 'Gaststätte und Freizeit', einsaetze: ['gaststaette', 'fitness'] },
+  { id: 'em_werkstatt', name: 'Gewerbe', einsaetze: ['werkstatt', 'supermarkt', 'baumarkt', 'boutique'] },
+];
+// Kurzname des Einsatzes → Einsatzmedaille
+const EINSATZ_MEDAILLE = Object.fromEntries(EINSATZ_KATEGORIEN.flatMap(({ id, einsaetze }) => einsaetze.map(key => [key, id])));
+
+// Baut eine nach Kategorien gegliederte HTML-Liste aller vorhandenen Einsätze; eintrag(level) liefert das HTML je Einsatz.
+const einsaetzeNachKategorie = eintrag => EINSATZ_KATEGORIEN.map(({ name, einsaetze }) => {
+  const levels = einsaetze.map(key => LEVELS[key]).filter(Boolean);
+  return levels.length ? `<div class="kat">${name}</div>` + levels.map(eintrag).join('') : ''
+}).join('');
 const GRAD_STUFE = { l: 'bronze', m: 'silber', s: 'gold' };
 
 // Liefert den Abzeichen-Spielstand und legt ihn bei Bedarf an.

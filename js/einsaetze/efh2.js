@@ -11,6 +11,7 @@
 LEVELS.efh2 = {
   key: 'efh2',
   name: 'Einfamilienhaus am Lindenweg',
+  adresse: 'Lindenweg 5',
   stich: 'F2Y – Wohnhausbrand, Personen vermisst',
   info: ['Rauch aus Fenster', 'Rauchmelder ausgelöst', 'Nachbar hört Hilferufe', 'Rauch aus dem Hauswirtschaftsraum', 'Brandgeruch in der Nachbarschaft'],
   plan: [

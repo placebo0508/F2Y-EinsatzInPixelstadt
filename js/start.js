@@ -313,7 +313,7 @@ $('bWatch').onclick = () => {
 $('bSim').onclick = () => {
   const auswahlFeld = $('simPick');
   if (auswahlFeld.classList.toggle('on')) {
-    auswahlFeld.innerHTML = '<small>Welches Gebäude?</small>' + Object.values(LEVELS).map(level => `<button class="b" data-l="${level.key}">${level.name}</button>`).join('');
+    auswahlFeld.innerHTML = '<small>Welches Gebäude?</small>' + einsaetzeNachKategorie(level => `<button class="b" data-l="${level.key}">${level.name}</button>`);
     auswahlFeld.querySelectorAll('button').forEach(knopf => knopf.onclick = () => {
       SIM.lvl = knopf.dataset.l;
       auswahlFeld.classList.remove('on');

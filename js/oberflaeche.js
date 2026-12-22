@@ -1281,7 +1281,7 @@ function renderProf() {
   // Bestwerte je Einsatz im Profil: beste Wertung in Prozent (ältere Spielstände: früherer Dienstgrad)
   const bestProzent = SPIELSTAND.bestPct || {},
     bestDienstgrad = SPIELSTAND.bestBy || {};
-  $('bestList').innerHTML = Object.values(LEVELS).map(einsatzDaten => `<span>${einsatzDaten.name}</span><b>${bestProzent[einsatzDaten.key]!=null?bestProzent[einsatzDaten.key]+' %':bestDienstgrad[einsatzDaten.key]!=null?rankName(bestDienstgrad[einsatzDaten.key]):'–'}</b>`).join('')
+  $('bestList').innerHTML = einsaetzeNachKategorie(einsatzDaten => `<span>${einsatzDaten.name}</span><b>${bestProzent[einsatzDaten.key]!=null?bestProzent[einsatzDaten.key]+' %':bestDienstgrad[einsatzDaten.key]!=null?rankName(bestDienstgrad[einsatzDaten.key]):'–'}</b>`)
 }
 
 // Wählt im Profil einen Schwierigkeitsgrad aus (l, m oder s).

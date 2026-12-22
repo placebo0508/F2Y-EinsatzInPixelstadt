@@ -14,7 +14,8 @@
    ===================================================================== */
 LEVELS.mfh = {
   key: 'mfh',
-  name: 'Mehrfamilienhaus',
+  name: 'Mehrfamilienhaus in der Kastanienallee',
+  adresse: 'Kastanienallee 28',
   stich: 'F2Y – Wohnungsbrand 2. OG, Personen vermisst',
   info: ['Rauch aus Fenster 2. OG', 'Rauchmelder im Treppenraum', 'Kind ruft am Fenster', 'Nachbarn auf der Straße', 'Brandgeruch im Treppenhaus'],
   plan: [

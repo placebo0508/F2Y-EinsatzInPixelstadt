@@ -12,7 +12,8 @@ LEVELS.keller = {
   key: 'keller',
   // Rauch staut sich im Keller: startet eine Stufe dichter und zieht nur jede zweite Runde ab
   zaeh: true,
-  name: 'Kellerbrand',
+  name: 'Mietshauskeller am Mühlweg',
+  adresse: 'Mühlweg 31',
   stich: 'F2Y – Kellerbrand Mehrfamilienhaus, Person vermisst',
   info: ['Rauch aus Kellerfenster', 'Rauch im Treppenraum', 'Hausmeister vor Ort', 'Bewohner nicht aus dem Keller zurück', 'Brandgeruch im ganzen Haus'],
   plan: [
