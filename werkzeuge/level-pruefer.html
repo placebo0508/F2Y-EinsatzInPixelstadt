@@ -17,7 +17,7 @@
       }
     <\/script>`)
     .replace(/src="js\/([^"]+)"/g, `src="js/$1?z=${zeit}"`)
-    .replace('</body>', `<script src="werkzeuge/pruefer.js?z=${zeit}"><\/script></body>`);
+    .replace('</body>', `<script src="werkzeuge/pruefer.js?z=${zeit}"><\/script><script src="werkzeuge/handspiel.js?z=${zeit}"><\/script></body>`);
   document.open();
   document.write(html);
   document.close()
