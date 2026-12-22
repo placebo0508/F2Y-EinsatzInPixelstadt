@@ -28,8 +28,9 @@
            versteck: ['umkleidekabine'] (freiwillig) Person steckt in einem dieser Möbel statt auf at
            Kinder (k 'child') verstecken sich in Möbeln aus VERSTECK (haus.js).
    zu      (freiwillig) Innentüren [x, y], die immer geschlossen (nicht abgeschlossen) starten
-   wohnungstuer, brandschutz  (freiwillig) Innentüren [x, y] dieser Türart (TUER_ARTEN in
-           regeln.js); sie starten geschlossen, alle übrigen Innentüren sind Holztüren
+   wohnungstuer, massivtuer, brandschutz  (freiwillig) Innentüren [x, y] dieser Türart (TUER_ARTEN in
+           regeln.js), alle übrigen Innentüren sind Holztüren. Brandschutztüren starten immer
+           geschlossen; andere nur, wenn sie auch in zu stehen, sonst wird es ausgelost
    fensterOffen (freiwillig) Fenster [x, y], die von Anfang an offen stehen (z. B. Parkhaus)
    lage    (freiwillig) (einsatz, wach) => Text der Lagemeldung des Einsatzleiters
    zugang  (freiwillig) z. B. 'über das Rolltor' – Auftrag des Fahrzeugführers

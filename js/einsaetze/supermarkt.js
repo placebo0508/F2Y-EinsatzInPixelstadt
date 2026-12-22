@@ -2,8 +2,8 @@
    F2Y – Feuer in Pixelstadt · einsaetze/supermarkt.js
    ---------------------------------------------------------------------
    Einsatz „Supermarkt“: Unten der Eingang mit Kassenzone, dahinter offen
-   der Verkaufsraum mit drei langen Regalreihen und Kühlregal; die Gänge
-   dazwischen sind zwei Felder breit. Hinten links das Lager, von dort geht
+   der Verkaufsraum mit Kühlregal und drei langen, frei stehenden Regalen,
+   um die man ringsherum gehen kann; die Gänge dazwischen sind zwei Felder breit. Hinten links das Lager, von dort geht
    es weiter zur kleinen Toilette; hinten rechts das Büro.
    Kassenzone, Kühlabteilung (links) und Verkaufsraum (rechts) sind ohne Wand
    verbunden: Rauch und Feuer ziehen frei hindurch, durchzünden kann jeder
@@ -71,6 +71,11 @@ LEVELS.supermarkt = {
     [6, 2],
     [11, 4]
   ],
+  // Massive Türen zu Lager und Büro
+  massivtuer: [
+    [3, 4],
+    [11, 4]
+  ],
   moebel: [
     // Lager: Kartons, Paletten, Getränke (Fenster bleiben frei)
     ['teileregal', 4, 1],
@@ -84,19 +89,19 @@ LEVELS.supermarkt = {
     ['schreibtisch', 11, 1],
     ['aktenschrank', 10, 1],
     ['stuhl', 11, 2],
-    // Verkaufsraum: Kühlregal links, drei lange Regalreihen bis an die Rückwand, dazwischen Tiefkühlware und Obst
-    ['tiefkuehltruhe', 5, 5],
-    ['obstauslage', 8, 5],
+    // Verkaufsraum: Tiefkühltruhe und Kühlregal links, drei lange Regale stehen frei
+    ['tiefkuehltruhe', 1, 5],
     ['kuehlregal', 1, 6],
-    ['verkaufsregal', 4, 5],
-    ['verkaufsregal2', 7, 5],
-    ['verkaufsregal3', 10, 5],
-    // Kassenzone: drei Kassen, Einkaufswagen, Leergutautomat, Backtheke
+    ['verkaufsregal', 4, 6],
+    ['verkaufsregal2', 7, 6],
+    ['verkaufsregal3', 10, 6],
+    // Kassenzone: drei Kassen, Einkaufswagen, Leergutautomat, Obst, Backtheke
     ['kasse', 4, 12],
     ['kasse', 7, 12],
     ['kasse', 10, 12],
     ['pfandautomat', 1, 12],
     ['einkaufswagen', 1, 14],
+    ['obstauslage', 3, 15],
     ['backtheke', 11, 15]
   ],
   truck: 4,
@@ -117,7 +122,7 @@ LEVELS.supermarkt = {
   feuer: [
     // Kühlregal, Tiefkühltruhe, Regal rechts
     ['kuehl', [[1, 9], [1, 10]], .15],
-    ['kuehl', [[5, 5], [6, 5]], .1],
+    ['kuehl', [[1, 5], [2, 5]], .1],
     ['verkauf', [[10, 9]], .15],
     // Lager: Kartons, Palette
     ['lager', [[1, 1]], .15],

@@ -9,7 +9,7 @@
    ===================================================================== */
 LEVELS.boutique = {
   key: 'boutique',
-  name: 'Boutique „Zelda“',
+  name: 'Boutique „Pixie“',
   adresse: 'Marktplatz 11',
   stich: 'F2Y – Brand Modegeschäft, Personen vermisst',
   info: brandraum => brandraum === 'verkauf'
@@ -69,6 +69,11 @@ LEVELS.boutique = {
     [9, 11],
     [9, 14],
     [5, 8]
+  ],
+  // Massive Türen zu beiden Anproben: Sie schützen die Kundschaft in den Kabinen länger
+  massivtuer: [
+    [9, 11],
+    [9, 14]
   ],
   moebel: [
     // Lager

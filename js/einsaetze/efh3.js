@@ -73,11 +73,18 @@ LEVELS.efh3 = {
     [11, 2, 11, 4, 'teppich']
   ],
   flure: ['windfang'],
-  // Schlafzimmer, Kinderzimmer und Bad starten mit geschlossener Tür: Sie liegen direkt am Wohnraum
+  // Schlafzimmer, Kinderzimmer, Bad und Hauswirtschaftsraum starten mit geschlossener, massiver Tür: Sie liegen direkt am Wohnraum
   zu: [
     [4, 4],
     [9, 4],
-    [4, 9]
+    [4, 9],
+    [9, 8]
+  ],
+  massivtuer: [
+    [4, 4],
+    [9, 4],
+    [4, 9],
+    [9, 8]
   ],
   moebel: [
     // Schlafzimmer

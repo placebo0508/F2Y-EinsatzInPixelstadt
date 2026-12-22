@@ -77,6 +77,15 @@ LEVELS.efhgarage = {
   brandschutz: [
     [8, 13]
   ],
+  // Werkraum und Küche starten mit geschlossener, massiver Tür
+  zu: [
+    [10, 11],
+    [8, 6]
+  ],
+  massivtuer: [
+    [10, 11],
+    [8, 6]
+  ],
   moebel: [
     // Schlafzimmer
     ['doppelbett', 1, 1],

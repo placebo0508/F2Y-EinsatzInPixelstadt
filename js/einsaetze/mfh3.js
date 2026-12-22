@@ -70,12 +70,19 @@ LEVELS.mfh3 = {
     [2, 3, 3, 4, 'teppich']
   ],
   flure: ['flur', 'treppenraum', 'diele'],
-  // Beide Wohnungstüren sowie Kinder- und Elternschlafzimmer beginnen geschlossen
+  // Beide Wohnungstüren, beide Wohnküchen, Kinder- und Elternschlafzimmer beginnen geschlossen
   zu: [
     [7, 8],
     [10, 8],
     [2, 6],
-    [2, 9]
+    [2, 9],
+    [6, 6],
+    [12, 6]
+  ],
+  // Massive Türen halten den Rauch länger in den Wohnküchen
+  massivtuer: [
+    [6, 6],
+    [12, 6]
   ],
   // Wohnungstüren: dichter und feuerfester als Zimmertüren
   wohnungstuer: [

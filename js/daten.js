@@ -475,7 +475,8 @@ function makeMission(kit) {
   const immerZu = new Set((LEVEL.zu || []).map(([x, y]) => kachelNr(x, y))),
     kachelSet = liste => new Set((liste || []).map(([x, y]) => kachelNr(x, y))),
     brandschutzTueren = kachelSet(LEVEL.brandschutz),
-    wohnungsTueren = kachelSet(LEVEL.wohnungstuer);
+    wohnungsTueren = kachelSet(LEVEL.wohnungstuer),
+    massiveTueren = kachelSet(LEVEL.massivtuer);
   DOORS.forEach(tuerKachel => {
     const feld = MAP[tuerKachel];
     einsatz.doors[tuerKachel] = feld.haus ? {
@@ -483,7 +484,7 @@ function makeMission(kit) {
     } : {
       st: immerZu.has(tuerKachel) || brandschutzTueren.has(tuerKachel) ? 'closed' : zufallsZahl() < .45 ? 'open' : zufallsZahl() < .85 ? 'closed' : 'locked',
       // Türart (TUER_ARTEN in regeln.js); rauchRunden zählt die Runden mit dichtem Rauch an der Tür
-      art: brandschutzTueren.has(tuerKachel) ? 'brandschutz' : wohnungsTueren.has(tuerKachel) ? 'wohnung' : 'holz',
+      art: brandschutzTueren.has(tuerKachel) ? 'brandschutz' : wohnungsTueren.has(tuerKachel) ? 'wohnung' : massiveTueren.has(tuerKachel) ? 'massiv' : 'holz',
       rauchRunden: 0,
       v: false,
       burn: 0,

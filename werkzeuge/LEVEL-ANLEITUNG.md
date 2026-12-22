@@ -21,7 +21,8 @@ Texte je Brandraum), `mfh2.js` (Wohnungen, Treppenraum), `keller.js` (verwinkelt
 - Texte: Deutsch mit echten Umlauten, kurz, glaubwürdig, keine Tipps zum Vorgehen. Spieler wird geduzt.
 - Gasflaschen: Möbel `gasflasche` oder `schweisswagen` gelten automatisch als Gasflasche und explodieren bei Feuer in
   höchstens 2 Feldern Abstand nach 6 Hitzestufen. Mit Bedacht setzen.
-- `flure`: Verkehrswege (kein Flashover). `brandschutz`, `wohnungstuer`, `zu` für besondere Türen.
+- `flure`: Verkehrswege (kein Flashover). `zu`, `massivtuer`, `wohnungstuer`, `brandschutz` für besondere Türen
+  (in dieser Reihenfolge halten sie länger): Damit lässt sich ein zu schwerer Einsatz gut entschärfen.
 
 ## Schwierigkeit (schwächste Person ohne Eingreifen, nach 6/10/14 Runden)
 Vorhandene Einsätze auf Mittel: efh 89/61/25, mfh 74/37/8, gaststaette 65/23/0, keller 90/62/24, mfh2 96/88/78.

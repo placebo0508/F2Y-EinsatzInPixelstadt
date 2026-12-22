@@ -17,6 +17,7 @@
 const TUER_ARTEN = {
   holz: { name: 'Tür', schliesst: false },
   wohnung: { name: 'Wohnungstür', schliesst: false },
+  massiv: { name: 'Massive Tür', schliesst: false },
   brandschutz: { name: 'Brandschutztür', schliesst: true }
 };
 
@@ -28,6 +29,7 @@ const TUER_ARTEN = {
 const TUER_WERTE = {
   //              Leicht         Mittel         Schwer
   holz:        { l: [3, 3, 10],  m: [0, 2, 7],   s: [0, 1, 5] },
+  massiv:      { l: [5, 4, 14],  m: [2, 3, 10],  s: [1, 2, 8] },
   wohnung:     { l: [8, 5, 18],  m: [6, 4, 15],  s: [4, 3, 12] },
   brandschutz: { l: [17, 7, 33], m: [15, 6, 30], s: [13, 5, 27] }
 };
