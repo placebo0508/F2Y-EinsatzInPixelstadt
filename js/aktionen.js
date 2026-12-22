@@ -25,7 +25,8 @@ function shout() {
 
     const waagerecht = dx > 1 ? 'rechts' : dx < -1 ? 'links' : '',
       senkrecht = dy > 1 ? 'unten' : dy < -1 ? 'oben' : '';
-    return 'von ' + [waagerecht, senkrecht].filter(Boolean).join(' ')
+    // Schräg nebenan: in keiner Richtung 2 Felder entfernt
+    return waagerecht || senkrecht ? 'von ' + [waagerecht, senkrecht].filter(Boolean).join(' ') : 'ganz nah'
   };
 
   for (const person of einsatz.persons)
@@ -42,6 +43,7 @@ function shout() {
         geantwortet = true;
         continue
       }
+      if (!lebt(person)) continue;
       say('tf', `„Feuerwehr! Ist hier jemand?“ – Ein Kind weint leise, ungefähr ${richtung(einsatz.tf,versteck)}.`);
       einsatz.call = {
         to: versteck,
@@ -80,10 +82,10 @@ function search(moebel) {
     person.i = plaetze[0] ?? einsatz.tm;
     person.found = true;
 
-    // Bewusstlose Erwachsene liegen danach neben dem Versteck und müssen getragen werden
-    if (person.k !== 'child' && (!person.awake || person.hp < 250)) {
+    // Bewusstlose Erwachsene und Kinder ohne Lebenszeichen liegen danach neben dem Versteck und müssen getragen werden
+    if (person.k === 'child' ? !lebt(person) : !person.awake || person.hp < 250) {
       person.st = 'lying';
-      say('tf', `${VERSTECK[moebelArt]} liegt eine bewusstlose Person! Der Trupp zieht sie heraus.`);
+      say('tf', `${VERSTECK[moebelArt]} liegt ${person.k === 'child' ? 'ein Kind' : 'eine Person'}, ${lebt(person) ? 'bewusstlos' : 'ohne Lebenszeichen'}! Der Trupp zieht ${person.k === 'child' ? 'es' : 'sie'} heraus.`);
       GERAEUSCHE.ok();
       return
     }
@@ -566,7 +568,8 @@ function leineEinholen() {
 // Verlängert den Schlauch bis zum Standort, nimmt das Rohr in die Hand und leert den Leinenverlauf.
 function pickNozzle() {
   const einsatz = ZUSTAND.m;
-  if (einsatz.tf !== einsatz.noz) einsatz.hose.push(einsatz.tf);
+  einsatz.hose = leitungNachziehen(einsatz.hose, einsatz.tf);
+  if (hoseLen() < einsatz.maxHose) einsatz.hoseEnd = false;
   einsatz.nozzle = true;
   einsatz.noz = -1;
 
@@ -576,6 +579,16 @@ function pickNozzle() {
     say('tf', 'Strahlrohr wieder in der Hand, Leine eingeholt.')
   }
 }
+
+// Das abgelegte Strahlrohr am Schlauch zu sich heranziehen, wenn es zu weit weg oder im Feuer liegt.
+// Der Schlauch reicht danach nur noch bis zum Trupp; aufgenommen wird es wie sonst auch.
+function strahlrohrHeranziehen() {
+  pickNozzle();
+  say('tm', '„Ich ziehe das Strahlrohr am Schlauch heran … hab es!“')
+}
+
+// Knopf zum Aufnehmen des Strahlrohrs; vom Nachbarfeld aus nur, wenn der Schlauch so weit reicht.
+const strahlrohrKnopf = () => aktionsKnopf('Strahlrohr aufnehmen', 1, 1, pickNozzle, leitungNachziehen(ZUSTAND.m.hose, ZUSTAND.m.tf).length - 1 > ZUSTAND.m.maxHose ? 'Schlauch zu Ende – geh auf das Feld mit dem Strahlrohr' : '');
 
 // Die Katze einfangen, damit der Truppmann sie trägt.
 // Setzt den Zustand der Katze auf „getragen“ und spielt das Miauen ab.
@@ -623,19 +636,21 @@ function fanOff() {
 // Setzt alle, die draußen oder nah genug am Truppführer draußen sind, auf „gerettet“ und meldet, wenn alle Ziele erreicht sind.
 function rescue() {
   const einsatz = ZUSTAND.m;
+  // Meldung zur übergebenen Person: Lob nur, wenn sie noch lebt
+  const uebergeben = person => {
+    say('ff', !lebt(person) ? `${person.k === 'child' ? 'Das Kind' : 'Die Person'} ist beim Rettungsdienst, zeigt aber keine Lebenszeichen mehr. Ihr habt getan, was ihr konntet.` : person.k === 'child' && person.st === 'follow' ? 'Das Kind ist draußen und in Sicherheit!' : 'Person ist beim Rettungsdienst. Gut gemacht!');
+    if (lebt(person)) GERAEUSCHE.ok();
+    person.st = 'out'
+  };
   if (einsatz.carry >= 0 && isOut(einsatz.tf)) {
-    einsatz.persons[einsatz.carry].st = 'out';
-    einsatz.carry = -1;
-    say('ff', 'Person ist beim Rettungsdienst. Gut gemacht!');
-    GERAEUSCHE.ok()
+    uebergeben(einsatz.persons[einsatz.carry]);
+    einsatz.carry = -1
   }
 
   einsatz.fol = einsatz.fol.filter(index => {
     const person = einsatz.persons[index];
     if (isOut(person.i) || (isOut(einsatz.tf) && kachelAbstand(person.i, einsatz.tf) <= 2)) {
-      person.st = 'out';
-      say('ff', person.k === 'child' ? 'Das Kind ist draußen und in Sicherheit!' : 'Person ist beim Rettungsdienst. Gut gemacht!');
-      GERAEUSCHE.ok();
+      uebergeben(person);
       return false
     }
     return true
@@ -649,7 +664,21 @@ function rescue() {
 
   if (!einsatz.allSaid && einsatz.persons.every(person => person.st === 'out') && (!einsatz.cat || einsatz.cat.st !== 'carried') && !einsatz.fire.some(Boolean) && isOut(einsatz.tf)) {
     einsatz.allSaid = true;
-    say('ff', 'Alle Ziele erreicht! Meldet euch ab: Einsatz beenden.')
+    const tote = einsatz.persons.filter(person => !lebt(person)).length;
+    say('ff', tote ? `Feuer aus, alle Personen sind draußen. Für ${tote === 1 ? 'eine' : tote} kam die Hilfe zu spät. Meldet euch ab: Einsatz beenden.` : 'Alle Ziele erreicht! Meldet euch ab: Einsatz beenden.')
+  }
+}
+
+// Geführte Personen das letzte Stück allein hinausgehen lassen, wenn der Trupp schon draußen steht.
+// Wer höchstens 6 Felder ohne Feuer bis ins Freie hat, kommt am Rundenende heraus; rescue() übergibt ihn danach.
+function begleiteteHinaus() {
+  const einsatz = ZUSTAND.m;
+  if (!isOut(einsatz.tf)) return;
+  for (const personNr of einsatz.fol) {
+    const person = einsatz.persons[personNr];
+    if (isOut(person.i)) continue;
+    const weg = breitensuche(person.i, isOut, kachel => isOut(kachel) || (walkable(kachel) && !einsatz.fire[kachel]));
+    if (weg && weg.length <= 6) person.i = weg[weg.length - 1]
   }
 }
 
@@ -765,6 +794,7 @@ function endRound() {
 
   if (offLine()) einsatz.pen.regel = (einsatz.pen.regel | 0) + 1;
   fireRule();
+  begleiteteHinaus();
 
   const restAp = einsatz.ap;
   airUse((restAp >= 3 ? 1 : 2) + breathBase());
@@ -1361,13 +1391,13 @@ function fensterStandorte(fenster) {
 // Einen „Hierhin gehen“-Knopf für den kürzesten Weg zu einer der angegebenen Kacheln bauen
 // (für Ziele, die man nicht selbst betreten kann, z. B. Türen, Möbel, Fenster, Feuer).
 // hin: 1 markiert ihn, damit kachelAktionen() ihn weglässt, wenn es schon den normalen Geh-Knopf gibt.
-// Sucht per dijkstra() den Weg, simuliert ihn und liefert einen Knopf mit Kosten oder Sperrgrund (null, wenn man schon dort steht).
+// Sucht per truppWeg() den Weg, simuliert ihn und liefert einen Knopf mit Kosten oder Sperrgrund (null, wenn man schon dort steht).
 function hingehenKnopf(kacheln) {
   const einsatz = ZUSTAND.m,
     zielMenge = new Set(kacheln.filter(canWalk));
   if (zielMenge.has(einsatz.tf)) return null;
 
-  const ergebnis = dijkstra(einsatz.tf, kachel => zielMenge.has(kachel));
+  const ergebnis = truppWeg(kachel => zielMenge.has(kachel));
   if (!ergebnis) return {
     l: 'Hierhin gehen',
     hin: 1,
@@ -1622,13 +1652,13 @@ function kachelAktionen() {
     }
   } else if (einsatz.nozzle && feld.t === 'floor' && sichtbar && kachel !== einsatz.tf && reach(kachel)) knoepfe.push(aktionsKnopf('Sprühstoß: Raum kühlen', 1, 2, () => spray(feld.room, false, kachel)));
 
-  if (!einsatz.nozzle && kachel === einsatz.noz && (nebenan || kachel === einsatz.tf)) knoepfe.push(aktionsKnopf('Strahlrohr aufnehmen', 1, 1, pickNozzle));
+  if (!einsatz.nozzle && kachel === einsatz.noz && (nebenan || kachel === einsatz.tf)) knoepfe.push(strahlrohrKnopf());
 
   return knoepfe
 }
 
 // Die Handlungen zusammenstellen, die immer gehen: rufen, Wärmebild, Strahlrohr, Funk, Runde und Einsatz beenden.
-// Legt je nach Ausrüstung und Lage die Knöpfe an; „Einsatz beenden“ im Haus erst nach einer Rückfrage (zweites Antippen).
+// Legt je nach Ausrüstung und Lage die Knöpfe an; „Einsatz beenden“ erst nach einer Rückfrage, wenn noch jemand im Haus ist (zweites Antippen).
 function dauerAktionen() {
   if (ZUSTAND.sim) return simGlobals();
 
@@ -1671,7 +1701,8 @@ function dauerAktionen() {
     },
     dis: ''
   });
-  else if (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz)) knoepfe.push(aktionsKnopf('Strahlrohr aufnehmen', 1, 1, pickNozzle));
+  else if (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz)) knoepfe.push(strahlrohrKnopf());
+  else if (einsatz.noz >= 0 && einsatz.carry < 0 && !UEBUNG.aktiv && lineDist(einsatz.tf, einsatz.hose, []) <= 1) knoepfe.push(aktionsKnopf('Strahlrohr heranziehen', 2, 3, strahlrohrHeranziehen));
 
   if (einsatz.kit.leine && !einsatz.leineOn && !einsatz.nozzle && (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz))) knoepfe.push(aktionsKnopf('Leine anschlagen', 2, 1, () => tieLeine()));
   // Am Anschlagpunkt (Strahlrohr oder Tür) lässt sich die Leine wieder einholen
@@ -1709,18 +1740,22 @@ function dauerAktionen() {
   });
 
   // Immer ganz unten: Einsatz beenden. Im Haus erst nach einer Rückfrage (zweites Antippen).
-  const rueckfrageAktiv = !draussen && einsatz.quitArm != null && einsatz.quitArm === einsatz.batch;
+  // Ebenso, wenn der Trupp zwar draußen ist, eine geführte Person aber noch im Haus.
+  const begleitetDrin = draussen && einsatz.fol.length > 0,
+    sofortEnde = draussen && !begleitetDrin,
+    werDrin = begleitetDrin ? 'Geführte Person ist noch im Haus' : 'Trupp ist noch im Haus';
+  const rueckfrageAktiv = !sofortEnde && einsatz.quitArm != null && einsatz.quitArm === einsatz.batch;
   knoepfe.push({
     l: rueckfrageAktiv ? 'Wirklich beenden?' : 'Einsatz beenden',
     ap: 0,
     go: 1,
     fn: () => {
-      if (draussen || rueckfrageAktiv) return endMission();
+      if (sofortEnde || rueckfrageAktiv) return endMission();
       einsatz.quitArm = einsatz.batch;
       ui()
     },
     cls: 'yel wide',
-    note: draussen ? 'Bericht' : rueckfrageAktiv ? 'Nochmal tippen · Trupp ist noch im Haus' : 'Abbruch · Trupp ist noch im Haus'
+    note: sofortEnde ? 'Bericht' : `${rueckfrageAktiv ? 'Nochmal tippen' : 'Abbruch'} · ${werDrin}`
   });
 
   return knoepfe

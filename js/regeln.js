@@ -277,6 +277,18 @@ const ventRoom = (raum, luftstrom) => RAUM_FENSTER[raum].some(fenster => ZUSTAND
 // Zählt die Kacheln des Schlauchwegs ohne die Startkachel.
 const hoseLen = () => ZUSTAND.m.hose.length - 1;
 
+// Zieht Schlauch oder Leine zur Kachel ziel nach und liefert den neuen Verlauf.
+// Die Leitung bleibt straff: Kommt der Trupp wieder neben einen früheren Abschnitt, geht es von dort direkt weiter.
+// So entstehen auf dem Rückweg keine Schleifen, auch wenn er nicht genau den Hinweg nimmt.
+function leitungNachziehen(leitung, ziel) {
+  const stelle = leitung.findIndex(kachel => kachel === ziel || nachbarKacheln(kachel).includes(ziel));
+  if (stelle < 0) return [...leitung, ziel];
+  return leitung[stelle] === ziel ? leitung.slice(0, stelle + 1) : [...leitung.slice(0, stelle + 1), ziel]
+}
+
+// Prüft, ob eine Person noch lebt (Zustand gerundet über 0 %, so wie im Bericht).
+const lebt = person => Math.round(person.hp / 5) > 0;
+
 // Liefert den Grund-Luftverbrauch durchs Gewicht der Ausrüstung.
 // Je volle 12,5 kg kommt 1 bar pro Runde dazu.
 const breathBase = () => Math.floor(weight(ZUSTAND.m.kit) / 12.5);
@@ -633,6 +645,7 @@ function weltRunde(silent) {
   // Kontamination: Bodenkacheln, die durch den Trupp (offene Tür, Lüfter) dichten Rauch bekommen haben
   einsatz.kont = einsatz.kont || {};
   einsatz.kontRaum = einsatz.kontRaum || {};
+  const neueKontRaeume = [];
   let neuKontaminiert = false;
   for (let i = 0; i < KACHEL_ANZAHL; i++) {
     if (!rauch[i]) {
@@ -642,10 +655,15 @@ function weltRunde(silent) {
     const raum = MAP[i].room;
     if (!ursache[i] || einsatz.kont[i] || rauch[i] < 2 || rauchStart[i] >= 2 || MAP[i].t !== 'floor' || !raum || raum === einsatz.fireRoom || brandRaeume.has(raum)) continue;
     einsatz.kont[i] = ursache[i];
-    if (!einsatz.kontRaum[raum]) einsatz.kontRaum[raum] = ursache[i];
+    if (!einsatz.kontRaum[raum]) {
+      einsatz.kontRaum[raum] = ursache[i];
+      neueKontRaeume.push(raum)
+    }
     neuKontaminiert = true
   }
   if (neuKontaminiert) neuZeichnen();
+  // Jeder Raum zählt einmal als Strafe im Bericht, deshalb auch einmal melden
+  if (neueKontRaeume.length && !silent && !ZUSTAND.sim && !UEBUNG.aktiv) say('ff', `Kontamination: Durch ${neueKontRaeume.some(raum => einsatz.kontRaum[raum] === KONT_LUEFTER) ? 'den Lüfter' : 'die offene Tür'} zieht dichter Rauch weiter, jetzt auch ${neueKontRaeume.map(raum => RAUM_NAME_IN[raum] || RAUM_NAME[raum]).join(' und ')}. (−${KONT_PUNKTE * neueKontRaeume.length} Punkte)`);
 
   // Personen verlieren im Rauch und am Feuer Gesundheit, Gehende brechen ggf. zusammen
   einsatz.persons.forEach(person => {
@@ -658,7 +676,8 @@ function weltRunde(silent) {
     if (einsatz.fire[ort] || nachbarKacheln(ort).some(nachbar => einsatz.fire[nachbar])) schaden += 40;
     person.hp = Math.max(0, person.hp - schaden);
 
-    if (!silent && (person.st === 'crouch' || (person.st === 'follow' && person.k !== 'child')) && person.hp < 250) {
+    // Kinder halten sich am Trupp fest, bis sie gar nicht mehr können
+    if (!silent && (person.st === 'crouch' || person.st === 'follow') && (person.st === 'follow' && person.k === 'child' ? !lebt(person) : person.hp < 250)) {
       const personNr = einsatz.persons.indexOf(person);
       einsatz.fol = einsatz.fol.filter(nr => nr !== personNr);
       person.st = 'lying';
@@ -946,10 +965,43 @@ function dijkstra(von, istZiel) {
   }
 }
 
+// Reicht der Schlauch für den ganzen Weg? Zieht ihn dazu probeweise Feld für Feld nach.
+function schlauchReicht(weg) {
+  const einsatz = ZUSTAND.m;
+  let schlauch = einsatz.hose;
+  return weg.every(kachel => {
+    const neu = leitungNachziehen(schlauch, kachel),
+      passt = neu.length - 1 <= einsatz.maxHose || neu.length <= schlauch.length;
+    schlauch = neu;
+    return passt
+  })
+}
+
+// Findet den Weg des Trupps zu einer Kachel, für die istZiel(kachel) wahr ist; liefert { path } oder null.
+// Nimmt den kürzesten Weg. Reicht mit Strahlrohr der Schlauch dafür nicht, geht es erst am Schlauch zurück
+// und von der ersten passenden Stelle aus weiter. Gibt es auch so keinen Weg, bleibt es beim kürzesten.
+function truppWeg(istZiel) {
+  const einsatz = ZUSTAND.m,
+    kuerzester = dijkstra(einsatz.tf, istZiel);
+  if (!kuerzester || !einsatz.nozzle || schlauchReicht(kuerzester.path)) return kuerzester;
+
+  const zurueck = [];
+  for (let i = einsatz.hose.length - 2; i >= 0; i--) {
+    const kachel = einsatz.hose[i];
+    if (!canWalk(kachel)) break;
+    zurueck.push(kachel);
+    if (istZiel(kachel)) return { path: zurueck };
+    const rest = dijkstra(kachel, istZiel);
+    // Kein Feld doppelt: Das automatische Laufen findet seine Stelle über die Kachelnummer
+    if (rest && !rest.path.some(feld => zurueck.includes(feld)) && schlauchReicht([...zurueck, ...rest.path])) return { path: [...zurueck, ...rest.path] }
+  }
+  return kuerzester
+}
+
 // Liefert den Weg vom Truppführer zur Zielkachel.
-// Ruft dijkstra mit genau dieser Kachel als Ziel auf.
+// Ruft truppWeg mit genau dieser Kachel als Ziel auf.
 const findPath = ziel => {
-  const ergebnis = dijkstra(ZUSTAND.m.tf, kachel => kachel === ziel);
+  const ergebnis = truppWeg(kachel => kachel === ziel);
 
   return ergebnis && ergebnis.path
 };
@@ -997,8 +1049,8 @@ function wegProbelauf(weg) {
     luft = 0,
     schritte = 0,
     grund = '';
-  const schlauch = einsatz.hose.slice(),
-    leine = einsatz.leine.slice();
+  let schlauch = einsatz.hose,
+    leine = einsatz.leine;
 
   for (const kachel of weg) {
     const [apKosten, luftBasis] = stepCost(kachel);
@@ -1009,21 +1061,18 @@ function wegProbelauf(weg) {
     }
 
     if (einsatz.nozzle) {
-      if (schlauch.length >= 2 && kachel === schlauch[schlauch.length - 2]) {
-        schlauch.pop();
-        luftFaktor = 3
-      } else {
-        if (schlauch.length - 1 >= einsatz.maxHose) {
-          grund = `Schlauch zu Ende (${einsatz.maxHose} m)`;
-          break
-        }
-        schlauch.push(kachel);
-        const schlauchLaenge = schlauch.length - 1;
-        luftFaktor = Math.min(3, luftBasis + (schlauchLaenge >= 45 ? 2 : schlauchLaenge > 15 ? 1 : 0))
+      const neu = leitungNachziehen(schlauch, kachel),
+        schlauchLaenge = neu.length - 1;
+      if (schlauchLaenge > einsatz.maxHose && neu.length > schlauch.length) {
+        grund = `Schlauch zu Ende (${einsatz.maxHose} m)`;
+        break
       }
+      // Schlauch einholen strengt mehr an als vorgehen
+      luftFaktor = neu.length < schlauch.length ? 3 : Math.min(3, luftBasis + (schlauchLaenge >= 45 ? 2 : schlauchLaenge > 15 ? 1 : 0));
+      schlauch = neu
     } else if (!isOut(kachel) && einsatz.leineOn) {
-      if (leine.length >= 2 && kachel === leine[leine.length - 2]) leine.pop();
-      else if (leine.length - 1 < LEINE_LAENGE) leine.push(kachel)
+      const neu = leitungNachziehen(leine, kachel);
+      if (neu.length - 1 <= LEINE_LAENGE) leine = neu
     }
 
     restAp -= apKosten;
@@ -1061,12 +1110,12 @@ function schrittAusfuehren(ziel) {
   let luftFaktor = luftBasis;
 
   if (einsatz.nozzle) {
-    if (einsatz.hose.length >= 2 && ziel === einsatz.hose[einsatz.hose.length - 2]) {
-      einsatz.hose.pop();
+    const vorher = einsatz.hose.length;
+    einsatz.hose = leitungNachziehen(einsatz.hose, ziel);
+    if (einsatz.hose.length < vorher) {
       luftFaktor = 3;
       if (hoseLen() < einsatz.maxHose) einsatz.hoseEnd = false
     } else {
-      einsatz.hose.push(ziel);
       const schlauchLaenge = hoseLen();
       einsatz.hoseMax = Math.max(einsatz.hoseMax | 0, schlauchLaenge);
       luftFaktor = Math.min(3, luftBasis + (schlauchLaenge >= 45 ? 2 : schlauchLaenge > 15 ? 1 : 0));
@@ -1077,8 +1126,8 @@ function schrittAusfuehren(ziel) {
       }
     }
   } else if (einsatz.leineOn && !isOut(ziel)) {
-    if (einsatz.leine.length >= 2 && ziel === einsatz.leine[einsatz.leine.length - 2]) einsatz.leine.pop();
-    else if (einsatz.leine.length - 1 < LEINE_LAENGE) einsatz.leine.push(ziel)
+    const neu = leitungNachziehen(einsatz.leine, ziel);
+    if (neu.length - 1 <= LEINE_LAENGE) einsatz.leine = neu
   }
 
   einsatz.ap -= apKosten;
@@ -1137,7 +1186,7 @@ function lineCheck() {
   const einsatz = ZUSTAND.m,
     verstoss = offLine();
 
-  if (verstoss && !einsatz.offWas) say('warn', 'Mehr als 3 Felder vom Strahlrohr entfernt und nicht am Schlauch oder an der Leine – Verstoß gegen die Einsatzregeln! (−100 Punkte je Runde)');
+  if (verstoss && !einsatz.offWas) say('warn', 'Mehr als 3 Felder vom Strahlrohr entfernt und nicht am Schlauch oder an der Leine – Verstoß gegen die Einsatzregeln! (−50 Punkte je Runde)');
   einsatz.offWas = verstoss
 }
 

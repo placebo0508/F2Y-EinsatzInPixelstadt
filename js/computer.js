@@ -100,7 +100,7 @@ function botGehe(ziele, gedanke) {
   BOT.schlauchEnde = false;
   if (zielMenge.has(einsatz.tf) || !zielMenge.size) return 0;
 
-  const weg = dijkstra(einsatz.tf, kachel => zielMenge.has(kachel));
+  const weg = truppWeg(kachel => zielMenge.has(kachel));
   if (!weg) return 0;
 
   const probelauf = wegProbelauf(weg.path);

@@ -99,7 +99,7 @@ function infoZeileText() {
   }
 
   const person = personAt(kachel);
-  if (person && einsatz.vis[kachel]) return `<b>${person.k==='child'?'Kind':(person.n||'Person')+(person.st==='lying'?', bewusstlos':person.st==='crouch'?', ansprechbar':', folgt dem Trupp')}</b>${person.hood?' · mit Fluchthaube':''} · Zustand ${Math.round(person.hp/5)} %${rauchText}`;
+  if (person && einsatz.vis[kachel]) return `<b>${person.k==='child'?'Kind'+(lebt(person)?'':', keine Lebenszeichen'):(person.n||'Person')+(!lebt(person)?', keine Lebenszeichen':person.st==='lying'?', bewusstlos':person.st==='crouch'?', ansprechbar':', folgt dem Trupp')}</b>${person.hood?' · mit Fluchthaube':''} · Zustand ${Math.round(person.hp/5)} %${rauchText}`;
   if (einsatz.cat && einsatz.cat.i === kachel && einsatz.cat.st === 'free' && einsatz.vis[kachel]) return einsatz.cat.erwaehnt ? `<b>${katzenName(einsatz.cat)}</b> · schwarze Katze, flink und verängstigt` : '<b>Katze</b> · schwarz, flink und verängstigt';
 
   if (feld.f >= 0) {
@@ -131,8 +131,9 @@ function ui() {
   }
 
   const anzahlPersonen = einsatz.persons.length,
-    gerettet = einsatz.persons.filter(person => person.st === 'out').length;
-  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Zus. Trupp</span><b>${({ready:'bereit',in:'geht vor',carry:'rettet',home:'kommt zurück',used:'war im Einsatz'})[einsatz.rt.st]}</b>`:''}`;
+    gerettet = einsatz.persons.filter(person => person.st === 'out' && lebt(person)).length,
+    tot = einsatz.persons.filter(person => person.st === 'out' && !lebt(person)).length;
+  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}${tot ? ` · ${tot} tot` : ''}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Zus. Trupp</span><b>${({ready:'bereit',in:'geht vor',carry:'rettet',home:'kommt zurück',used:'war im Einsatz'})[einsatz.rt.st]}</b>`:''}`;
   $('pips').innerHTML = Array.from({
     length: 9
   }, (_, stelle) => `<i class="${stelle<einsatz.ap?'on':''}"></i>`).join('');
