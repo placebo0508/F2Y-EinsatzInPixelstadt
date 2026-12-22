@@ -1047,7 +1047,7 @@ h3 {
   }
 
   .kv {
-    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(min-content, 1fr) auto minmax(min-content, 1fr);
     gap: 1px 8px;
     font-size: 13px
   }
