@@ -31,6 +31,17 @@ function shout() {
   for (const person of einsatz.persons)
     if (person.st === 'hidden') {
       const versteck = ersteMoebelKachel(person.furn);
+      if (person.k !== 'child') {
+        // Erwachsene in einem Versteck (Umkleidekabine) antworten nur, wenn sie wach sind
+        if (!person.awake || person.hp < 250) continue;
+        say('tf', `„Hilfe! Ich bin ${VERSTECK[MOEBEL_LISTE[person.furn][0]].replace(/^I/, 'i')}!“ – ruft eine Person, ungefähr ${richtung(einsatz.tf,versteck)}.`);
+        einsatz.call = {
+          to: versteck,
+          r: einsatz.round
+        };
+        geantwortet = true;
+        continue
+      }
       say('tf', `„Feuerwehr! Ist hier jemand?“ – Ein Kind weint leise, ungefähr ${richtung(einsatz.tf,versteck)}.`);
       einsatz.call = {
         to: versteck,
@@ -56,7 +67,7 @@ function shout() {
   if (!geantwortet) say('tf', '„Feuerwehr! Ist hier jemand?“ – Keine Antwort.')
 }
 
-// Ein Möbelstück durchsuchen, ob sich dort das versteckte Kind befindet.
+// Ein Möbelstück durchsuchen, ob sich dort jemand versteckt (Kind oder Erwachsener in einer Umkleidekabine).
 // Merkt das Möbel als durchsucht und stellt ein gefundenes Kind auf das nächste freie Nachbarfeld, von wo es dem Trupp folgt.
 function search(moebel) {
   const einsatz = ZUSTAND.m,
@@ -67,11 +78,19 @@ function search(moebel) {
   if (person) {
     const plaetze = [...new Set(alleMoebelKacheln(moebel).flatMap(nachbarKacheln))].filter(kachel => canWalk(kachel) && kachel !== einsatz.tf && !personAt(kachel)).sort((a, b) => kachelAbstand(a, einsatz.tf) - kachelAbstand(b, einsatz.tf));
     person.i = plaetze[0] ?? einsatz.tm;
-    person.st = 'follow';
     person.found = true;
+
+    // Bewusstlose Erwachsene liegen danach neben dem Versteck und müssen getragen werden
+    if (person.k !== 'child' && (!person.awake || person.hp < 250)) {
+      person.st = 'lying';
+      say('tf', `${VERSTECK[moebelArt]} liegt eine bewusstlose Person! Der Trupp zieht sie heraus.`);
+      GERAEUSCHE.ok();
+      return
+    }
+    person.st = 'follow';
     einsatz.fol.push(einsatz.persons.indexOf(person));
 
-    say('tf', `${VERSTECK[moebelArt]} kauert ein Kind! Es hält sich am Trupp fest und folgt.`);
+    say('tf', person.k === 'child' ? `${VERSTECK[moebelArt]} kauert ein Kind! Es hält sich am Trupp fest und folgt.` : `${VERSTECK[moebelArt]} kauert eine Person! Sie hält sich am Trupp fest und folgt.`);
     GERAEUSCHE.ok()
   } else say('tf', `${VERSTECK[moebelArt]}: niemand.`)
 }

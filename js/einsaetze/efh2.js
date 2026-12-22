@@ -11,6 +11,7 @@
 LEVELS.efh2 = {
   key: 'efh2',
   name: 'Einfamilienhaus am Lindenweg',
+  adresse: 'Lindenweg 5',
   stich: 'F2Y – Wohnhausbrand, Personen vermisst',
   info: ['Rauch aus Fenster', 'Rauchmelder ausgelöst', 'Nachbar hört Hilferufe', 'Rauch aus dem Hauswirtschaftsraum', 'Brandgeruch in der Nachbarschaft'],
   plan: [
@@ -61,13 +62,13 @@ LEVELS.efh2 = {
   flure: ['flur'],
   moebel: [
     // Schlafzimmer
-    ['doppelbett', 1, 1],
-    ['schrank', 3, 1],
-    ['nachttisch', 3, 2],
+    ['doppelbettlinks', 1, 1],
+    ['schrankrechts', 4, 1],
+    ['nachttisch', 1, 3],
     // Kinderzimmer
-    ['schrank', 6, 1],
-    ['spielkiste', 8, 1],
-    ['bett', 9, 1],
+    ['schranklinks', 6, 1],
+    ['spielkiste', 9, 2],
+    ['bettrechts', 8, 1],
     ['schreibtisch', 8, 3],
     // Bad
     ['wanne', 11, 1],
@@ -116,7 +117,7 @@ LEVELS.efh2 = {
     ['schlaf', [[1, 1]], .1]
   ],
   leute: [
-    [4, 2],
+    [4, 3],
     [7, 2],
     [11, 2],
     [2, 5],

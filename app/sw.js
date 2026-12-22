@@ -1,7 +1,7 @@
 // Offline-Speicher der App-Version: legt beim ersten Besuch alle Spieldateien ab und liefert sie danach ohne Internet aus.
 // VERSION und DATEIEN schreibt app/app-bauen.py; eine neue VERSION lädt beim nächsten Öffnen alles neu.
 
-const VERSION = 'ba784aa3dc';
+const VERSION = '8d433c4090';
 const DATEIEN = [
   "../js/abzeichen.js",
   "../js/aktionen.js",
@@ -9,15 +9,30 @@ const DATEIEN = [
   "../js/computer.js",
   "../js/daten.js",
   "../js/dienstgrade.js",
+  "../js/einsaetze/baumarkt.js",
+  "../js/einsaetze/boutique.js",
   "../js/einsaetze/efh.js",
   "../js/einsaetze/efh2.js",
+  "../js/einsaetze/efh3.js",
+  "../js/einsaetze/efhgarage.js",
+  "../js/einsaetze/fitness.js",
   "../js/einsaetze/gaststaette.js",
   "../js/einsaetze/keller.js",
+  "../js/einsaetze/keller2.js",
   "../js/einsaetze/mfh.js",
   "../js/einsaetze/mfh2.js",
+  "../js/einsaetze/mfh3.js",
+  "../js/einsaetze/mfh4.js",
+  "../js/einsaetze/parkhaus.js",
+  "../js/einsaetze/supermarkt.js",
   "../js/einsaetze/werkstatt.js",
   "../js/haus.js",
   "../js/oberflaeche.js",
+  "../js/objekte-freizeit.js",
+  "../js/objekte-haeuser.js",
+  "../js/objekte-handel.js",
+  "../js/objekte-technik.js",
+  "../js/objekte-wohnungen.js",
   "../js/objekte.js",
   "../js/regeln.js",
   "../js/sprites.js",

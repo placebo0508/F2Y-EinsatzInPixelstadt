@@ -10,6 +10,7 @@
      MAP    für jede Kachel {t: Typ, ch, room, fl: Boden, f: Möbelnummer oder -1}
      DOORS, WINS        alle Türen und Fenster (Kachelnummern)
      RAUM_KACHELN, RAUM_TUEREN, RAUM_FENSTER   je Raum: Kacheln, Türen, Fenster
+     RAUM_ZONE                                 je Raum: alle ohne Tür verbundenen Räume (mit ihm selbst)
      RAUM_NAME, RAUM_NAME_IN, RAUM_NAME_ZU        Raumnamen: „Küche“, „in der Küche“, „zur Küche“
      RAUM_BODEN                 Bodenbelag je Raum
      MOEBEL_LISTE                Möbel [Art, x, y]
@@ -28,13 +29,28 @@ const VERSTECK = {
   bett: 'Unter dem Bett',
   doppelbett: 'Unter dem Doppelbett',
   schrank: 'Im Kleiderschrank',
+  // Seitlich stehende Varianten (objekte.js)
+  bettlinks: 'Unter dem Bett',
+  bettrechts: 'Unter dem Bett',
+  doppelbettlinks: 'Unter dem Doppelbett',
+  doppelbettrechts: 'Unter dem Doppelbett',
+  schranklinks: 'Im Kleiderschrank',
+  schrankrechts: 'Im Kleiderschrank',
   wanne: 'In der Badewanne',
-  dusche: 'In der Dusche'
+  dusche: 'In der Dusche',
+  umkleidekabine: 'In der Umkleidekabine'
+};
+
+// Verstecke, in denen nur Erwachsene sein können (personen.versteck in den Einsatzdateien), nie ein Kind
+const NUR_ERWACHSENE = {
+  umkleidekabine: 1
 };
 
 // Hohe Möbel, die beim Zeichnen über die Kachel darüber ragen
 const HOHE_MOEBEL = {
   schrank: 1,
+  schranklinks: 1,
+  schrankrechts: 1,
   regal: 1,
   kuehlschrank: 1
 };
@@ -66,6 +82,7 @@ let LEVEL = null,
   WINS = [],
   RAUM_KACHELN = {},
   RAUM_TUEREN = {},
+  RAUM_ZONE = {},
   RAUM_FENSTER = {},
   RAUM_NAME = {},
   RAUM_NAME_IN = {},
@@ -185,6 +202,19 @@ function useLevel(key) {
     if (FLACH[art]) return;
     for (let dy = 0; dy < MOEBEL[art].h; dy++)
       for (let dx = 0; dx < MOEBEL[art].w; dx++) MAP[kachelNr(x + dx, y + dy)].f = moebelNr
+  });
+
+  // Räume ohne Tür dazwischen (z. B. offene Küche am Wohnzimmer) bilden zusammen eine Zone
+  RAUM_ZONE = {};
+  for (const raum in RAUM_NAME) RAUM_ZONE[raum] = [raum];
+  MAP.forEach((feld, kachel) => {
+    if (!feld.room) return;
+    for (const nachbar of nachbarKacheln(kachel)) {
+      const anderer = MAP[nachbar].room;
+      if (!anderer || RAUM_ZONE[feld.room].includes(anderer)) continue;
+      const zone = RAUM_ZONE[feld.room].concat(RAUM_ZONE[anderer]);
+      zone.forEach(raum => RAUM_ZONE[raum] = zone)
+    }
   });
 
   // Türen und Fenster sammeln; je Raum Kacheln, Türen, Fenster

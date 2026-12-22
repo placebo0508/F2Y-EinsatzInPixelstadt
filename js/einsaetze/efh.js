@@ -25,15 +25,20 @@
             (mech, azubi, koch, gast, gast2, nachbar), n: Bezeichnung, at: [[x,y]…]
             mögliche Plätze, wach: Anteil ansprechbar (0–1), flieht: rettet sich
             selbst, wenn der Weg frei ist, schwer: nur auf Schwer}
+           versteck: ['umkleidekabine'] (freiwillig) Person steckt in einem dieser Möbel statt auf at
            Kinder (k 'child') verstecken sich in Möbeln aus VERSTECK (haus.js).
    zu      (freiwillig) Innentüren [x, y], die immer geschlossen (nicht abgeschlossen) starten
-   wohnungstuer, brandschutz  (freiwillig) Innentüren [x, y] dieser Türart (TUER_ARTEN in
-           regeln.js); sie starten geschlossen, alle übrigen Innentüren sind Holztüren
+   wohnungstuer, massivtuer, brandschutz  (freiwillig) Innentüren [x, y] dieser Türart (TUER_ARTEN in
+           regeln.js), alle übrigen Innentüren sind Holztüren. Brandschutztüren starten immer
+           geschlossen; andere nur, wenn sie auch in zu stehen, sonst wird es ausgelost
+   fensterOffen (freiwillig) Fenster [x, y], die von Anfang an offen stehen (z. B. Parkhaus)
    lage    (freiwillig) (einsatz, wach) => Text der Lagemeldung des Einsatzleiters
    zugang  (freiwillig) z. B. 'über das Rolltor' – Auftrag des Fahrzeugführers
    nbName  (freiwillig) wer den Satz nb sagt, sonst „Nachbarin“
    Gasflaschen: Möbel gasflasche oder schweisswagen gelten automatisch als Gasflasche.
    katze   Räume, in denen die Katze sein darf
+   name    Anzeigename, enthält die Straße oder den Namen des Betriebs · adresse: Straße und Hausnummer für den Pager
+   key     technischer Kurzname (bleibt fest, daran hängen Bestwerte); Kategorie siehe EINSATZ_KATEGORIEN in abzeichen.js
    stich   Einsatzstichwort auf dem Pager · info: mögliche Zusatzinfos
    nb      Satz der Nachbarin in der Lagemeldung
    info, nb und personen.at dürfen auch Funktionen sein: brandraum => Wert (siehe werkstatt.js)
@@ -41,7 +46,8 @@
    ===================================================================== */
 LEVELS.efh = {
   key: 'efh',
-  name: 'Einfamilienhaus',
+  name: 'Einfamilienhaus am Ahornweg',
+  adresse: 'Ahornweg 12',
   stich: 'F2Y – Wohnhausbrand, Personen vermisst',
   info: ['Rauch aus Fenster', 'Rauchmelder ausgelöst', 'Nachbar meldet Hilferufe', 'Feuerschein im Erdgeschoss', 'Rauch aus Dachbereich'],
   plan: [
@@ -102,7 +108,7 @@ LEVELS.efh = {
     ['regal', 3, 7],
     ['sessel', 4, 9],
     ['couchtisch', 2, 10],
-    ['sofa', 1, 12],
+    ['sofalinks', 1, 10],
     ['pflanze', 4, 12],
     ['garderobe', 7, 1],
     ['waschbecken', 9, 1],
@@ -112,8 +118,8 @@ LEVELS.efh = {
     ['nachttisch', 10, 4],
     ['doppelbett', 11, 4],
     ['schrank', 9, 9],
-    ['spielkiste', 12, 9],
-    ['bett', 12, 10],
+    ['spielkiste', 12, 12],
+    ['bettrechts', 11, 9],
     ['schreibtisch', 10, 12],
     ['stuhl', 10, 11]
   ],
@@ -133,7 +139,7 @@ LEVELS.efh = {
     [6, 15]
   ],
   feuer: [
-    ['wohn', [[1, 12], [2, 12]], .4],
+    ['wohn', [[1, 10], [1, 11]], .4],
     ['kueche', [[2, 1]], .25],
     ['schlaf', [[9, 5]], .15],
     ['kind', [[10, 12], [11, 12]], .1],

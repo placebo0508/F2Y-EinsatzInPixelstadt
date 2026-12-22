@@ -12,7 +12,8 @@
    ===================================================================== */
 LEVELS.werkstatt = {
   key: 'werkstatt',
-  name: 'Kfz-Werkstatt',
+  name: 'Kfz-Werkstatt „Schrauber-Schorsch“',
+  adresse: 'Industriestraße 17',
   stich: 'F3Y – Brand Kfz-Werkstatt, Gasflaschen, Personen vermisst',
   info: brandraum => brandraum === 'halle'
     ? ['Schwarzer Rauch aus dem Rolltor', 'Knallgeräusche aus der Halle', 'Gasflaschen im Gebäude', 'Zwei Mitarbeiter nicht erreichbar', 'Brandmeldung durch Kunden']

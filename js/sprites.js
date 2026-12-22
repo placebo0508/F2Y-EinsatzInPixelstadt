@@ -1065,12 +1065,13 @@ function winDraw(kontext, kachelX, kachelY, zustand, senkrecht, verbunden) {
   }
 }
 
-// Zeichnet eine Tür im Zustand 'zu', 'offen', 'vorhang' (Rauchvorhang) oder 'kaputt'; haus = Haustür, art = Türart ('holz', 'wohnung', 'brandschutz').
+// Zeichnet eine Tür im Zustand 'zu', 'offen', 'vorhang' (Rauchvorhang) oder 'kaputt'; haus = Haustür, art = Türart ('holz', 'wohnung', 'massiv', 'brandschutz').
 // Setzt die Türpfosten an beide Enden und malt dann je nach Zustand Türblatt, Rauchvorhang oder Trümmer; die Haustür ist nur eine rote Schwelle.
 function doorDraw(kontext, kachelX, kachelY, zustand, senkrecht, haus, art) {
-  // Türblatt: helles Holz (Zimmertür), dunkles Holz (Wohnungstür) oder graues Stahlblech (Brandschutztür)
+  // Türblatt: helles Holz (Zimmertür), dunkles Holz (Wohnungstür), rotbraunes Holz (massive Tür) oder graues Stahlblech (Brandschutztür)
   const [blatt, blattHell, blattDunkel] = {
     wohnung: ['#7a4626', '#9a5e34', '#4a2a16'],
+    massiv: ['#a0482a', '#cc7048', '#64281a'],
     brandschutz: ['#8a8aa0', '#c8c8d8', '#5a5a70']
   } [art] || ['#c07a38', '#e0a060', '#8a5426'];
 
@@ -1109,8 +1110,12 @@ function doorDraw(kontext, kachelX, kachelY, zustand, senkrecht, haus, art) {
     zeichne(6, 3, 4, 10, blatt);
     zeichne(6, 3, 1, 10, blattHell);
     zeichne(8, 8, 1, 2, '#ffd800');
-    // Brandschutztür: Querrippe im Stahlblech; Wohnungstür: Türspion
+    // Brandschutztür: Querrippe im Stahlblech; massive Tür: zwei Querbalken; Wohnungstür: Türspion
     if (art === 'brandschutz') zeichne(6, 5, 4, 1, blattDunkel);
+    if (art === 'massiv') {
+      zeichne(6, 5, 4, 1, blattDunkel);
+      zeichne(6, 11, 4, 1, blattDunkel)
+    }
     if (art === 'wohnung') zeichne(8, 5, 1, 1, '#c8c8d8')
   }
   if (zustand === 'offen') {

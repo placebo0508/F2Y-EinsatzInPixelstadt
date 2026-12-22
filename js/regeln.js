@@ -17,6 +17,7 @@
 const TUER_ARTEN = {
   holz: { name: 'Tür', schliesst: false },
   wohnung: { name: 'Wohnungstür', schliesst: false },
+  massiv: { name: 'Massive Tür', schliesst: false },
   brandschutz: { name: 'Brandschutztür', schliesst: true }
 };
 
@@ -28,6 +29,7 @@ const TUER_ARTEN = {
 const TUER_WERTE = {
   //              Leicht         Mittel         Schwer
   holz:        { l: [3, 3, 10],  m: [0, 2, 7],   s: [0, 1, 5] },
+  massiv:      { l: [5, 4, 14],  m: [2, 3, 10],  s: [1, 2, 8] },
   wohnung:     { l: [8, 5, 18],  m: [6, 4, 15],  s: [4, 3, 12] },
   brandschutz: { l: [17, 7, 33], m: [15, 6, 30], s: [13, 5, 27] }
 };
@@ -127,12 +129,13 @@ function zuendSchwelle(kachel) {
 }
 
 // Prüft, ob der Raum ganz geschlossen ist (alle Türen und Fenster zu).
-// Geht alle Türen und Fenster des Raums durch und verlangt jeweils den geschlossenen Zustand.
-const closedRoom = raum => RAUM_TUEREN[raum].every(tuerKachel => {
+// Geht alle Türen und Fenster des Raums durch und verlangt jeweils den geschlossenen Zustand;
+// ohne Tür verbundene Räume (RAUM_ZONE) zählen mit.
+const closedRoom = raum => RAUM_ZONE[raum].every(teil => RAUM_TUEREN[teil].every(tuerKachel => {
   const zustand = ZUSTAND.m.doors[tuerKachel].st;
 
   return zustand === 'closed' || zustand === 'locked'
-}) && RAUM_FENSTER[raum].every(fenster => ZUSTAND.m.wins[fenster] === 'zu');
+}) && RAUM_FENSTER[teil].every(fenster => ZUSTAND.m.wins[fenster] === 'zu'));
 
 /** Berechnet den Luftstrom des Überdrucklüfters von der Haustür zu den offenen Fenstern.
  *  Breitensuche ab der Haustür, dann Räume auf dem Weg zu offenen Fenstern markieren und

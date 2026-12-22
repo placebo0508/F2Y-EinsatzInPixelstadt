@@ -97,12 +97,15 @@ function botHandle(kachel, label, gedanke) {
 function botGehe(ziele, gedanke) {
   const einsatz = ZUSTAND.m,
     zielMenge = new Set([...ziele].filter(canWalk));
+  BOT.schlauchEnde = false;
   if (zielMenge.has(einsatz.tf) || !zielMenge.size) return 0;
 
   const weg = dijkstra(einsatz.tf, kachel => zielMenge.has(kachel));
   if (!weg) return 0;
 
   const probelauf = wegProbelauf(weg.path);
+  // Merken, wenn nur der Schlauch zu kurz ist (siehe Rückweg in botStep)
+  BOT.schlauchEnde = probelauf.k < 1 && !!probelauf.why && probelauf.why.startsWith('Schlauch zu Ende');
   if (probelauf.k < 1) return probelauf.why && probelauf.why.startsWith('Nicht genug AP') ? 2 : 0;
 
   BOT.say = gedanke;
@@ -110,6 +113,14 @@ function botGehe(ziele, gedanke) {
   einsatz.prev = null;
   doMove(weg.path.slice(0, probelauf.k));
   return 1
+}
+
+// Erste geschlossene Innentür auf dem Weg nach draußen (feuerfrei gerechnet), -1 wenn keine im Weg ist.
+function tuerImRueckweg() {
+  const einsatz = ZUSTAND.m,
+    istZu = kachel => MAP[kachel].t === 'door' && !MAP[kachel].haus && einsatz.doors[kachel].st === 'closed',
+    weg = breitensuche(einsatz.tf, isOut, kachel => !einsatz.fire[kachel] && (canWalk(kachel) || istZu(kachel)));
+  return (weg || []).find(istZu) ?? -1
 }
 
 // Entscheidet und führt den nächsten Schritt des Computer-Trupps aus (Vorrang siehe Kopf der Datei).
@@ -168,18 +179,27 @@ function botStep() {
     return
   }
 
+  // Eingeschlossen ohne Strahlrohr: Mayday absetzen und warten
+  if (!draussen && !einsatz.nozzle && trapped()) {
+    if (!einsatz.may && ausfuehren(botHandle(-1, 'Funk: Mayday', 'eingeschlossen – setzt Mayday ab'))) return;
+    endRound();
+    return
+  }
+
   if (!draussen && (einsatz.carry >= 0 || einsatz.fol.length || rueckzug || fertig)) {
     const ausgaenge = [];
     for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
       if (isOut(kachel)) ausgaenge.push(kachel);
     if (ausfuehren(botGehe(ausgaenge, einsatz.carry >= 0 || einsatz.fol.length ? 'bringt die Person nach draußen' : rueckzug ? 'Rückzug: die Luft wird knapp' : 'Auftrag erledigt, raus'))) return;
-    endRound();
-    return
-  }
-
-  // Eingeschlossen ohne Strahlrohr: Mayday absetzen und warten
-  if (!draussen && !einsatz.nozzle && trapped()) {
-    if (!einsatz.may && ausfuehren(botHandle(-1, 'Funk: Mayday', 'eingeschlossen – setzt Mayday ab'))) return;
+    // Auf einem anderen Weg zurück kann der Schlauch zu Ende sein: ohne Strahlrohr weiter nach draußen
+    if (BOT.schlauchEnde && ausfuehren(botHandle(-1, 'Strahlrohr ablegen', 'Schlauch zu Ende, lässt das Strahlrohr liegen'))) return;
+    // Ist hinter dem Trupp eine Tür zugefallen: hingehen und wieder öffnen
+    const zuTuer = tuerImRueckweg();
+    if (zuTuer >= 0) {
+      if (istNachbar(zuTuer)) {
+        if (ausfuehren(botHandle(zuTuer, 'Tür öffnen', 'öffnet die zugefallene Tür'))) return
+      } else if (ausfuehren(botGehe(nachbarKacheln(zuTuer), 'geht zur zugefallenen Tür'))) return
+    }
     endRound();
     return
   }
