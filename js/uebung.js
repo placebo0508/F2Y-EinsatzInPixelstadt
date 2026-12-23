@@ -383,7 +383,7 @@ const STATIONEN = [{
       schonErledigt: einsatz => einsatz.persons[1].found,
       fertig: einsatz => einsatz.persons[1].found
     }, {
-      text: 'Gefunden! Beide folgen dir.<br><b>Aufgabe:</b> Bring sie nach draußen.',
+      text: 'Gefunden! Beide folgen dir.<br><b>Aufgabe:</b> Bring sie nach draußen. Stehst du schon im Freien, beende die Runde – sie kommen dir nach.',
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.persons.every(person => person.st === 'out')
     }]

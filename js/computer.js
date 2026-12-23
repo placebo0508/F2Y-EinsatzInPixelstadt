@@ -91,6 +91,39 @@ function botHandle(kachel, label, gedanke) {
   return 1
 }
 
+// Reicht der Schlauch für den ganzen Weg? Zieht ihn dazu probeweise Feld für Feld nach.
+function schlauchReicht(weg) {
+  const einsatz = ZUSTAND.m;
+  let schlauch = einsatz.hose;
+  return weg.every(kachel => {
+    const neu = leitungNachziehen(schlauch, kachel),
+      passt = neu.length - 1 <= einsatz.maxHose || neu.length <= schlauch.length;
+    schlauch = neu;
+    return passt
+  })
+}
+
+// Findet den Weg des Computer-Trupps zu einer Kachel, für die istZiel(kachel) wahr ist; liefert { path } oder null.
+// Nimmt den kürzesten Weg. Reicht mit Strahlrohr der Schlauch dafür nicht, geht es erst am Schlauch zurück
+// und von der ersten passenden Stelle aus weiter. Gibt es auch so keinen Weg, bleibt es beim kürzesten.
+function truppWeg(istZiel) {
+  const einsatz = ZUSTAND.m,
+    kuerzester = dijkstra(einsatz.tf, istZiel);
+  if (!kuerzester || !einsatz.nozzle || schlauchReicht(kuerzester.path)) return kuerzester;
+
+  const zurueck = [];
+  for (let i = einsatz.hose.length - 2; i >= 0; i--) {
+    const kachel = einsatz.hose[i];
+    if (!canWalk(kachel)) break;
+    zurueck.push(kachel);
+    if (istZiel(kachel)) return { path: zurueck };
+    const rest = dijkstra(kachel, istZiel);
+    // Kein Feld doppelt: Das automatische Laufen findet seine Stelle über die Kachelnummer
+    if (rest && !rest.path.some(feld => zurueck.includes(feld)) && schlauchReicht([...zurueck, ...rest.path])) return { path: [...zurueck, ...rest.path] }
+  }
+  return kuerzester
+}
+
 // Lässt den Trupp zu einer der angegebenen Kacheln gehen (so weit die AP reichen).
 // Sucht mit dijkstra den kürzesten Weg, probiert ihn mit wegProbelauf durch und geht den machbaren Teil.
 // Rückgabe: 1 = gegangen, 2 = zu wenig AP, 0 = nicht möglich oder schon da.
@@ -176,6 +209,13 @@ function botStep() {
   if (draussen && (fertig || einsatz.air < 120 || (BOT.idle | 0) >= 3) && einsatz.carry < 0 && !einsatz.fol.length) {
     BOT.say = 'Einsatz beenden';
     endMission();
+    return
+  }
+
+  // Draußen warten, bis auch die geführten Personen im Freien sind
+  if (draussen && einsatz.fol.length) {
+    BOT.say = 'wartet auf die geführte Person';
+    endRound();
     return
   }
 

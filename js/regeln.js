@@ -278,12 +278,11 @@ const ventRoom = (raum, luftstrom) => RAUM_FENSTER[raum].some(fenster => ZUSTAND
 const hoseLen = () => ZUSTAND.m.hose.length - 1;
 
 // Zieht Schlauch oder Leine zur Kachel ziel nach und liefert den neuen Verlauf.
-// Die Leitung bleibt straff: Kommt der Trupp wieder neben einen früheren Abschnitt, geht es von dort direkt weiter.
-// So entstehen auf dem Rückweg keine Schleifen, auch wenn er nicht genau den Hinweg nimmt.
+// Sie liegt genau dort, wo der Trupp gelaufen ist: Schritt für Schritt zurück auf ihr wird sie eingeholt, sonst wird sie länger.
+// Schleifen und Knoten im Haus sind gewollt, das ist in echt auch so. Nicht straffziehen.
 function leitungNachziehen(leitung, ziel) {
-  const stelle = leitung.findIndex(kachel => kachel === ziel || nachbarKacheln(kachel).includes(ziel));
-  if (stelle < 0) return [...leitung, ziel];
-  return leitung[stelle] === ziel ? leitung.slice(0, stelle + 1) : [...leitung.slice(0, stelle + 1), ziel]
+  if (leitung[leitung.length - 1] === ziel) return leitung;
+  return leitung.length >= 2 && leitung[leitung.length - 2] === ziel ? leitung.slice(0, -1) : [...leitung, ziel]
 }
 
 // Prüft, ob eine Person noch lebt (Zustand gerundet über 0 %, so wie im Bericht).
@@ -965,43 +964,10 @@ function dijkstra(von, istZiel) {
   }
 }
 
-// Reicht der Schlauch für den ganzen Weg? Zieht ihn dazu probeweise Feld für Feld nach.
-function schlauchReicht(weg) {
-  const einsatz = ZUSTAND.m;
-  let schlauch = einsatz.hose;
-  return weg.every(kachel => {
-    const neu = leitungNachziehen(schlauch, kachel),
-      passt = neu.length - 1 <= einsatz.maxHose || neu.length <= schlauch.length;
-    schlauch = neu;
-    return passt
-  })
-}
-
-// Findet den Weg des Trupps zu einer Kachel, für die istZiel(kachel) wahr ist; liefert { path } oder null.
-// Nimmt den kürzesten Weg. Reicht mit Strahlrohr der Schlauch dafür nicht, geht es erst am Schlauch zurück
-// und von der ersten passenden Stelle aus weiter. Gibt es auch so keinen Weg, bleibt es beim kürzesten.
-function truppWeg(istZiel) {
-  const einsatz = ZUSTAND.m,
-    kuerzester = dijkstra(einsatz.tf, istZiel);
-  if (!kuerzester || !einsatz.nozzle || schlauchReicht(kuerzester.path)) return kuerzester;
-
-  const zurueck = [];
-  for (let i = einsatz.hose.length - 2; i >= 0; i--) {
-    const kachel = einsatz.hose[i];
-    if (!canWalk(kachel)) break;
-    zurueck.push(kachel);
-    if (istZiel(kachel)) return { path: zurueck };
-    const rest = dijkstra(kachel, istZiel);
-    // Kein Feld doppelt: Das automatische Laufen findet seine Stelle über die Kachelnummer
-    if (rest && !rest.path.some(feld => zurueck.includes(feld)) && schlauchReicht([...zurueck, ...rest.path])) return { path: [...zurueck, ...rest.path] }
-  }
-  return kuerzester
-}
-
 // Liefert den Weg vom Truppführer zur Zielkachel.
-// Ruft truppWeg mit genau dieser Kachel als Ziel auf.
+// Ruft dijkstra mit genau dieser Kachel als Ziel auf.
 const findPath = ziel => {
-  const ergebnis = truppWeg(kachel => kachel === ziel);
+  const ergebnis = dijkstra(ZUSTAND.m.tf, kachel => kachel === ziel);
 
   return ergebnis && ergebnis.path
 };

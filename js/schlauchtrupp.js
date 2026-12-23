@@ -278,11 +278,13 @@ function schlauchtruppRunde() {
     } else {
       if (trupp.a !== SCHLAUCHTRUPP_PLATZ[0]) {
         // Mit dem 2. Rohr geht er im Haus am eigenen Schlauch zurück und holt ihn dabei ein
+        // (versperrt dort etwas den Weg, geht er ab da auf dem kürzesten Weg hinaus)
         const zurueck = trupp.hose.length > 2 && !isOut(trupp.a) && !MAP[trupp.a].haus ? trupp.hose[trupp.hose.length - 2] : -1;
-        if (!gehen(zurueck >= 0 && schlauchtruppWeg(zurueck) ? zurueck : SCHLAUCHTRUPP_PLATZ[0])) break;
+        if (zurueck >= 0 && !schlauchtruppFrei(zurueck)) trupp.direkt = true;
+        if (!gehen(zurueck >= 0 && !trupp.direkt ? zurueck : SCHLAUCHTRUPP_PLATZ[0])) break;
         continue
       }
-      Object.assign(trupp, { st: 'ready', b: SCHLAUCHTRUPP_PLATZ[1], p: -1, ziel: -1, hose: [], fuehrt: false });
+      Object.assign(trupp, { st: 'ready', b: SCHLAUCHTRUPP_PLATZ[1], p: -1, ziel: -1, hose: [], fuehrt: false, direkt: false });
       say('ff', 'Schlauchtrupp wieder einsatzbereit.');
       break
     }

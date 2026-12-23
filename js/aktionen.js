@@ -589,6 +589,11 @@ function pickNozzle() {
 // Das abgelegte Strahlrohr am Schlauch zu sich heranziehen, wenn es zu weit weg oder im Feuer liegt.
 // Der Schlauch reicht danach nur noch bis zum Trupp; aufgenommen wird es wie sonst auch.
 function strahlrohrHeranziehen() {
+  const einsatz = ZUSTAND.m;
+  // Nur das Schlauchende hinter der nächstgelegenen Stelle wird eingezogen, der Rest bleibt liegen
+  let stelle = einsatz.hose.length - 1;
+  while (stelle > 0 && einsatz.hose[stelle] !== einsatz.tf && !nachbarKacheln(einsatz.hose[stelle]).includes(einsatz.tf)) stelle--;
+  einsatz.hose = einsatz.hose.slice(0, stelle + 1);
   pickNozzle();
   say('tm', '„Ich ziehe das Strahlrohr am Schlauch heran … hab es!“')
 }
@@ -646,7 +651,7 @@ function personGerettet(person) {
 }
 
 // Draußen getragene und geführte Personen sowie die Katze übergeben und das Einsatzende prüfen.
-// Setzt alle, die draußen oder nah genug am Truppführer draußen sind, auf „gerettet“ und meldet, wenn alle Ziele erreicht sind.
+// Gerettet ist nur, wer wirklich im Freien steht: Im Haus wird niemand abgenommen, auch nicht im Rauchfreien.
 function rescue() {
   const einsatz = ZUSTAND.m;
   if (einsatz.carry >= 0 && isOut(einsatz.tf)) {
@@ -656,7 +661,7 @@ function rescue() {
 
   einsatz.fol = einsatz.fol.filter(index => {
     const person = einsatz.persons[index];
-    if (isOut(person.i) || (isOut(einsatz.tf) && kachelAbstand(person.i, einsatz.tf) <= 2)) {
+    if (isOut(person.i)) {
       personGerettet(person);
       return false
     }
@@ -676,8 +681,8 @@ function rescue() {
   }
 }
 
-// Geführte Personen das letzte Stück allein hinausgehen lassen, wenn der Trupp schon draußen steht.
-// Wer höchstens 6 Felder ohne Feuer bis ins Freie hat, kommt am Rundenende heraus; rescue() übergibt ihn danach.
+// Geführte Personen das letzte Stück selbst hinausgehen lassen, wenn der Trupp schon draußen steht.
+// Sie gehen am Rundenende sichtbar bis zu 3 Felder Richtung Ausgang; rescue() übergibt sie erst im Freien.
 function begleiteteHinaus() {
   const einsatz = ZUSTAND.m;
   if (!isOut(einsatz.tf)) return;
@@ -685,7 +690,7 @@ function begleiteteHinaus() {
     const person = einsatz.persons[personNr];
     if (isOut(person.i)) continue;
     const weg = breitensuche(person.i, isOut, kachel => isOut(kachel) || (walkable(kachel) && !einsatz.fire[kachel]));
-    if (weg && weg.length <= 6) person.i = weg[weg.length - 1]
+    if (weg && weg.length) person.i = weg[Math.min(2, weg.length - 1)]
   }
 }
 
@@ -1316,13 +1321,13 @@ function fensterStandorte(fenster) {
 // Einen „Hierhin gehen“-Knopf für den kürzesten Weg zu einer der angegebenen Kacheln bauen
 // (für Ziele, die man nicht selbst betreten kann, z. B. Türen, Möbel, Fenster, Feuer).
 // hin: 1 markiert ihn, damit kachelAktionen() ihn weglässt, wenn es schon den normalen Geh-Knopf gibt.
-// Sucht per truppWeg() den Weg, simuliert ihn und liefert einen Knopf mit Kosten oder Sperrgrund (null, wenn man schon dort steht).
+// Sucht per dijkstra() den Weg, simuliert ihn und liefert einen Knopf mit Kosten oder Sperrgrund (null, wenn man schon dort steht).
 function hingehenKnopf(kacheln) {
   const einsatz = ZUSTAND.m,
     zielMenge = new Set(kacheln.filter(canWalk));
   if (zielMenge.has(einsatz.tf)) return null;
 
-  const ergebnis = truppWeg(kachel => zielMenge.has(kachel));
+  const ergebnis = dijkstra(einsatz.tf, kachel => zielMenge.has(kachel));
   if (!ergebnis) return {
     l: 'Hierhin gehen',
     hin: 1,
@@ -1368,7 +1373,8 @@ function kachelAktionen() {
   // Laufen
   if (canWalk(kachel) && kachel !== einsatz.tf) {
     const vorschau = einsatz.prev;
-    if (vorschau && vorschau.k < vorschau.path.length && autoErlaubt(vorschau.path) && !ZUSTAND.watch) knoepfe.push({
+    // Ist der Schlauch zu Ende, hilft auch die nächste Runde nicht: dann nur so weit gehen, wie er reicht
+    if (vorschau && vorschau.k < vorschau.path.length && !/^Schlauch zu Ende/.test(vorschau.why) && autoErlaubt(vorschau.path) && !ZUSTAND.watch) knoepfe.push({
       l: `Hierhin gehen (${autoRunden(vorschau.path,vorschau.k)} Runden)`,
       ap: vorschau.ap,
       air: vorschau.air,
