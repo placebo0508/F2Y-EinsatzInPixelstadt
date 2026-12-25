@@ -29,7 +29,8 @@ let BOT = {
   spd: 1,
   pause: false,
   tm: null,
-  say: ''
+  say: '',
+  geoeffnet: {}
 };
 
 // Startet den Zuschauen-Modus mit einem Computer-Trupp und der festen Ausrüstung BOT_AUSRUESTUNG.
@@ -190,7 +191,9 @@ function botStep() {
   if (einsatz.round === 1 && !BOT.init) {
     BOT.init = 1;
     BOT.idle = 0;
-    BOT.call = null
+    BOT.call = null;
+    // Wie oft welche Tür schon geöffnet wurde
+    BOT.geoeffnet = {}
   }
 
   // Prüft, ob eine Kachel direkt neben dem Truppführer liegt.
@@ -219,8 +222,8 @@ function botStep() {
     return
   }
 
-  // Eingeschlossen ohne Strahlrohr: Mayday absetzen und warten
-  if (!draussen && !einsatz.nozzle && trapped()) {
+  // Eingeschlossen ohne Strahlrohr, oder mit Strahlrohr seit 3 Runden ohne Feuer in Reichweite: Mayday absetzen und warten
+  if (!draussen && (!einsatz.nozzle || einsatz.may || (BOT.idle | 0) >= 3) && trapped()) {
     if (!einsatz.may && ausfuehren(botHandle(-1, 'Funk: Mayday', 'eingeschlossen – setzt Mayday ab'))) return;
     endRound();
     return
@@ -335,10 +338,13 @@ function botStep() {
   // Vergleicht, ob eine der beiden Seiten der Türen im Brandraum liegt.
   const fireFirst = (a, b) => (MAP[b].sides.some(seite => MAP[seite].room === einsatz.fireRoom) ? 1 : 0) - (MAP[a].sides.some(seite => MAP[seite].room === einsatz.fireRoom) ? 1 : 0);
 
+  // Es zählt nur, was hinter der Tür zu tun ist, nicht im eigenen Raum. Selbstschließende Türen öffnet er
+  // höchstens zweimal, sonst steht er bis zum Schluss davor und öffnet sie immer wieder.
+  const eigenerRaum = MAP[einsatz.tf].room;
   const tueren = DOORS.filter(tuerKachel => {
     const feld = MAP[tuerKachel],
       tuer = einsatz.doors[tuerKachel];
-    return !feld.haus && einsatz.seen[tuerKachel] && (tuer.st === 'closed' || tuer.st === 'locked') && feld.sides.some(seite => unerforscht(MAP[seite].room))
+    return !feld.haus && einsatz.seen[tuerKachel] && (tuer.st === 'closed' || tuer.st === 'locked') && (BOT.geoeffnet[tuerKachel] | 0) < 2 && feld.sides.some(seite => MAP[seite].room !== eigenerRaum && unerforscht(MAP[seite].room))
   }).sort((a, b) => fireFirst(a, b) || kachelAbstand(a, einsatz.tf) - kachelAbstand(b, einsatz.tf));
   for (const tuerKachel of tueren) {
     const tuer = einsatz.doors[tuerKachel];
@@ -347,7 +353,9 @@ function botStep() {
       // Warm kann eine Runde später schon heiß sein: dann vor dem Öffnen noch einmal prüfen
       const veraltet = tuer.chk === 'warm' && tuer.chkRunde !== einsatz.round;
       const handlung = !tuer.chk || veraltet ? 'Tür prüfen' : tuer.chk === 'heiß' && !einsatz.cool[raum] ? 'Raum durch Türspalt kühlen' : tuer.st === 'locked' && tuer.known ? (einsatz.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : 'Tür öffnen';
-      if (ausfuehren(botHandle(tuerKachel, handlung))) return
+      const ergebnis = botHandle(tuerKachel, handlung);
+      if (ergebnis === 1 && handlung === 'Tür öffnen') BOT.geoeffnet[tuerKachel] = (BOT.geoeffnet[tuerKachel] | 0) + 1;
+      if (ausfuehren(ergebnis)) return
     } else if (ausfuehren(botGehe(nachbarKacheln(tuerKachel), 'geht zur nächsten Tür'))) return
   }
 
