@@ -1025,6 +1025,9 @@ function swapTrupp() {
 
   einsatz.round += 1;
   einsatzAbz(einsatz).wechselLuft = Math.round(einsatz.air);
+  // Der frische Trupp hat volle Flaschen: Nassgeschwitzt gilt nur für den alten
+  nassPruefen(einsatz);
+  einsatzAbz(einsatz).nass = null;
   einsatz.air = 300;
   einsatz.ap = 6;
   einsatz.warned = false;

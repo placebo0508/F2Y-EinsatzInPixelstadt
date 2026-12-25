@@ -353,22 +353,22 @@ const ABZEICHEN = [
   { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Personen eines Einsatzes mit Fluchthaube gerettet' },
   { id: 'nachwuchs', name: 'Nachwuchstalent', band: 'loeschen', emblem: 'flamme', text: 'Den ersten Brand gelöscht' },
   { id: 'brandschutzhelfer', name: 'Brandschutzhelfer', band: 'loeschen', emblem: 'loescher', text: 'Einen Brand nur mit dem Feuerlöscher gelöscht' },
-  { id: 'vorhang', name: 'Vorhang zu', band: 'loeschen', emblem: 'vorhang', text: 'Ein Rauchvorhang hält bis zum Einsatzende' },
+  { id: 'vorhang', name: 'Vorhang zu', band: 'loeschen', emblem: 'vorhang', text: 'Ein Rauchvorhang mit Rauch davor hält bis zum Einsatzende' },
   { id: 'vb', name: 'VB-Sachverständiger', band: 'loeschen', emblem: 'tuer', text: 'Eine Brandschutztür bleibt den ganzen Einsatz zu, dahinter bleibt es rauchfrei' },
   { id: 'lowperformer', name: 'Low Performer', band: 'luft', emblem: 'manoVoll', text: 'Truppwechsel, bei dem der erste Trupp noch mehr als 150 bar hat' },
   { id: 'nummersicher', name: 'Auf Nummer sicher', band: 'luft', emblem: 'manoSicher', text: 'Mit 50 bis 60 bar draußen, ohne Warnsignal' },
   { id: 'letztesloch', name: 'Auf dem letzten Loch', band: 'luft', emblem: 'manoLeer', text: 'Mit weniger als 5 bar draußen, ohne Sicherheitstrupp' },
-  { id: 'nassgeschwitzt', name: 'Nassgeschwitzt', band: 'luft', emblem: 'tropfen', text: 'Mit weniger als 60 bar wieder ins Haus gegangen' },
+  { id: 'nassgeschwitzt', name: 'Nassgeschwitzt', band: 'luft', emblem: 'tropfen', text: 'Mit weniger als 60 bar wieder ins Haus gegangen und danach noch jemanden gerettet oder den Brand gelöscht' },
   { id: 'packesel', name: 'Rettungsrambo', band: 'dienst', emblem: 'mp5', text: 'Mehr als 6 Ausrüstungsteile zusätzlich zur Pflichtausrüstung mitgenommen' },
-  { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Pflichtausrüstung in den Einsatz gegangen (1 C-Schlauch, Hohlstrahlrohr, Funkgerät) – „mir ham ja nix“' },
+  { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Pflichtausrüstung (1 C-Schlauch, Hohlstrahlrohr, Funkgerät) alle gerettet und den Brand gelöscht – „mir ham ja nix“' },
   { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'Alle Personen tot aus dem Haus gebracht (0 %)' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
   { id: 'mehrnicht', name: 'Mehr ist nicht drin', band: 'dienst', emblem: 'balken', text: 'Den höchsten Dienstgrad der Freiwilligen Feuerwehr erreicht' },
 
   { id: 'leistung', name: 'Feuerwehr-Leistungsabzeichen', band: 'leistung', emblem: 'kranz', text: 'Einsätze gespielt', stufen: [10, 25, 50, 100] },
-  { id: 'rettung', name: 'Rettungsmedaille', band: 'rettung', emblem: 'medaille', text: 'Personen gerettet', stufen: [5, 15, 30, 50] },
+  { id: 'rettung', name: 'Rettungsmedaille', band: 'rettung', emblem: 'medaille', text: 'Personen gerettet', stufen: [10, 30, 75, 150] },
   { id: 'ehren', name: 'Brandschutzehrenzeichen', band: 'ehren', emblem: 'eiche', text: 'Brände gelöscht', stufen: [5, 10, 25, 50] },
-  { id: 'fitness', name: 'Feuerwehr-Fitnessabzeichen', band: 'retten', emblem: 'hantel', text: 'Felder mit einer Person getragen', stufen: [25, 75, 150, 300] },
+  { id: 'fitness', name: 'Feuerwehr-Fitnessabzeichen', band: 'retten', emblem: 'hantel', text: 'Felder mit einer Person getragen', stufen: [50, 150, 400, 800] },
   { id: 'regelfest', name: 'Regelfest', band: 'luft', emblem: 'haken', text: 'Einsätze am Stück ohne Regelverstoß', stufen: [3, 5, 10, 20] },
   { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'ritterschild', text: 'Einsätze am Stück ohne Atemschutznotfall', stufen: [3, 5, 10, 20] },
   { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'blitz', text: 'Alles innerhalb der Rundengrenze erledigt, je nach Gebäude 18 bis 30 Runden', stufen: [1, 3, 5, 10], mal: true },
@@ -483,7 +483,7 @@ function abzeichenStand() {
 
 // Liefert die Abzeichen-Zähler des laufenden Einsatzes (ältere Einsätze kennen sie noch nicht).
 function einsatzAbz(einsatz) {
-  return einsatz.abz = einsatz.abz || { getragen: 0, geloescht: 0, mitLoescher: 0, wechselLuft: null, nummersicher: false, letztesLoch: false, nass: false }
+  return einsatz.abz = einsatz.abz || { getragen: 0, geloescht: 0, mitLoescher: 0, wechselLuft: null, nummersicher: false, letztesLoch: false, nass: null, nassGeschafft: false }
 }
 
 // Ein Schritt des Truppführers: getragene Felder, Verlassen und Betreten des Hauses.
@@ -495,12 +495,35 @@ function abzeichenSchritt(einsatz, von, nach) {
     if (luft >= 50 && luft <= 60 && !einsatz.warned) abz.nummersicher = true;
     if (luft < 5) abz.letztesLoch = true
   }
-  if (isOut(von) && !isOut(nach) && luft < 60) abz.nass = true
+  // Mit wenig Luft wieder hinein: Stand merken, denn danach muss noch etwas gelingen
+  if (isOut(von) && !isOut(nach) && luft < 60 && !abz.nass) abz.nass = { gerettet: lebendDraussen(einsatz), geloescht: abz.geloescht }
+}
+
+// Anzahl der lebend (über 0 %) nach draußen gebrachten Personen
+const lebendDraussen = einsatz => einsatz.persons.filter(person => person.st === 'out' && Math.round(person.hp / 5) > 0).length;
+
+// Nassgeschwitzt: Ist seit dem Wiederbetreten mit wenig Luft jemand gerettet oder der Brand gelöscht worden?
+// Zählt nur aus eigener Kraft, nicht bei Mayday oder Atemschutznotfall.
+function nassPruefen(einsatz) {
+  const abz = einsatzAbz(einsatz);
+  if (!abz.nass || einsatz.may || einsatz.rettung || einsatz.pen.may || einsatz.pen.sich) return;
+  if (lebendDraussen(einsatz) > abz.nass.gerettet || (abz.geloescht > abz.nass.geloescht && !einsatz.fire.some(Boolean))) abz.nassGeschafft = true
+}
+
+// Merkt sich an jeder Tür mit Rauchvorhang, ob Rauch davor stand; ein abgebauter Vorhang beginnt von vorn.
+function vorhangPruefen(einsatz) {
+  for (const kachel in einsatz.doors) {
+    const tuer = einsatz.doors[kachel];
+    if (!tuer.v) tuer.vRauch = false;
+    else if ((MAP[kachel].sides || []).some(seite => einsatz.smoke[seite] > 0)) tuer.vRauch = true
+  }
 }
 
 // Jede Runde: merkt sich, ob eine Brandschutztür geöffnet war und ob Rauch auf die andere Seite kam.
 function abzeichenRunde(einsatz) {
   if (!einsatz.doors) return;
+  nassPruefen(einsatz);
+  vorhangPruefen(einsatz);
   for (const kachel in einsatz.doors) {
     const tuer = einsatz.doors[kachel];
     if (tuer.art !== 'brandschutz') continue;
@@ -540,6 +563,9 @@ function abzeichenAuswerten(einsatz, bericht) {
     verstoss = !!(einsatz.pen.feuer || einsatz.pen.regel || bericht.notfall || einsatz.pen.sich || (einsatz.pen.may && Math.round(einsatz.air) < 50) || (einsatz.red || []).some(druck => druck != null)),
     extraTeile = Object.keys(FAHRZEUG_BELADUNG).reduce((summe, teil) => summe + (einsatz.kit[teil] | 0), 0) - 1;
 
+  if (!bericht.notfall) nassPruefen(einsatz);
+  vorhangPruefen(einsatz);
+
   // Zähler über alle Einsätze
   z.einsaetze++;
   z.gerettet += lebend.length;
@@ -559,12 +585,12 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (lebend.length && alleRaus && lebend.every(person => person.hood)) geben('gummifutt');
   if (geloescht) geben('nachwuchs');
   if (geloescht && abz.mitLoescher === abz.geloescht) geben('brandschutzhelfer');
-  if (Object.values(einsatz.doors).some(tuer => tuer.v)) geben('vorhang');
+  if (Object.values(einsatz.doors).some(tuer => tuer.v && tuer.vRauch)) geben('vorhang');
   if (Object.values(einsatz.doors).some(tuer => tuer.art === 'brandschutz' && !tuer.warOffen && tuer.rauchRunden > 0 && !tuer.rauchDurch)) geben('vb');
   if (abz.wechselLuft != null && abz.wechselLuft > 150) geben('lowperformer');
   if (abz.nummersicher) geben('nummersicher');
   if (abz.letztesLoch && !einsatz.pen.sich) geben('letztesloch');
-  if (abz.nass) geben('nassgeschwitzt');
+  if (abz.nassGeschafft) geben('nassgeschwitzt');
   if (einsatz.persons.length && einsatz.persons.every(person => person.st === 'out' && Math.round(person.hp / 5) === 0)) geben('bestatter');
   if (einsatz.pen.may) geben('schutzengel');
   if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) z.quickie++;
@@ -572,7 +598,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   // Obermufti: beim Aufstieg zum Stadtbrandinspektor – bleibt für immer, auch nach einer Rückstufung
   if (bericht.rank >= HOECHSTER_DIENSTGRAD) geben('obermufti');
   if (extraTeile > 6) geben('packesel');
-  if (extraTeile === 0) geben('dorf');
+  if (extraTeile === 0 && alleRaus && geloescht) geben('dorf');
 
   // Abzeichen mit Stufen
   stufeNachZahl('leistung', z.einsaetze);
@@ -617,7 +643,9 @@ const abzeichenTitel = (id, stufe) => abzeichenDaten(id).name + (stufe ? ' in ' 
 function abzeichenFortschritt(a, erreicht) {
   if (a.schwer) return erreicht ? `${a.text} · nächste Stufe: ${erreicht.stufe === 'bronze' ? 'auf Mittel' : erreicht.stufe === 'silber' ? 'auf Schwer' : 'alle erreicht'}` : `${a.text} · Bronze auf Leicht, Silber auf Mittel, Gold auf Schwer`;
   const wert = abzeichenStand().z[STUFEN_ZAEHLER[a.id]] | 0,
-    naechste = a.stufen.findIndex(schwelle => wert < schwelle);
+    // Erreichte Stufen bleiben, auch wenn die Schwellen später angehoben wurden
+    hat = erreicht ? STUFEN.indexOf(erreicht.stufe) : -1,
+    naechste = a.stufen.findIndex((schwelle, i) => i > hat && wert < schwelle);
   return naechste < 0 ? `${a.text}: ${wert} · höchste Stufe erreicht` : `${a.text}: ${wert} / ${a.stufen[naechste]} bis ${METALLE[STUFEN[naechste]].name}`
 }
 
