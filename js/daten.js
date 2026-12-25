@@ -123,14 +123,13 @@ const einsatzSchwellen = () => DIFF[ZUSTAND.m && ZUSTAND.m.diff || 'm'];
 const schwierigkeitsKey = () => ZUSTAND.sim || ZUSTAND.watch ? 'm' : (SPIELSTAND.prof.d || 'm'),
   schwierigkeitsDaten = () => DIFF[schwierigkeitsKey()];
 
-// Höchstzahl je Ausrüstungsteil (so viel liegt auf dem Fahrzeug)
+// Höchstzahl je Ausrüstungsteil. Schläuche und Fluchthauben haben keine feste Grenze, da zählt nur das Gewicht (MAX_GEWICHT).
 const FAHRZEUG_BELADUNG = {
-  schlauch: 4,
+  schlauch: Infinity,
   halligan: 1,
   vorhang: 2,
   wbk: 1,
   lampe: 1,
-  // Fluchthauben: keine feste Grenze, nur das Gewicht (MAX_GEWICHT) zählt
   haube: Infinity,
   tuch: 1,
   leine: 1,
@@ -327,7 +326,7 @@ platzLaden(aktiverPlatz());
 
 // Ausrüstung: [Schlüssel, Name, Gewicht kg, Minimum, Maximum, Beschreibung]
 const ITEMS = [
-  ['schlauch', 'C-Schlauch je 15 m', 6, 1, 4, 'Pflicht. Liegt hinter dem Trupp und zeigt den Rückweg.'],
+  ['schlauch', 'C-Schlauch je 15 m', 6, 1, Infinity, 'Pflicht. Liegt hinter dem Trupp und zeigt den Rückweg.'],
   ['rohr', 'Hohlstrahlrohr', 2, 1, 1, 'Pflicht. Sprühstoß kühlt Rauchgase, Sprühstrahl löscht – bis 3 Felder weit in freier Sichtlinie.'],
   ['funk', 'Funkgerät', 0, 1, 1, 'Pflicht. Lagemeldungen und Drucklüfter anfordern.'],
   ['halligan', 'Halligan-Tool', 7, 0, 1, 'Bricht abgeschlossene Türen auf. Die Tür ist danach kaputt.'],
