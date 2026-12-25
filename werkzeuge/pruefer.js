@@ -163,7 +163,9 @@ function PRUEFE(key) {
       const einsatz = makeMission(ZUSTAND.kit);
       zahlen[einsatz.persons.length] = (zahlen[einsatz.persons.length] || 0) + 1;
       const merke = text => probleme[text] = (probleme[text] || 0) + 1;
-      if (einsatz.persons.length !== soll) merke(`${einsatz.persons.length} statt ${soll} Personen (Brand: ${einsatz.fireRoom})`);
+      // Ein Kind ist in Wohnhäusern nur manchmal dabei (KIND_CHANCE)
+      const ohneKind = (!daten.personen || daten.personen.some(person => person.k === 'child')) && !einsatz.persons.some(person => person.k === 'child');
+      if (einsatz.persons.length !== soll - ohneKind) merke(`${einsatz.persons.length} statt ${soll} Personen (Brand: ${einsatz.fireRoom})`);
       const orte = new Set();
       einsatz.persons.forEach(person => {
         if (orte.has(person.i)) merke('zwei Personen auf ' + xy(person.i));

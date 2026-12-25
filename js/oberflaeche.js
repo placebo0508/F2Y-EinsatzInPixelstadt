@@ -99,7 +99,7 @@ function infoZeileText() {
   }
 
   const person = personAt(kachel);
-  if (person && einsatz.vis[kachel]) return `<b>${person.k==='child'?'Kind'+(lebt(person)?'':', keine Lebenszeichen'):(person.n||'Person')+(!lebt(person)?', keine Lebenszeichen':person.st==='lying'?', bewusstlos':person.st==='crouch'?', ansprechbar':', folgt dem Trupp')}</b>${person.hood?' · mit Fluchthaube':''} · Zustand ${Math.round(person.hp/5)} %${rauchText}`;
+  if (person && (einsatz.vis[kachel] || person.st === 'follow')) return `<b>${person.k==='child'?'Kind'+(lebt(person)?'':', keine Lebenszeichen'):(person.n||'Person')+(!lebt(person)?', keine Lebenszeichen':person.st==='lying'?', bewusstlos':person.st==='crouch'?', ansprechbar':', folgt dem Trupp')}</b>${person.hood?' · mit Fluchthaube':''} · Zustand ${Math.round(person.hp/5)} %${rauchText}`;
   if (einsatz.cat && einsatz.cat.i === kachel && einsatz.cat.st === 'free' && einsatz.vis[kachel]) return einsatz.cat.erwaehnt ? `<b>${katzenName(einsatz.cat)}</b> · schwarze Katze, flink und verängstigt` : '<b>Katze</b> · schwarz, flink und verängstigt';
 
   if (feld.f >= 0) {
@@ -1024,7 +1024,7 @@ function score() {
 
   // Dienstgrad, den diese Wertung allein „wert wäre“ – nur für die Anzeige beim Computer-Trupp;
   // im eigenen Spiel ersetzt endMission() ihn durch den Dienstgrad aus der Laufbahn
-  const dienstgrad = einsatz.notfall || einsatz.pen.sich ? 0 : dienstgradNachProzent(prozent, allesErledigt),
+  const dienstgrad = einsatz.notfall || einsatz.pen.sich ? 0 : dienstgradNachProzent(prozent),
     schwierigkeit = DIFF[einsatz.diff || 'm'];
 
   const rechnung = [

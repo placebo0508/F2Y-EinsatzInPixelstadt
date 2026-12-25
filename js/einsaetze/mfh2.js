@@ -142,13 +142,13 @@ LEVELS.mfh2 = {
   // Lagemeldung: Brandwohnung ist unklar, nur die Zahl der Vermissten ist bekannt
   lage: (einsatz) => {
     const anzahl = einsatz.persons.length;
-    return `Lagemeldung: Wohnungsbrand im 1. OG, mehrere Wohneinheiten, Brandwohnung unklar. Nach Angaben der Nachbarn werden ${anzahl} Personen vermisst, darunter ein Kind.`
+    return `Lagemeldung: Wohnungsbrand im 1. OG, mehrere Wohneinheiten, Brandwohnung unklar. Nach Angaben der Nachbarn werden ${anzahl} Personen vermisst${einsatz.persons.some(person => person.k === 'child') ? ', darunter ein Kind' : ''}.`
   },
   zugang: 'über den Treppenraum',
   geschoss: '1. OG',
   nbName: 'Nachbarin aus dem Erdgeschoss',
   katze: ['whg1', 'whg2', 'whg3', 'whg4'],
-  nb: '„Oben wohnen lauter Leute in kleinen Wohnungen, ich weiß gar nicht, wer zu Hause ist! Die Familie hinten links hat einen kleinen Jungen.“',
+  nb: (brandraum, mitKind) => `„Oben wohnen lauter Leute in kleinen Wohnungen, ich weiß gar nicht, wer zu Hause ist! ${mitKind ? 'Die Familie hinten links hat einen kleinen Jungen.' : 'Die Familie hinten links ist im Urlaub.'}“`,
   // Satz, den die Nachbarin anhängt, wenn sie die Katze erwähnt
   nbKatze: name => `Und eine schwarze Katze, ${name}, streunt da oben auch immer herum!`
 };

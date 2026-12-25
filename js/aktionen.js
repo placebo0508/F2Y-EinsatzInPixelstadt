@@ -82,10 +82,10 @@ function search(moebel) {
     person.i = plaetze[0] ?? einsatz.tm;
     person.found = true;
 
-    // Bewusstlose Erwachsene und Kinder ohne Lebenszeichen liegen danach neben dem Versteck und müssen getragen werden
-    if (person.k === 'child' ? !lebt(person) : !person.awake || person.hp < 250) {
+    // Bewusstlose Erwachsene liegen danach neben dem Versteck und müssen getragen werden; Kinder gehen immer mit
+    if (person.k !== 'child' && (!person.awake || person.hp < 250)) {
       person.st = 'lying';
-      say('tf', `${VERSTECK[moebelArt]} liegt ${person.k === 'child' ? 'ein Kind' : 'eine Person'}, ${lebt(person) ? 'bewusstlos' : 'ohne Lebenszeichen'}! Der Trupp zieht ${person.k === 'child' ? 'es' : 'sie'} heraus.`);
+      say('tf', `${VERSTECK[moebelArt]} liegt eine Person, ${lebt(person) ? 'bewusstlos' : 'ohne Lebenszeichen'}! Der Trupp zieht sie heraus.`);
       GERAEUSCHE.ok();
       return
     }
@@ -137,8 +137,14 @@ function fluchthaubeAufsetzen(person) {
   const einsatz = ZUSTAND.m;
   einsatz.hoodUsed++;
   person.hood = true;
-  say('tf', 'Fluchthaube sitzt. Jetzt atmet die Person keinen Rauch mehr.')
+  say('tf', `Fluchthaube sitzt. Jetzt atmet ${person.k === 'child' ? 'das Kind' : 'die Person'} keinen Rauch mehr.`)
 }
+
+// Knopf „Fluchthaube überziehen“ (leere Liste, wenn die Person schon eine trägt oder keine eingepackt ist).
+const haubenKnopf = person => {
+  const { kit, hoodUsed } = ZUSTAND.m;
+  return person.hood || !kit.haube ? [] : [aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person), hoodUsed < kit.haube ? '' : 'Keine Fluchthaube mehr übrig')]
+};
 
 // Eine Tür prüfen (Handrücken oder Wärmebild), ob sie kalt, warm oder heiß ist.
 // Liest die Hitze des Raums hinter der Tür, merkt das Ergebnis an der Tür und meldet es mit Warnung bei Hitze.
@@ -548,7 +554,7 @@ function reach(ziel, von, weite = 3) {
   return true
 }
 
-// Die Leine am abgelegten Strahlrohr oder an einer Tür anschlagen, um danach bis 20 m weiter zu suchen.
+// Die Leine am abgelegten Strahlrohr oder an einer Tür anschlagen, um danach bis LEINE_LAENGE weiter zu suchen.
 // Beginnt ihren Verlauf am Anschlagpunkt (und am Standort, falls verschieden).
 function tieLeine(tuerKachel) {
   const einsatz = ZUSTAND.m,
@@ -558,7 +564,7 @@ function tieLeine(tuerKachel) {
   einsatz.leine = [anker];
   if (einsatz.tf !== anker) einsatz.leine.push(einsatz.tf);
   if (tuerKachel != null) say('tf', 'Leine an der Tür angeschlagen.');
-  else say('tf', 'Leine am Schlauchende angeschlagen. Jetzt bis zu 20 m weitersuchen.')
+  else say('tf', `Leine am Schlauchende angeschlagen. Jetzt bis zu ${LEINE_LAENGE} m weitersuchen.`)
 }
 
 // Die Leine am Anschlagpunkt wieder einholen; danach kann sie neu angeschlagen werden.
@@ -910,11 +916,8 @@ function fireWalk(ziel) {
   einsatz.used = verbrauchtVorher;
   airUse(10);
 
-  // Zieht einer Person durch die Flammen Gesundheit ab.
-  // Senkt ihre Lebenspunkte um 100, aber nicht unter 0.
-  const verletzen = person => person.hp = Math.max(0, person.hp - 100);
-  if (einsatz.carry >= 0) verletzen(einsatz.persons[einsatz.carry]);
-  einsatz.fol.forEach(index => verletzen(einsatz.persons[index]));
+  if (einsatz.carry >= 0) personVerletzen(einsatz.persons[einsatz.carry], 100);
+  einsatz.fol.forEach(index => personVerletzen(einsatz.persons[index], 100));
 
   GERAEUSCHE.hiss();
   say('tf', 'Wir gehen durch die Flammen! Das kostet Kraft und Luft.');
@@ -1402,18 +1405,18 @@ function kachelAktionen() {
   const person = personAt(kachel);
   // Personen und Katze erreicht man auch, wenn man auf demselben Feld steht
   const erreichbar = nebenan || kachel === einsatz.tf;
+  // Wer dem Trupp folgt, hält sich an ihm fest: auch im dichten Rauch und hinter dem Truppmann zu greifen
+  if (person && person.st === 'follow' && kachelAbstand(kachel, einsatz.tf) <= 3) knoepfe.push(...haubenKnopf(person));
   if (person && sichtbar) {
     if (person.st === 'lying') {
       if (erreichbar) {
-        knoepfe.push(aktionsKnopf('Person aufnehmen und tragen', 1, 3, () => pickUp(person), einsatz.carry >= 0 ? 'Du trägst schon jemanden' : ''));
-        if (!person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)))
+        knoepfe.push(aktionsKnopf('Person aufnehmen und tragen', 1, 3, () => pickUp(person), einsatz.carry >= 0 ? 'Du trägst schon jemanden' : ''), ...haubenKnopf(person))
       } else hinzufuegen(hingehenNeben([kachel]))
     } else if (person.st === 'crouch') {
       if (erreichbar) {
-        knoepfe.push(aktionsKnopf('Person mitnehmen', 1, 1, () => lead(person)));
-        if (!person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)))
+        knoepfe.push(aktionsKnopf('Person mitnehmen', 1, 1, () => lead(person)), ...haubenKnopf(person))
       } else hinzufuegen(hingehenNeben([kachel]))
-    } else if (person.st === 'follow' && erreichbar && !person.hood && einsatz.hoodUsed < einsatz.kit.haube) knoepfe.push(aktionsKnopf('Fluchthaube überziehen', 2, 2, () => fluchthaubeAufsetzen(person)));
+    }
 
     if (einsatz.rt && (person.st === 'lying' || person.st === 'crouch')) knoepfe.push(rettungsKnopf(einsatz.persons.indexOf(person), 'Funk: Schlauchtrupp zur Menschenrettung'))
   }
@@ -1625,7 +1628,7 @@ function dauerAktionen() {
     fn: () => {
       einsatz.nozzle = false;
       einsatz.noz = einsatz.tf;
-      say('tf', 'Strahlrohr abgelegt. Höchstens 3 Felder davon oder von der Leine entfernen.')
+      say('tf', 'Strahlrohr abgelegt. Im Rauch höchstens 3 Felder davon entfernen oder an der Leine bleiben.')
     },
     dis: ''
   });

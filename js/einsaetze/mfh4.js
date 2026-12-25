@@ -150,12 +150,12 @@ LEVELS.mfh4 = {
     {k: 'senior', n: 'Hausmeister', at: [[7, 4], [6, 8], [12, 7], [9, 4], [3, 10]], wach: 0, schwer: true}
   ],
   // Lagemeldung: gemeldet ist der Brandraum aus der Brandmeldeanlage, vermisst wird nach Zählung im Hof
-  lage: einsatz => `Lagemeldung: Brand im 1. OG des Personalwohnheims, laut Brandmeldeanlage ${RAUM_NAME_IN[einsatz.fireRoom]}. Bei der Zählung im Hof fehlen ${einsatz.persons.length} Personen, darunter ein Kind.`,
+  lage: einsatz => `Lagemeldung: Brand im 1. OG des Personalwohnheims, laut Brandmeldeanlage ${RAUM_NAME_IN[einsatz.fireRoom]}. Bei der Zählung im Hof fehlen ${einsatz.persons.length} Personen${einsatz.persons.some(person => person.k === 'child') ? ', darunter ein Kind' : ''}.`,
   zugang: 'über den Treppenraum',
   geschoss: '1. OG',
   nbName: 'Bewohnerin aus dem Erdgeschoss',
   katze: ['zimmer1', 'zimmer2', 'zimmer3', 'apartment', 'kind', 'kueche'],
-  nb: '„Viele von uns schlafen tagsüber nach der Nachtschicht! Und der Kleine aus dem Familienapartment spielt immer in allen Zimmern Verstecken.“',
+  nb: (brandraum, mitKind) => `„Viele von uns schlafen tagsüber nach der Nachtschicht!${mitKind ? ' Und der Kleine aus dem Familienapartment spielt immer in allen Zimmern Verstecken.' : ' Die hören doch keinen Alarm!'}“`,
   // Satz, den die Bewohnerin anhängt, wenn sie die Katze erwähnt
   nbKatze: name => `Unsere schwarze Wohnheimkatze ${name} habe ich hier unten auch noch nicht gesehen!`
 };

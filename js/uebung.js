@@ -204,11 +204,13 @@ const STATIONEN = [{
   },
   {
     titel: 'Schlauch und Abstand',
+    // Hier gilt die Abstandsregel zur Übung auch ohne Rauch (offLine in regeln.js)
+    abstandImmer: true,
     kit: {
       schlauch: 1
     },
     kurz: 'Schlauchlänge, Strahlrohr ablegen, 3-Felder-Regel',
-    merk: 'Der Schlauch ist dein Rückweg. Grundsatz ist, immer das Strahlrohr bei der Hand zu haben – höchstens 3 Felder entfernt – oder eine Leine, die dir wenigstens den Rückweg sichert.',
+    merk: 'Der Schlauch ist dein Rückweg. Grundsatz im Rauch ist, immer das Strahlrohr bei der Hand zu haben – höchstens 3 Felder entfernt – oder eine Leine, die dir wenigstens den Rückweg sichert. Nur wo es komplett rauchfrei ist, darfst du dich frei bewegen.',
     schritte: [{
       text: 'Dein Schlauch liegt hinter dir und zeigt immer den Rückweg. Heute hast du nur <b>einen C-Schlauch: 15 m</b>.<br><b>Aufgabe:</b> Geh in den Übungsraum oben links.',
       ziel: () => [[2, 3]],
@@ -219,7 +221,7 @@ const STATIONEN = [{
       erlaubt: ['Strahlrohr ablegen'],
       fertig: einsatz => !einsatz.nozzle
     }, {
-      text: 'Ohne Strahlrohr gilt: höchstens <b>3 Felder</b> vom Strahlrohr weg. Am Schlauch entlang darfst du immer zurück.<br><b>Aufgabe:</b> Geh bis in die Tür des Übungsraums – nicht weiter als 3 Felder.',
+      text: 'Stell dir vor, hier ist alles verraucht. Ohne Strahlrohr gilt dann: höchstens <b>3 Felder</b> vom Strahlrohr weg. Am Schlauch entlang darfst du immer zurück.<br><b>Aufgabe:</b> Geh bis in die Tür des Übungsraums – nicht weiter als 3 Felder.',
       ziel: () => [[2, 5]],
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.tf === uebFeld(2, 5) || MAP[einsatz.tf].room === 'raum1',

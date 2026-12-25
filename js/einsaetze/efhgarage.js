@@ -169,9 +169,9 @@ LEVELS.efhgarage = {
     {k: 'senior', at: [[2, 4], [8, 2], [3, 15], [12, 6], [2, 9]], schwer: true}
   ],
   katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
-  nb: brandraum => brandraum === 'garage'
-    ? '„Die Garage brennt! Der Vater bastelt abends oft im Werkraum dahinter. Und der Junge versteckt sich bestimmt irgendwo im Haus!“'
-    : '„Das Auto steht in der Garage, also ist die Familie zu Hause! Der Junge versteckt sich bestimmt irgendwo!“',
+  nb: (brandraum, mitKind) => brandraum === 'garage'
+    ? `„Die Garage brennt! Der Vater bastelt abends oft im Werkraum dahinter. ${mitKind ? 'Und der Junge versteckt sich bestimmt irgendwo im Haus!' : 'Der Junge ist zum Glück beim Training!'}“`
+    : `„Das Auto steht in der Garage, also ist jemand zu Hause! ${mitKind ? 'Der Junge versteckt sich bestimmt irgendwo!' : 'Nur der Junge ist beim Training.'}“`,
   // Satz, den der Nachbar anhängt, wenn er die Katze erwähnt
   nbKatze: name => `Und die schwarze Katze ${name} ist auch noch im Haus!`
 };

@@ -168,7 +168,9 @@ LEVELS.efh3 = {
       : [[2, 13], [9, 13], [1, 10], [5, 6]], schwer: true}
   ],
   katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind', 'hwr', 'buero'],
-  nb: '„Die Rollläden waren vorhin noch unten, die sind bestimmt alle zu Hause! Die Kleine verkriecht sich immer, wenn es laut wird.“',
+  nb: (brandraum, mitKind) => mitKind
+    ? '„Die Rollläden waren vorhin noch unten, die sind bestimmt alle zu Hause! Die Kleine verkriecht sich immer, wenn es laut wird.“'
+    : '„Die Rollläden waren vorhin noch unten, da ist bestimmt jemand zu Hause! Die Kleine übernachtet heute zum Glück bei einer Freundin.“',
   // Satz, den der Nachbar anhängt, wenn er die Katze erwähnt
   nbKatze: name => `Und die schwarze Katze ${name} ist auch noch drin!`
 };

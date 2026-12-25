@@ -41,7 +41,8 @@
    key     technischer Kurzname (bleibt fest, daran hängen Bestwerte); Kategorie siehe EINSATZ_KATEGORIEN in abzeichen.js
    stich   Einsatzstichwort auf dem Pager · info: mögliche Zusatzinfos
    nb      Satz der Nachbarin in der Lagemeldung
-   info, nb und personen.at dürfen auch Funktionen sein: brandraum => Wert (siehe werkstatt.js)
+   info, nb und personen.at dürfen auch Funktionen sein: brandraum => Wert (siehe werkstatt.js);
+           info und nb bekommen als zweiten Wert, ob ein Kind vermisst wird (KIND_CHANCE in daten.js)
    nbKatze (freiwillig) Funktion name => Satz, den die Nachbarin anhängt, wenn sie die Katze erwähnt
    ===================================================================== */
 LEVELS.efh = {
@@ -152,7 +153,9 @@ LEVELS.efh = {
     [11, 11]
   ],
   katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
-  nb: '„Der Kleine versteckt sich immer, wenn er Angst hat. Bitte holen Sie ihn raus!“',
+  nb: (brandraum, mitKind) => mitKind
+    ? '„Der Kleine versteckt sich immer, wenn er Angst hat. Bitte holen Sie ihn raus!“'
+    : '„Vorhin brannte drinnen noch Licht, da ist bestimmt jemand zu Hause. Der Kleine ist zum Glück bei der Oma!“',
   // Satz, den der Nachbar anhängt, wenn er die Katze erwähnt
   nbKatze: name => `Und die schwarze Katze ${name} ist auch noch irgendwo im Haus!`
 };

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "F2Y – Feuer in Pixelstadt",
   "short_name": "F2Y",
-  "description": "Feuerwehr-Taktik in Runden: Personen retten, Feuer löschen, Rauch eindämmen – und dabei die Atemluft im Blick behalten.",
+  "description": "Rundenbasiertes Feuerwehrtaktik-Spiel: Personen retten, Feuer löschen, Rauch eindämmen – und dabei die Atemluft im Blick behalten.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

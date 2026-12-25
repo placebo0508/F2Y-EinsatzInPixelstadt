@@ -168,16 +168,17 @@ LEVELS.mfh3 = {
   // Lagemeldung: Der Brandraum ist bekannt; wer noch oben ist, haben die Bewohner vor dem Haus gemeldet
   lage: einsatz => {
     const vater = einsatz.persons.find(person => person.n === 'Vater'),
-      mitGrossvater = einsatz.persons.some(person => person.k === 'senior');
+      mitGrossvater = einsatz.persons.some(person => person.k === 'senior'),
+      mitKind = einsatz.persons.some(person => person.k === 'child');
 
-    return `Lagemeldung: Wohnungsbrand im 3. OG, Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}. Vermisst: links ein Vater mit Kind${mitGrossvater ? ' und der Großvater' : ''}, rechts Herr Krüger.` +
-      (vater && vater.awake ? ' Der Vater hat über Notruf angerufen und ist noch ansprechbar.' : '')
+    return `Lagemeldung: Wohnungsbrand im 3. OG, Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}. Vermisst: links ein ${mitKind ? 'Vater mit Kind' : 'Bewohner'}${mitGrossvater ? ` und ${mitKind ? 'der Großvater' : 'sein Vater'}` : ''}, rechts Herr Krüger.` +
+      (vater && vater.awake ? ` Der ${mitKind ? 'Vater' : 'Bewohner'} hat über Notruf angerufen und ist noch ansprechbar.` : '')
   },
   zugang: 'über den Treppenraum',
   geschoss: '3. OG',
   nbName: 'Nachbarin aus dem 2. OG',
   katze: ['wohn', 'kind', 'schlaf', 'bad', 'wohn2', 'schlaf2'],
-  nb: '„Die Mutter ist beim Spätdienst, aber Mia und ihr Vater müssen oben sein. Und Herr Krüger von rechts geht abends nie aus dem Haus!“',
+  nb: (brandraum, mitKind) => `„${mitKind ? 'Die Mutter ist beim Spätdienst, aber Mia und ihr Vater müssen oben sein.' : 'Mia ist mit ihrer Mutter unterwegs, aber der Vater muss oben sein.'} Und Herr Krüger von rechts geht abends nie aus dem Haus!“`,
   // Satz, den die Nachbarin anhängt, wenn sie die Katze erwähnt
   nbKatze: name => `Die schwarze Katze ${name} spaziert da oben von Wohnung zu Wohnung, die ist bestimmt auch noch drin!`
 };

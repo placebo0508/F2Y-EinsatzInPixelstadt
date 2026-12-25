@@ -17,7 +17,7 @@ LEVELS.mfh = {
   name: 'Mehrfamilienhaus in der Kastanienallee',
   adresse: 'Kastanienallee 28',
   stich: 'F2Y – Wohnungsbrand 2. OG, Personen vermisst',
-  info: ['Rauch aus Fenster 2. OG', 'Rauchmelder im Treppenraum', 'Kind ruft am Fenster', 'Nachbarn auf der Straße', 'Brandgeruch im Treppenhaus'],
+  info: (brandraum, mitKind) => ['Rauch aus Fenster 2. OG', 'Rauchmelder im Treppenraum', mitKind ? 'Kind ruft am Fenster' : 'Frau ruft am Fenster', 'Nachbarn auf der Straße', 'Brandgeruch im Treppenhaus'],
   plan: [
     "WAWWWAWWAWWAWW",
     "W..W......W..W",
@@ -148,17 +148,18 @@ LEVELS.mfh = {
   lage: (einsatz, wach) => {
     const nachbar = einsatz.persons.find(person => person.look === 'nachbar'),
       mutter = einsatz.persons.find(person => person.n === 'Mutter'),
-      mitGrossmutter = einsatz.persons.some(person => person.k === 'senior');
+      mitGrossmutter = einsatz.persons.some(person => person.k === 'senior'),
+      mitKind = einsatz.persons.some(person => person.k === 'child');
 
-    return `Lagemeldung: Wohnungsbrand im 2. OG, Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}. Vermisst: ein Kind und die Mutter${mitGrossmutter ? ', außerdem die Großmutter' : ''}.` +
-      (mutter && mutter.awake ? ' Die Mutter hat über Notruf angerufen und ist noch ansprechbar.' : '') +
+    return `Lagemeldung: Wohnungsbrand im 2. OG, Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}. Vermisst: ${mitKind ? 'ein Kind und die Mutter' : 'eine Bewohnerin'}${mitGrossmutter ? `, außerdem ${mitKind ? 'die Großmutter' : 'ihre Mutter'}` : ''}.` +
+      (mutter && mutter.awake ? ` ${mitKind ? 'Die Mutter' : 'Die Bewohnerin'} hat über Notruf angerufen und ist noch ansprechbar.` : '') +
       (nachbar ? ` Ein Nachbar ist noch ${RAUM_NAME_IN[MAP[nachbar.i].room]}.` : '')
   },
   zugang: 'über den Treppenraum',
   geschoss: '2. OG',
   nbName: 'Nachbarin aus dem 1. OG',
   katze: ['kueche', 'wohn', 'bad', 'schlaf', 'kind'],
-  nb: '„Die Kleine aus dem zweiten Stock versteckt sich immer, wenn es laut wird. Und Herr Yilmaz von gegenüber war eben noch im Treppenhaus!“',
+  nb: (brandraum, mitKind) => `„${mitKind ? 'Die Kleine aus dem zweiten Stock versteckt sich immer, wenn es laut wird.' : 'Die Kleine aus dem zweiten Stock ist noch im Hort, aber die Mutter ist oben!'} Und Herr Yilmaz von gegenüber war eben noch im Treppenhaus!“`,
   // Satz, den der Nachbar anhängt, wenn er die Katze erwähnt
   nbKatze: name => `Die Familie hat eine schwarze Katze, ${name} – die ist bestimmt noch in der Wohnung!`
 };

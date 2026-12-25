@@ -52,7 +52,7 @@ const tuerArt = tuer => {
 };
 
 // Länge der Feuerwehrleine in Feldern (1 Feld = 1 m)
-const LEINE_LAENGE = 20;
+const LEINE_LAENGE = 30;
 
 // Prüft, ob die Tür auf dieser Kachel passierbar ist (offen, aufgebrochen, verbrannt oder Haustür).
 // Holt das Tür-Objekt aus dem Einsatz und vergleicht seinen Zustand mit den passierbaren Zuständen.
@@ -287,6 +287,9 @@ function leitungNachziehen(leitung, ziel) {
 
 // Prüft, ob eine Person noch lebt (Zustand gerundet über 0 %, so wie im Bericht).
 const lebt = person => Math.round(person.hp / 5) > 0;
+
+// Zieht einer Person Gesundheit ab. Kinder sterben nie: Bei ihnen bleibt immer 1 % (5 von 500) übrig.
+const personVerletzen = (person, schaden) => person.hp = Math.max(person.k === 'child' ? 5 : 0, person.hp - schaden);
 
 // Liefert den Grund-Luftverbrauch durchs Gewicht der Ausrüstung.
 // Je volle 12,5 kg kommt 1 bar pro Runde dazu.
@@ -673,10 +676,10 @@ function weltRunde(silent) {
     // Im Rauch verlieren Personen je nach Schwierigkeit schneller Gesundheit (hpf)
     let schaden = ([0, 5, 20, 35][rauch[ort]] || 0) * einsatzSchwellen().hpf;
     if (einsatz.fire[ort] || nachbarKacheln(ort).some(nachbar => einsatz.fire[nachbar])) schaden += 40;
-    person.hp = Math.max(0, person.hp - schaden);
+    personVerletzen(person, schaden);
 
-    // Kinder halten sich am Trupp fest, bis sie gar nicht mehr können
-    if (!silent && (person.st === 'crouch' || person.st === 'follow') && (person.st === 'follow' && person.k === 'child' ? !lebt(person) : person.hp < 250)) {
+    // Kinder halten sich immer am Trupp fest, sie brechen nicht zusammen
+    if (!silent && person.k !== 'child' && (person.st === 'crouch' || person.st === 'follow') && person.hp < 250) {
       const personNr = einsatz.persons.indexOf(person);
       einsatz.fol = einsatz.fol.filter(nr => nr !== personNr);
       person.st = 'lying';
@@ -759,7 +762,7 @@ function gasBoom(moebel) {
       if (smokeSpace(i)) einsatz.smoke[i] = 3
     }
   einsatz.persons.forEach(person => {
-    if ((person.st === 'lying' || person.st === 'crouch' || person.st === 'follow') && abstand(person.i) <= 1) person.hp = Math.max(0, person.hp - 300)
+    if ((person.st === 'lying' || person.st === 'crouch' || person.st === 'follow') && abstand(person.i) <= 1) personVerletzen(person, 300)
   });
 
   say('warn', `Gasflasche explodiert (${GASFLASCHEN_ARTEN[MOEBEL_LISTE[moebel][0]]})! Das Feuer breitet sich schlagartig aus.`);
@@ -1134,7 +1137,14 @@ function schrittAusfuehren(ziel) {
 // Schaut auf getragene Person und die Liste der Folgenden.
 const rettetGerade = () => ZUSTAND.m.carry >= 0 || ZUSTAND.m.fol.length > 0;
 
+// Prüft, ob der Raum rund um eine Kachel komplett rauchfrei ist; in einer Tür zählen die Räume auf beiden Seiten.
+const raumRauchfrei = kachel => {
+  const rauch = ZUSTAND.m.smoke;
+  return !rauch[kachel] && [kachel, ...(MAP[kachel].sides || [])].every(feld => (RAUM_KACHELN[MAP[feld].room] || []).every(nachbar => !rauch[nachbar]))
+};
+
 /** Prüft, ob der Trupp gegen die Abstandsregel verstößt.
+ *  Im komplett rauchfreien Raum nie, dort darf er sich frei bewegen.
  *  Mit Person (tragen oder führen) nie. Ohne Person und ohne Strahlrohr nur, wenn er
  *  mehr als 3 Felder vom Strahlrohr UND mehr als 1 Feld von Schlauch oder Leine weg ist –
  *  am Schlauch entlang zurück zum Strahlrohr ist also immer erlaubt.
@@ -1144,6 +1154,8 @@ const offLine = () => {
   if (einsatz.nozzle || isOut(einsatz.tf) || rettetGerade() || einsatz.may) return false;
   // Hat der Schlauchtrupp eine Person abgenommen, bleibt kurz Zeit für den Weg zurück zur Leitung
   if (einsatz.round <= einsatz.schonfrist) return false;
+  // Die Übungsstation zum Schlauch übt die Regel auch ohne Rauch
+  if (raumRauchfrei(einsatz.tf) && !(UEBUNG.aktiv && uebungStation().abstandImmer)) return false;
 
   return lineDist(einsatz.tf, einsatz.noz >= 0 ? [einsatz.noz] : [], []) > 3 && lineDist(einsatz.tf, einsatz.hose, einsatz.leine) > 1
 };
@@ -1154,7 +1166,7 @@ function lineCheck() {
   const einsatz = ZUSTAND.m,
     verstoss = offLine();
 
-  if (verstoss && !einsatz.offWas) say('warn', 'Mehr als 3 Felder vom Strahlrohr entfernt und nicht am Schlauch oder an der Leine – Verstoß gegen die Einsatzregeln! (−50 Punkte je Runde)');
+  if (verstoss && !einsatz.offWas) say('warn', 'Im Rauch mehr als 3 Felder vom Strahlrohr entfernt und nicht am Schlauch oder an der Leine – Verstoß gegen die Einsatzregeln! (−50 Punkte je Runde)');
   einsatz.offWas = verstoss
 }
 

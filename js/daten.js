@@ -335,7 +335,7 @@ const ITEMS = [
   ['lampe', 'Taschenlampe', .5, 0, 1, 'Mehr Sicht in leichtem Rauch.'],
   ['haube', 'Fluchthaube', 1, 0, 3, 'Schützt Gerettete vor Rauch.'],
   ['tuch', 'Tragetuch', 3, 0, 1, 'Tragen kostet 2 statt 3 AP pro Feld.'],
-  ['leine', 'Feuerwehrleine 20 m', 3, 0, 1, 'Am abgelegten Strahlrohr oder an einer Tür angeschlagen, sichert sie den Weg bis 20 m. Lässt sich am Anschlagpunkt wieder einholen.'],
+  ['leine', 'Feuerwehrleine 30 m', 3, 0, 1, 'Am abgelegten Strahlrohr oder an einer Tür angeschlagen, sichert sie den Weg im Rauch bis 30 m. Lässt sich am Anschlagpunkt wieder einholen.'],
   ['loescher', 'Feuerlöscher (Schaum, 9 l)', 12, 0, 1, 'Löscht ohne Schlauch bis 2 Felder weit, 6 Mal pro Einsatz. Kühlt keine Rauchgase. Ohne Strahlrohr gilt weiter: Leine anschlagen.'],
   ['luefter', 'Drucklüfter', 0, 0, 1, 'Steht vor der Haustür. Per Funk starten: drückt Rauch durch offene Fenster hinaus, wenn der Weg frei ist. Ohne Abluft drückt er ihn in andere Räume.'],
   ['rtrupp', 'Atemschutzgeräte für Schlauchtrupp', 0, 0, 1, 'Der Schlauchtrupp steht damit neben der Haustür in Bereitschaft. Per Funk nachfordern, so oft du willst: Er löscht mit einem 2. Rohr oder bringt eine Person hinaus. Neu einsetzbar, sobald er zurück ist.']
@@ -372,8 +372,12 @@ function nextLevel(keep) {
   useLevel(gewaehlt)
 }
 
-// Liefert eine Angabe aus der Einsatzdatei; ist sie eine Funktion, hängt sie vom Brandraum ab.
-const jeBrandraum = (angabe, brandraum) => typeof angabe === 'function' ? angabe(brandraum) : angabe;
+// Wahrscheinlichkeit, dass in einem Wohnhaus auch ein Kind vermisst wird
+const KIND_CHANCE = .5;
+
+// Liefert eine Angabe aus der Einsatzdatei; ist sie eine Funktion, hängt sie vom Brandraum ab
+// (nb und info zusätzlich davon, ob ein Kind dabei ist).
+const jeBrandraum = (angabe, brandraum, mitKind) => typeof angabe === 'function' ? angabe(brandraum, mitKind) : angabe;
 
 // Erzeugt einen neuen Einsatz mit der gepackten Ausrüstung kit.
 // Legt den Einsatz-Zustand an, verteilt Türzustände, Feuer, Personen und Katze, lässt das Feuer vorbrennen und schreibt Lage- und Alarmmeldung.
@@ -519,6 +523,7 @@ function makeMission(kit) {
   // Personen verteilen
   let erwachsenenKachel = -1,
     awake = false;
+  const mitKind = zufallsZahl() < KIND_CHANCE;
   if (LEVEL.personen) {
     // Einsatz mit eigener Personenliste (siehe Kopf von einsaetze/efh.js)
     const belegt = new Set();
@@ -526,6 +531,7 @@ function makeMission(kit) {
       if (eintrag.schwer && schwierigkeitsDaten().np <= 2) continue;
 
       if (eintrag.k === 'child') {
+        if (!mitKind) continue;
         const verstecke = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]] && !NUR_ERWACHSENE[MOEBEL_LISTE[moebelNr][0]] && MAP[ersteMoebelKachel(moebelNr)].room !== einsatz.fireRoom && !belegt.has(ersteMoebelKachel(moebelNr)));
         if (!verstecke.length) continue;
 
@@ -608,7 +614,7 @@ function makeMission(kit) {
 
     const verstecke = MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]] && MAP[ersteMoebelKachel(moebelNr)].room !== einsatz.fireRoom && MAP[ersteMoebelKachel(moebelNr)].room !== MAP[erwachsenenKachel].room);
     const versteck = zufallsElement(verstecke.length ? verstecke : MOEBEL_LISTE.map((moebel, moebelNr) => moebelNr).filter(moebelNr => VERSTECK[MOEBEL_LISTE[moebelNr][0]]));
-    einsatz.persons.push({
+    if (mitKind) einsatz.persons.push({
       k: 'child',
       i: ersteMoebelKachel(versteck),
       st: 'hidden',
@@ -662,16 +668,18 @@ function makeMission(kit) {
   einsatz.round = 1;
 
   // Meldungen und Pager-Text
-  const nachbarSatz = jeBrandraum(LEVEL.nb, einsatz.fireRoom);
+  const kindDabei = einsatz.persons.some(person => person.k === 'child'),
+    vermisste = ['ein Erwachsener', ...(einsatz.persons.some(person => person.k === 'senior') ? ['eine ältere Person'] : []), ...(kindDabei ? ['ein Kind'] : [])];
+  const nachbarSatz = jeBrandraum(LEVEL.nb, einsatz.fireRoom, kindDabei);
   einsatz.lage = [
-    ['el', LEVEL.lage ? LEVEL.lage(einsatz, awake) : `Lagemeldung: ${einsatz.persons.length>2?'Drei Personen vermisst: ein Erwachsener, eine ältere Person und ein Kind.':'Zwei Personen vermisst, ein Erwachsener und ein Kind.'} Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}.${awake?' Eine Person hat über Notruf angerufen und ist noch ansprechbar.':''}`],
+    ['el', LEVEL.lage ? LEVEL.lage(einsatz, awake) : `Lagemeldung: ${['', 'Eine Person', 'Zwei Personen', 'Drei Personen'][vermisste.length]} vermisst: ${vermisste.join(', ').replace(/, ([^,]*)$/, ' und $1')}. Brand vermutlich ${RAUM_NAME_IN[einsatz.fireRoom]}.${awake?' Eine Person hat über Notruf angerufen und ist noch ansprechbar.':''}`],
     ['ff', `${truppName()}, zum Innenangriff ${LEVEL.zugang || 'über die Haustür'} vor!`],
     ['nb', einsatz.cat && einsatz.cat.erwaehnt && LEVEL.nbKatze ? nachbarSatz.replace(/“$/, ' ' + LEVEL.nbKatze(einsatz.cat.name) + '“') : nachbarSatz]
   ];
   einsatz.alarm = {
     t: String(6 + Math.floor(zufallsZahl() * 17)).padStart(2, '0') + ':' + String(Math.floor(zufallsZahl() * 60)).padStart(2, '0'),
     str: LEVEL.adresse || LEVEL.name,
-    info: zufallsElement(jeBrandraum(LEVEL.info, einsatz.fireRoom)),
+    info: zufallsElement(jeBrandraum(LEVEL.info, einsatz.fireRoom, kindDabei)),
     stich: LEVEL.stich
   };
   ZUSTAND.m = vorherigerEinsatz;
