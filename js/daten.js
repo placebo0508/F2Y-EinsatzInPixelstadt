@@ -130,7 +130,8 @@ const FAHRZEUG_BELADUNG = {
   vorhang: 2,
   wbk: 1,
   lampe: 1,
-  haube: 3,
+  // Fluchthauben: keine feste Grenze, nur das Gewicht (MAX_GEWICHT) zählt
+  haube: Infinity,
   tuch: 1,
   leine: 1,
   loescher: 1,
@@ -333,7 +334,7 @@ const ITEMS = [
   ['vorhang', 'Rauchvorhang', 6, 0, 2, 'In eine Tür gesetzt, hält er leichten Rauch auf. Dichter Rauch sickert langsam durch wie bei einer geschlossenen Tür. Steht 3 Runden Feuer davor, brennt er durch und muss ersetzt werden.'],
   ['wbk', 'Wärmebildkamera', 2, 0, 1, 'Sieht durch Rauch, zeigt Personen und Glut. Akku 12 Runden – sparsam einschalten.'],
   ['lampe', 'Taschenlampe', .5, 0, 1, 'Mehr Sicht in leichtem Rauch.'],
-  ['haube', 'Fluchthaube', 1, 0, 3, 'Schützt Gerettete vor Rauch.'],
+  ['haube', 'Fluchthaube', 1, 0, Infinity, 'Schützt Gerettete vor Rauch.'],
   ['tuch', 'Tragetuch', 3, 0, 1, 'Tragen kostet 2 statt 3 AP pro Feld.'],
   ['leine', 'Feuerwehrleine 30 m', 3, 0, 1, 'Am abgelegten Strahlrohr oder an einer Tür angeschlagen, sichert sie den Weg im Rauch bis 30 m. Lässt sich am Anschlagpunkt wieder einholen.'],
   ['loescher', 'Feuerlöscher (Schaum, 9 l)', 12, 0, 1, 'Löscht ohne Schlauch bis 2 Felder weit, 6 Mal pro Einsatz. Kühlt keine Rauchgase. Ohne Strahlrohr gilt weiter: Leine anschlagen.'],
