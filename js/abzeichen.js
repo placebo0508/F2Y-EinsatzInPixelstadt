@@ -350,7 +350,7 @@ const ABZEICHEN = [
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: '10 Kinder gefunden und gerettet', anzahl: 10, zaehler: 'kinder' },
   { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Eine Katze gerettet' },
   { id: 'dosenoeffner', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
-  { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Geretteten eines Einsatzes mit Fluchthaube' },
+  { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Personen eines Einsatzes mit Fluchthaube gerettet' },
   { id: 'nachwuchs', name: 'Nachwuchstalent', band: 'loeschen', emblem: 'flamme', text: 'Den ersten Brand gelöscht' },
   { id: 'brandschutzhelfer', name: 'Brandschutzhelfer', band: 'loeschen', emblem: 'loescher', text: 'Einen Brand nur mit dem Feuerlöscher gelöscht' },
   { id: 'vorhang', name: 'Vorhang zu', band: 'loeschen', emblem: 'vorhang', text: 'Ein Rauchvorhang hält bis zum Einsatzende' },
@@ -556,7 +556,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (z.kinder >= abzeichenDaten('jugendflamme').anzahl) geben('jugendflamme');
   if (einsatz.cat && einsatz.cat.st === 'out') geben('tiere');
   if (['Gnöm', 'Stöpsel'].every(name => stand.katzen.includes(name))) geben('dosenoeffner');
-  if (lebend.length && lebend.every(person => person.hood)) geben('gummifutt');
+  if (lebend.length && alleRaus && lebend.every(person => person.hood)) geben('gummifutt');
   if (geloescht) geben('nachwuchs');
   if (geloescht && abz.mitLoescher === abz.geloescht) geben('brandschutzhelfer');
   if (Object.values(einsatz.doors).some(tuer => tuer.v)) geben('vorhang');
