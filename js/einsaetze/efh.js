@@ -18,7 +18,7 @@
    luefter Platz des Überdrucklüfters vor der Haustür
    plane   Wartepunkte auf der gelben Plane (Sicherheitstrupp, zusätzlicher Trupp)
    start   Startplatz Truppführer und Truppmann
-   feuer   mögliche Brandausbrüche: [Raum, [Kacheln], Wahrscheinlichkeit]
+   feuer   mögliche Brandausbrüche: [Raum, [Kacheln], Wahrscheinlichkeit], mit 'm' als viertem Feld nicht auf Leicht
    leute   mögliche Plätze des Erwachsenen (und der älteren Person)
    personen  (statt leute, freiwillig) eigene Personenliste, je Eintrag:
            {k: 'adult'|'senior'|'child', look: Aussehen aus PERSONEN_LOOK in objekte.js
@@ -37,6 +37,8 @@
    nbName  (freiwillig) wer den Satz nb sagt, sonst „Nachbarin“
    Gasflaschen: Möbel gasflasche oder schweisswagen gelten automatisch als Gasflasche.
    katze   Räume, in denen die Katze sein darf
+   katzeName (freiwillig) diese Katze ist immer da und wird in nb genannt
+   tiere   (freiwillig) weitere Tiere: {art: 'katze'|'hund', name, moebel: Box oder Zwinger}, siehe tiere.js
    name    Anzeigename, enthält die Straße oder den Namen des Betriebs · adresse: Straße und Hausnummer für den Pager
    key     technischer Kurzname (bleibt fest, daran hängen Bestwerte); Kategorie siehe EINSATZ_KATEGORIEN in abzeichen.js
    stich   Einsatzstichwort auf dem Pager · info: mögliche Zusatzinfos

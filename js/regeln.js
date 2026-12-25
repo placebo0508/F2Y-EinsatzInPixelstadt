@@ -1137,6 +1137,7 @@ function schrittAusfuehren(ziel) {
       person.i = freieKachel;
       freieKachel = personAlt
     }
+    tiereNachruecken(freieKachel)
   }
   einsatz.tf = ziel;
 

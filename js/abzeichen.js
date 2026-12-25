@@ -446,7 +446,7 @@ const QUICKIE_RUNDEN = {
   mfh: 28, mfh2: 30, mfh3: 28, mfh4: 30,
   keller: 18, keller2: 22, parkhaus: 24,
   gaststaette: 30, fitness: 28,
-  werkstatt: 24, supermarkt: 28, baumarkt: 28, boutique: 24
+  werkstatt: 24, supermarkt: 28, baumarkt: 28, boutique: 24, tierarzt: 30
 };
 // Kategorien der Einsätze: Jede gehört zu einer Einsatzmedaille (id aus ABZEICHEN) und nennt die Kurznamen (key) ihrer Einsätze.
 // Danach sind auch die Bestwerte im Profil und die Gebäudewahl im Brandverlauf sortiert.
@@ -455,7 +455,7 @@ const EINSATZ_KATEGORIEN = [
   { id: 'em_mfh', name: 'Mehrfamilienhäuser', einsaetze: ['mfh', 'mfh2', 'mfh3', 'mfh4'] },
   { id: 'em_keller', name: 'Keller und Tiefgarage', einsaetze: ['keller', 'keller2', 'parkhaus'] },
   { id: 'em_gaststaette', name: 'Gaststätte und Freizeit', einsaetze: ['gaststaette', 'fitness'] },
-  { id: 'em_werkstatt', name: 'Gewerbe', einsaetze: ['werkstatt', 'supermarkt', 'baumarkt', 'boutique'] },
+  { id: 'em_werkstatt', name: 'Gewerbe', einsaetze: ['werkstatt', 'supermarkt', 'baumarkt', 'boutique', 'tierarzt'] },
 ];
 // Kurzname des Einsatzes → Einsatzmedaille
 const EINSATZ_MEDAILLE = Object.fromEntries(EINSATZ_KATEGORIEN.flatMap(({ id, einsaetze }) => einsaetze.map(key => [key, id])));
@@ -575,12 +575,14 @@ function abzeichenAuswerten(einsatz, bericht) {
   z.serieRegel = verstoss ? 0 : z.serieRegel + 1;
   // serieLeben (Name aus der Zeit mit Leben): Einsätze am Stück ohne Atemschutznotfall
   z.serieLeben = bericht.notfall ? 0 : z.serieLeben + 1;
-  if (einsatz.cat && einsatz.cat.st === 'out' && einsatz.cat.name && !stand.katzen.includes(einsatz.cat.name)) stand.katzen.push(einsatz.cat.name);
+  const katzenDraussen = [einsatz.cat, ...tiereListe(einsatz).filter(tier => tier.art === 'katze')].filter(katze => katze && katze.st === 'out');
+  for (const { name } of katzenDraussen)
+    if (name && !stand.katzen.includes(name)) stand.katzen.push(name);
 
   // Abzeichen ohne Stufen
   if (gerettete.some(person => !person.awake && person.hp > 0)) geben('ersthelfer');
   if (z.kinder >= abzeichenDaten('jugendflamme').anzahl) geben('jugendflamme');
-  if (einsatz.cat && einsatz.cat.st === 'out') geben('tiere');
+  if (katzenDraussen.length) geben('tiere');
   if (['Gnöm', 'Stöpsel'].every(name => stand.katzen.includes(name))) geben('dosenoeffner');
   if (lebend.length && alleRaus && lebend.every(person => person.hood)) geben('gummifutt');
   if (geloescht) geben('nachwuchs');

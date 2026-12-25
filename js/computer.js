@@ -205,19 +205,19 @@ function botStep() {
     return
   }
 
-  if (draussen && !fertig && einsatz.air < 120 && !einsatz.t2 && einsatz.round > 1 && einsatz.carry < 0 && !einsatz.fol.length) {
+  if (draussen && !fertig && einsatz.air < 120 && !einsatz.t2 && einsatz.round > 1 && einsatz.carry < 0 && !einsatz.fol.length && !tiereFolgen(einsatz).length) {
     if (ausfuehren(botHandle(-1, 'Truppwechsel', 'Truppwechsel: frische Flaschen'))) return
   }
 
-  if (draussen && (fertig || einsatz.air < 120 || (BOT.idle | 0) >= 3) && einsatz.carry < 0 && !einsatz.fol.length) {
+  if (draussen && (fertig || einsatz.air < 120 || (BOT.idle | 0) >= 3) && einsatz.carry < 0 && !einsatz.fol.length && !tiereFolgen(einsatz).length) {
     BOT.say = 'Einsatz beenden';
     endMission();
     return
   }
 
-  // Draußen warten, bis auch die geführten Personen im Freien sind
-  if (draussen && einsatz.fol.length) {
-    BOT.say = 'wartet auf die geführte Person';
+  // Draußen warten, bis auch die geführten Personen und Hunde im Freien sind
+  if (draussen && (einsatz.fol.length || tiereFolgen(einsatz).length)) {
+    BOT.say = einsatz.fol.length ? 'wartet auf die geführte Person' : 'wartet auf den Hund';
     endRound();
     return
   }
@@ -323,8 +323,18 @@ function botStep() {
     if (ziele.length && ausfuehren(botGehe(ziele, 'geht in den Brandraum vor'))) return
   }
 
+  // Tiere in Box und Zwinger mitnehmen, wenn er ohnehin davorsteht
+  for (const tier of tiereListe(einsatz)) {
+    if (tier.st !== 'drin' || !einsatz.vis[tier.i] || (tier.art === 'katze' && truppmannTraegtKatze(einsatz))) continue;
+    const plaetze = alleMoebelKacheln(tier.f),
+      davor = plaetze.find(istNachbar);
+    if (davor != null) {
+      if (ausfuehren(botHandle(davor, tier.art === 'hund' ? 'Zwinger öffnen' : `${tier.name} aus der Box holen`))) return
+    } else if (ausfuehren(botGehe(plaetze.flatMap(nachbarKacheln), 'holt ein Tier'))) return
+  }
+
   const katze = einsatz.cat;
-  if (katze && katze.st === 'free' && einsatz.vis[katze.i]) {
+  if (katze && katze.st === 'free' && einsatz.vis[katze.i] && !truppmannTraegtKatze(einsatz)) {
     if (istNachbar(katze.i)) {
       if (ausfuehren(botHandle(katze.i, 'Katze einfangen'))) return
     } else if (ausfuehren(botGehe(nachbarKacheln(katze.i), 'versucht die Katze zu erwischen'))) return

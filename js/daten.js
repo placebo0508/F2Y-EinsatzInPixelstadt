@@ -498,8 +498,9 @@ function makeMission(kit) {
   WINS.forEach(fensterKachel => einsatz.wins[fensterKachel] = offeneFenster.has(fensterKachel) ? 'offen' : 'zu');
 
   // Brandraum nach Wahrscheinlichkeit auswählen und anzünden
-  const brandOrte = LEVEL.feuer.map(([raum, kacheln, wahrscheinlichkeit]) => [raum, kacheln.map(koordinaten => kachelNr(...koordinaten)), wahrscheinlichkeit]);
-  let zufall = zufallsZahl(),
+  // Ein viertes Feld 'm' heißt: erst ab Mittel, nicht auf Leicht
+  const brandOrte = LEVEL.feuer.filter(eintrag => eintrag[3] !== 'm' || schwierigkeitsKey() !== 'l').map(([raum, kacheln, wahrscheinlichkeit]) => [raum, kacheln.map(koordinaten => kachelNr(...koordinaten)), wahrscheinlichkeit]);
+  let zufall = zufallsZahl() * brandOrte.reduce((summe, ort) => summe + ort[2], 0),
     brand = brandOrte[0];
   for (const kandidat of brandOrte) {
     if (zufall < kandidat[2]) {
@@ -644,13 +645,15 @@ function makeMission(kit) {
     if (raum !== einsatz.fireRoom)
       for (const kachel of RAUM_KACHELN[raum])
         if (MAP[kachel].f < 0 && !einsatz.persons.some(person => person.i === kachel)) katzenKacheln.push(kachel);
-  einsatz.cat = katzenKacheln.length && zufallsZahl() < .75 ? {
+  // LEVEL.katzeName: Diese Katze ist immer da und bekannt; weitere Tiere stehen in LEVEL.tiere (tiere.js).
+  einsatz.tiere = ZUSTAND.sim ? null : tiereAnlegen();
+  einsatz.cat = katzenKacheln.length && (LEVEL.katzeName || zufallsZahl() < .75) ? {
     i: zufallsElement(katzenKacheln),
     st: 'free',
     ran: false,
     seen2: false,
-    name: zufallsZahl() < .5 ? 'Gnöm' : 'Stöpsel',
-    erwaehnt: zufallsZahl() < .5
+    name: LEVEL.katzeName || (zufallsZahl() < .5 ? 'Gnöm' : 'Stöpsel'),
+    erwaehnt: !!LEVEL.katzeName || zufallsZahl() < .5
   } : null;
 
   // Feuer 4 Runden vorbrennen lassen

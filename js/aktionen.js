@@ -66,6 +66,8 @@ function shout() {
     geantwortet = true
   }
 
+  if (tiereAntworten(richtung)) geantwortet = true;
+
   if (!geantwortet) say('tf', '„Feuerwehr! Ist hier jemand?“ – Keine Antwort.')
 }
 
@@ -467,7 +469,7 @@ function schliessenGrund(kachel) {
   if (tuer.st !== 'open') return 'Tür ist zerstört';
   if (einsatz.hose.includes(kachel) || (einsatz.rt && einsatz.rt.hose.includes(kachel))) return 'Der Schlauch liegt in der Tür';
   if (einsatz.rt && einsatz.rt.st !== 'ready' && (einsatz.rt.a === kachel || einsatz.rt.b === kachel)) return 'Die Tür ist nicht frei';
-  if (einsatz.persons.some(person => person.i === kachel && person.st !== 'out' && person.st !== 'hidden' && person.st !== 'carried') || einsatz.fire[kachel]) return 'Die Tür ist nicht frei';
+  if (einsatz.persons.some(person => person.i === kachel && person.st !== 'out' && person.st !== 'hidden' && person.st !== 'carried') || tiereFolgen(einsatz).some(tier => tier.i === kachel) || einsatz.fire[kachel]) return 'Die Tür ist nicht frei';
 
   return ''
 }
@@ -711,14 +713,17 @@ function rescue() {
 
   if (einsatz.cat && einsatz.cat.st === 'carried' && (isOut(einsatz.tm) || isOut(einsatz.tf))) {
     einsatz.cat.st = 'out';
-    say('ff', `${katzenName(einsatz.cat)} ist in Sicherheit – die Nachbarin weint vor Glück. Bonus!`);
+    say('ff', `${katzenName(einsatz.cat)} ist in Sicherheit – die ${LEVEL.tiere ? LEVEL.nbName : 'Nachbarin'} weint vor Glück. Bonus!`);
     GERAEUSCHE.cat()
   }
+  tiereRetten();
 
-  if (!einsatz.allSaid && einsatz.persons.every(person => person.st === 'out') && (!einsatz.cat || einsatz.cat.st !== 'carried') && !einsatz.fire.some(Boolean) && isOut(einsatz.tf)) {
+  if (!einsatz.allSaid && einsatz.persons.every(person => person.st === 'out') && !truppmannTraegtKatze(einsatz) && !tiereFolgen(einsatz).length && !einsatz.fire.some(Boolean) && isOut(einsatz.tf)) {
     einsatz.allSaid = true;
-    const tote = einsatz.persons.filter(person => !lebt(person)).length;
-    say('ff', tote ? `Feuer aus, alle Personen sind draußen. Für ${tote === 1 ? 'eine' : tote} kam die Hilfe zu spät. Meldet euch ab: Einsatz beenden.` : 'Alle Ziele erreicht! Meldet euch ab: Einsatz beenden.')
+    const tote = einsatz.persons.filter(person => !lebt(person)).length,
+      tiereDrin = einsatz.tiere ? alleTiere(einsatz).filter(tier => tier.st !== 'out') : [];
+    if (tiereDrin.length && !tote) say('ff', `Feuer aus, alle Personen sind draußen. Drinnen ${tiereDrin.length > 1 ? 'sind' : 'ist'} noch ${namenListe(tiereDrin)}. Holt ihr ${tiereDrin.length > 1 ? 'sie' : 'das Tier'}, gibt es Bonuspunkte. Sonst: Einsatz beenden.`);
+    else say('ff', tote ? `Feuer aus, alle Personen sind draußen. Für ${tote === 1 ? 'eine' : tote} kam die Hilfe zu spät. Meldet euch ab: Einsatz beenden.` : 'Alle Ziele erreicht! Meldet euch ab: Einsatz beenden.')
   }
 }
 
@@ -727,6 +732,7 @@ function rescue() {
 function begleiteteHinaus() {
   const einsatz = ZUSTAND.m;
   if (!isOut(einsatz.tf)) return;
+  tiereHinaus();
   for (const personNr of einsatz.fol) {
     const person = einsatz.persons[personNr];
     if (isOut(person.i)) continue;
@@ -1041,6 +1047,7 @@ function sicherheitsTruppBewegen(felder = 4, fertig) {
     }
     einsatz.fol.forEach(index => einsatz.persons[index].st = 'out');
     einsatz.fol = [];
+    tiereFolgen(einsatz).forEach(tier => tier.st = 'out');
     einsatz.pen.may = 1;
     say('zf', 'Sicherheitstrupp ist bei euch und bringt euch raus. Der Einsatz ist für euch beendet.');
     GERAEUSCHE.ok();
@@ -1485,9 +1492,12 @@ function kachelAktionen() {
     }
   }
 
+  // Tiere in Box und Zwinger
+  if (feld.f >= 0 && sichtbar) tierKnoepfe(feld.f, nebenan).forEach(hinzufuegen);
+
   // Katze
   if (einsatz.cat && einsatz.cat.st === 'free' && einsatz.cat.i === kachel && sichtbar) {
-    if (erreichbar) knoepfe.push(aktionsKnopf('Katze einfangen', 1, 1, catchCat));
+    if (erreichbar) knoepfe.push(aktionsKnopf('Katze einfangen', 1, 1, catchCat, truppmannTraegtKatze(einsatz) ? TRAEGT_SCHON : ''));
     else hinzufuegen(hingehenNeben([kachel]))
   }
 
@@ -1711,11 +1721,12 @@ function dauerAktionen() {
 
   // Immer ganz unten: Einsatz beenden. Im Haus erst nach einer Rückfrage (zweites Antippen).
   // Ebenso, wenn der Trupp zwar draußen ist, eine geführte Person aber noch im Haus.
-  const begleitetDrin = draussen && einsatz.fol.length > 0,
+  const hundDrin = tiereFolgen(einsatz)[0],
+    begleitetDrin = draussen && (einsatz.fol.length > 0 || !!hundDrin),
     // Der Schlauchtrupp ist noch im Haus oder hat noch jemanden dabei
     schlauchtruppDrin = !!einsatz.rt && einsatz.rt.st !== 'ready' && (!isOut(einsatz.rt.a) || einsatz.rt.st === 'carry'),
     sofortEnde = draussen && !begleitetDrin && !schlauchtruppDrin,
-    werDrin = begleitetDrin ? 'Geführte Person ist noch im Haus' : draussen ? 'Schlauchtrupp ist noch im Haus' : 'Trupp ist noch im Haus';
+    werDrin = begleitetDrin ? (einsatz.fol.length ? 'Geführte Person' : hundDrin.name) + ' ist noch im Haus' : draussen ? 'Schlauchtrupp ist noch im Haus' : 'Trupp ist noch im Haus';
   const rueckfrageAktiv = !sofortEnde && einsatz.quitArm != null && einsatz.quitArm === einsatz.batch;
   knoepfe.push({
     l: rueckfrageAktiv ? 'Wirklich beenden?' : 'Einsatz beenden',

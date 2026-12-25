@@ -102,8 +102,13 @@ function infoZeileText() {
   if (person && (einsatz.vis[kachel] || person.st === 'follow')) return `<b>${person.k==='child'?'Kind'+(lebt(person)?'':', keine Lebenszeichen'):(person.n||'Person')+(!lebt(person)?', keine Lebenszeichen':person.st==='lying'?', bewusstlos':person.st==='crouch'?', ansprechbar':', folgt dem Trupp')}</b>${person.hood?' · mit Fluchthaube':''} · Zustand ${Math.round(person.hp/5)} %${rauchText}`;
   if (einsatz.cat && einsatz.cat.i === kachel && einsatz.cat.st === 'free' && einsatz.vis[kachel]) return einsatz.cat.erwaehnt ? `<b>${katzenName(einsatz.cat)}</b> · schwarze Katze, flink und verängstigt` : '<b>Katze</b> · schwarz, flink und verängstigt';
 
+  const hund = tiereFolgen(einsatz).find(tier => tier.i === kachel);
+  if (hund) return `<b>${hund.name}</b> · läuft euch nach${rauchText}`;
+
   if (feld.f >= 0) {
-    const moebelArt = MOEBEL_LISTE[feld.f][0];
+    const moebelArt = MOEBEL_LISTE[feld.f][0],
+      tier = einsatz.vis[kachel] && tiereListe(einsatz).find(eintrag => eintrag.f === feld.f);
+    if (tier) return `<b>${MOEBEL[moebelArt].n}</b> · ${tier.st === 'drin' ? tier.name + (tier.art === 'hund' ? ' wartet hinter dem Gitter' : ' sitzt darin') : 'leer'}${feuerText}${rauchText}`;
     return `<b>${MOEBEL[moebelArt].n}</b>${VERSTECK[moebelArt]?(einsatz.searched.includes(feld.f)?' · durchsucht':' · Versteck, kann durchsucht werden'):''}${feuerText}${rauchText}`
   }
 
@@ -820,6 +825,7 @@ function draw() {
     else if (person.st === 'follow') figurZeichnen(person.k === 'child' ? (waermebild ? WAERMEBILD_FIGUREN.kid : person.hood ? FIGUREN.kidH : FIGUREN.kid) : (waermebild ? WAERMEBILD_FIGUREN.adU : personBild(person, 'U')), person.i, kriecht(person.i) ? 2 : 0)
   });
   if (einsatz.cat && einsatz.cat.st === 'free' && sichtbar[einsatz.cat.i]) figurZeichnen(bilder.cat, einsatz.cat.i);
+  tiereZeichnen(kontext, bilder, sichtbar, figurZeichnen);
 
   if (!ZUSTAND.sim) {
     // Sicherheitstrupp: wartet auf der Plane oder läuft nach einem Mayday zum Trupp
@@ -845,7 +851,7 @@ function draw() {
   }
 
   if (!ZUSTAND.sim) figurZeichnen(liegt ? bilder.tmL : bilder.tmD[einsatz.dM || 'u'], einsatz.tm, liegt ? 0 : kriecht(einsatz.tm) ? 3 : -2);
-  if (einsatz.cat && einsatz.cat.st === 'carried') {
+  if (truppmannTraegtKatze(einsatz)) {
     const x = kachelSpalte(einsatz.tm) * KACHEL_PX,
       y = kachelZeile(einsatz.tm) * KACHEL_PX;
     kontext.drawImage(bilder.cat, 4, 4, 10, 12, x + 6, y - 2, 8, 10)
@@ -969,7 +975,8 @@ function score() {
     totGeborgen = draussen.length - gerettete.length,
     anzahlPersonen = einsatz.persons.length,
     feuerAus = !einsatz.fire.some(Boolean),
-    katzeGerettet = !!einsatz.cat && einsatz.cat.st === 'out';
+    // In Einsätzen mit mehreren Tieren zählt sie bei tierPunkte() mit
+    katzeGerettet = !einsatz.tiere && !!einsatz.cat && einsatz.cat.st === 'out';
   const auftragAnteil = Math.min(1, (gerettete.length * 1500 + totGeborgen * TOT_GEBORGEN_AUFTRAG + (katzeGerettet ? 250 : 0) + (feuerAus ? 500 : 0)) / (anzahlPersonen * 1500 + 500));
 
   // Auftrag: bis 1800 Punkte je nach erledigtem Anteil. Luftverbrauch zählt nicht mehr –
@@ -988,6 +995,7 @@ function score() {
   const mitHaube = gerettete.filter(person => person.hood).length;
   if (mitHaube) eintragen('Mit Fluchthaube gerettet', mitHaube, 100 * mitHaube);
   if (katzeGerettet) eintragen('Bonus: Katze gerettet', einsatz.cat.erwaehnt ? katzenName(einsatz.cat) : `${katzenName(einsatz.cat)} · Überraschung!`, KATZE_PUNKTE);
+  if (einsatz.tiere) tierPunkte(eintragen);
   // Vom Schlauchtrupp gelöschte Felder zählen weniger: anteilig zwischen 500 (alles selbst) und 300 (alles von ihm)
   const anteilSchlauchtrupp = einsatz.rtGeloescht ? einsatz.rtGeloescht / (einsatz.rtGeloescht + einsatzAbz(einsatz).geloescht) : 0;
   eintragen('Brandherd gelöscht', feuerAus ? 'ja' + (anteilSchlauchtrupp ? ` (${Math.round(anteilSchlauchtrupp * 100)} % durch Schlauchtrupp)` : '') : 'nein', feuerAus ? Math.round(FEUER_PUNKTE - (FEUER_PUNKTE - FEUER_PUNKTE_SCHLAUCHTRUPP) * anteilSchlauchtrupp) : 0);

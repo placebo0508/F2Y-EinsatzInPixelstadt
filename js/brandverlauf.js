@@ -58,6 +58,7 @@ function startSim() {
   einsatz.persons = [];
   einsatz.fol = [];
   einsatz.cat = null;
+  einsatz.tiere = null;
   einsatz.hose = [];
   einsatz.nozzle = false;
   einsatz.noz = -1;
