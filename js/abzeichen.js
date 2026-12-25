@@ -182,14 +182,17 @@ const EMBLEME = {
     'kwwkkkwwk',
     '.kwwkwwk.',
     '..kk.kk..'],
-  uhr: [
-    '..kkk..',
-    '...k...',
-    '.kkkkk.',
-    'kwwkwwk',
-    'kwwkkwk',
-    'kwwwwwk',
-    '.kkkkk.'],
+  // Blitz in der Metallfarbe der Stufe (Quickie)
+  blitz: [
+    '.....kkkk',
+    '....kMmk.',
+    '...kMmk..',
+    '..kMmkkk.',
+    '.kMMMmdk.',
+    '.kkkMdk..',
+    '...kmk...',
+    '..kdk....',
+    '..kk.....'],
   balken: [
     'kkkkkkk',
     'kSSSSSk',
@@ -336,7 +339,7 @@ const EMBLEME = {
     '.....k.'],
 };
 
-// stufen: Schwellen für Eisern, Bronze, Silber, Gold (gezählt wird `zaehlt`).
+// stufen: Schwellen für Eisern, Bronze, Silber, Gold (Zähler siehe STUFEN_ZAEHLER). mal: im Bericht „3× …“ statt „3 …“.
 // anzahl, zaehler: Abzeichen ohne Stufen, das es erst ab dieser Zahl gibt (Zähler in abzeichenStand().z).
 // metall: feste Metallfarbe für Abzeichen ohne Stufen (sonst Silber).
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
@@ -360,7 +363,6 @@ const ABZEICHEN = [
   { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Pflichtausrüstung in den Einsatz gegangen (1 C-Schlauch, Hohlstrahlrohr, Funkgerät) – „mir ham ja nix“' },
   { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'Alle Personen tot aus dem Haus gebracht (0 %)' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
-  { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'uhr', text: 'Alles erledigt innerhalb der Rundengrenze, je nach Gebäude 18 bis 30 Runden' },
   { id: 'mehrnicht', name: 'Mehr ist nicht drin', band: 'dienst', emblem: 'balken', text: 'Den höchsten Dienstgrad der Freiwilligen Feuerwehr erreicht' },
 
   { id: 'leistung', name: 'Feuerwehr-Leistungsabzeichen', band: 'leistung', emblem: 'kranz', text: 'Einsätze gespielt', stufen: [10, 25, 50, 100] },
@@ -369,6 +371,7 @@ const ABZEICHEN = [
   { id: 'fitness', name: 'Feuerwehr-Fitnessabzeichen', band: 'retten', emblem: 'hantel', text: 'Felder mit einer Person getragen', stufen: [25, 75, 150, 300] },
   { id: 'regelfest', name: 'Regelfest', band: 'luft', emblem: 'haken', text: 'Einsätze am Stück ohne Regelverstoß', stufen: [3, 5, 10, 20] },
   { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'ritterschild', text: 'Einsätze am Stück ohne Atemschutznotfall', stufen: [3, 5, 10, 20] },
+  { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'blitz', text: 'Alles innerhalb der Rundengrenze erledigt, je nach Gebäude 18 bis 30 Runden', stufen: [1, 3, 5, 10], mal: true },
   { id: 'em_efh', name: 'Einsatzmedaille Einfamilienhaus', band: 'einsatz', emblem: 'efh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
   { id: 'em_mfh', name: 'Einsatzmedaille Mehrfamilienhaus', band: 'einsatz', emblem: 'mfh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
   { id: 'em_keller', name: 'Einsatzmedaille Keller und Tiefgarage', band: 'einsatz', emblem: 'keller', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
@@ -468,7 +471,12 @@ const GRAD_STUFE = { l: 'bronze', m: 'silber', s: 'gold' };
 function abzeichenStand() {
   const stand = SPIELSTAND.abz = SPIELSTAND.abz || {};
   stand.got = stand.got || {};
-  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, kinder: 0, ...(stand.z || {}) };
+  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, kinder: 0, quickie: 0, ...(stand.z || {}) };
+  // Der Quickie hatte früher keine Stufen: Wer ihn schon hat, beginnt bei Eisern mit einem gezählten Einsatz
+  if (stand.got.quickie && !stand.got.quickie.stufe) {
+    stand.got.quickie.stufe = 'eisen';
+    stand.z.quickie = Math.max(1, stand.z.quickie)
+  }
   stand.katzen = stand.katzen || [];
   return stand
 }
@@ -559,7 +567,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (abz.nass) geben('nassgeschwitzt');
   if (einsatz.persons.length && einsatz.persons.every(person => person.st === 'out' && Math.round(person.hp / 5) === 0)) geben('bestatter');
   if (einsatz.pen.may) geben('schutzengel');
-  if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) geben('quickie');
+  if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) z.quickie++;
   if (bericht.rank >= DIENSTGRADE.findIndex(grad => grad[0] === 'Hauptbrandmeister')) geben('mehrnicht');
   // Obermufti: beim Aufstieg zum Stadtbrandinspektor – bleibt für immer, auch nach einer Rückstufung
   if (bericht.rank >= HOECHSTER_DIENSTGRAD) geben('obermufti');
@@ -573,6 +581,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   stufeNachZahl('fitness', z.getragen);
   stufeNachZahl('regelfest', z.serieRegel);
   stufeNachZahl('unverwundbar', z.serieLeben);
+  stufeNachZahl('quickie', z.quickie);
   if (alleRaus && feuerAus && bericht.pct >= 80 && EINSATZ_MEDAILLE[einsatz.lvl]) geben(EINSATZ_MEDAILLE[einsatz.lvl], GRAD_STUFE[einsatz.diff || 'm']);
 
   return neu
@@ -583,7 +592,7 @@ function abzeichenAuswerten(einsatz, bericht) {
 const OFFIZIELL = new Set(['ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'fitness',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh']);
 // Zähler, an dem man den Fortschritt der Abzeichen mit Stufen abliest
-const STUFEN_ZAEHLER = { leistung: 'einsaetze', rettung: 'gerettet', ehren: 'braende', fitness: 'getragen', regelfest: 'serieRegel', unverwundbar: 'serieLeben' };
+const STUFEN_ZAEHLER = { leistung: 'einsaetze', rettung: 'gerettet', ehren: 'braende', fitness: 'getragen', regelfest: 'serieRegel', unverwundbar: 'serieLeben', quickie: 'quickie' };
 
 const abzeichenDaten = id => ABZEICHEN.find(a => a.id === id);
 const datumDeutsch = iso => iso ? iso.split('-').reverse().join('.') : '';
@@ -656,7 +665,7 @@ function abzeichenBerichtHtml(neu) {
   return `<h3>Abzeichen erhalten</h3><div class="abzNeu">${neu.map(({ id, stufe }, i) => {
     const a = abzeichenDaten(id),
       // Voraussetzung der erreichten Stufe, z. B. „30 Personen gerettet“ oder „… auf Mittel“
-      text = a.stufen && stufe ? `${a.stufen[STUFEN.indexOf(stufe)]} ${a.text}` :
+      text = a.stufen && stufe ? `${a.stufen[STUFEN.indexOf(stufe)]}${a.mal ? '×' : ''} ${a.text}` :
         a.schwer && stufe ? `${a.text} auf ${({ bronze: 'Leicht', silber: 'Mittel', gold: 'Schwer' })[stufe]}` : a.text;
     return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${text}</small></div></div>`
   }).join('')}</div>`
