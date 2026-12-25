@@ -949,11 +949,12 @@ function draw() {
 // Berechnet die Wertung des Einsatzes samt Prozent der Höchstpunktzahl und Budgetabrechnung.
 // Sammelt Plus- und Minuspunkte als Berichtszeilen und summiert sie. Den Dienstgrad (Laufbahn) rechnet endMission() aus.
 // Gewertet werden Luft × Aufgaben, Personen (1000, durch den Schlauchtrupp 600), Zustand, Fluchthauben,
-// Katze, Feuer aus, Tempo – abzüglich Strafen.
+// Katze, Feuer aus, Tempo, nur ein Trupp – abzüglich Strafen.
 // Tot geborgene Personen: Punkte und Anteil am Einsatzauftrag (lebend gerettet: 1000 Punkte und 1500 Auftragsanteil)
 const TOT_GEBORGEN_PUNKTE = 300,
   TOT_GEBORGEN_AUFTRAG = 500,
   KATZE_PUNKTE = 400,
+  EIN_TRUPP_PUNKTE = 200,
   // Abzug je Raum, den der Trupp kontaminiert hat
   KONT_PUNKTE = 300;
 
@@ -992,6 +993,8 @@ function score() {
   eintragen('Brandherd gelöscht', feuerAus ? 'ja' + (anteilSchlauchtrupp ? ` (${Math.round(anteilSchlauchtrupp * 100)} % durch Schlauchtrupp)` : '') : 'nein', feuerAus ? Math.round(FEUER_PUNKTE - (FEUER_PUNKTE - FEUER_PUNKTE_SCHLAUCHTRUPP) * anteilSchlauchtrupp) : 0);
   const allesErledigt = gerettete.length === anzahlPersonen && feuerAus;
   if (allesErledigt && einsatz.round < 25) eintragen('Schnell fertig', `${einsatz.round} Runden`, (25 - einsatz.round) * 20);
+  // Zwei Trupps sind normal; wer alles mit einem schafft und selbst wieder herauskommt, bekommt einen Bonus (der Schlauchtrupp zählt nicht)
+  if (allesErledigt && !einsatz.t2 && !einsatz.pen.sich && !einsatz.pen.may && !einsatz.notfall) eintragen('Bonus: Mit nur einem Trupp geschafft', '', EIN_TRUPP_PUNKTE);
 
   // Missachtete Einsatzgrundsätze
   if (einsatz.pen.feuer) eintragen('Grundsatz: am Feuer vorbeigegangen', `${einsatz.pen.feuer} Runde${einsatz.pen.feuer>1?'n':''} Feuer in Sicht, nicht gelöscht`, -Math.min(500, 100 * einsatz.pen.feuer));
@@ -1003,7 +1006,6 @@ function score() {
   if (einsatz.pen.wasser) eintragen('Wasserschaden', `${einsatz.pen.wasser}×`, -Math.min(500, 25 * einsatz.pen.wasser));
   if (einsatz.pen.halligan) eintragen('Unnötig aufgebrochen', `${einsatz.pen.halligan}×`, -50 * einsatz.pen.halligan);
   if (einsatz.pen.durch) eintragen('Rauchgasexplosion ausgelöst', `${einsatz.pen.durch}×`, -300 * einsatz.pen.durch);
-  if (einsatz.pen.trupp2) eintragen('Zweiter Trupp nötig', '', -200);
   if (einsatz.pen.sich) eintragen('Sicherheitstrupp musste retten', '', -1000);
   if (einsatz.pen.may) eintragen('Mayday: Sicherheitstrupp hat euch geholt', '', -1000);
   if (einsatz.notfall && !einsatz.pen.sich) eintragen('Atemschutznotfall: Sicherheitstrupp hat euch geholt', einsatz.notfall, -1000);

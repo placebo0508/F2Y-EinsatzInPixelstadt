@@ -604,6 +604,41 @@ function strahlrohrHeranziehen() {
   say('tm', '„Ich ziehe das Strahlrohr am Schlauch heran … hab es!“')
 }
 
+// So viel Schlauch hinter sich erreicht der Trupp beim Geradeziehen (in m, eine Schlauchlänge)
+const GERADE_REICHWEITE = 15;
+
+// Der Schlauchverlauf nach dem Geradeziehen: nur das Stück in Reichweite wird gerade, der Rest bleibt liegen.
+function schlauchGerade() {
+  const schlauch = ZUSTAND.m.hose,
+    ab = Math.max(0, schlauch.length - 1 - GERADE_REICHWEITE);
+  return [...schlauch.slice(0, ab), ...leitungStraffen(schlauch.slice(ab))]
+}
+
+// Schlaufen herausziehen, die nirgends hängen (z. B. nach Zickzack im freien Raum); der Trupp bleibt dabei stehen.
+function schlauchGeradeZiehen() {
+  const einsatz = ZUSTAND.m,
+    vorher = hoseLen();
+  einsatz.hose = schlauchGerade();
+  einsatz.geradeRunde = einsatz.round;
+  if (hoseLen() < einsatz.maxHose) einsatz.hoseEnd = false;
+  neuZeichnen();
+  say('tm', `„Puh, ist der schwer! ${vorher - hoseLen()} m Schlauch zurückgeholt.“`)
+}
+
+// Knopf zum Geradeziehen: einmal pro Runde und nur, wenn es sich lohnt (ab 4 m, am Schlauchende schon ab 2 m).
+// Mit Wasser gefüllt ist das Schwerstarbeit: 1 AP je 3 m und 2 bar je AP (Belastung 4).
+function geradeZiehenKnopf() {
+  const einsatz = ZUSTAND.m;
+  if (!einsatz.nozzle || einsatz.geradeRunde === einsatz.round) return [];
+  // Im Lehrgang nur dort, wo es geübt wird, und in der Abschlussübung
+  if (UEBUNG.aktiv && !uebungStation().geradeZiehen && !uebungStation().abschluss) return [];
+  const gewinn = einsatz.hose.length - schlauchGerade().length;
+  return gewinn >= (hoseLen() >= einsatz.maxHose ? 2 : 4) ? [{
+    ...aktionsKnopf(`Schlauch gerade ziehen (−${gewinn} m)`, Math.ceil(gewinn / 3), 4, schlauchGeradeZiehen),
+    cls: 'wide'
+  }] : []
+}
+
 // Knopf zum Aufnehmen des Strahlrohrs; vom Nachbarfeld aus nur, wenn der Schlauch so weit reicht.
 const strahlrohrKnopf = () => aktionsKnopf('Strahlrohr aufnehmen', 1, 1, pickNozzle, leitungNachziehen(ZUSTAND.m.hose, ZUSTAND.m.tf).length - 1 > ZUSTAND.m.maxHose ? 'Schlauch zu Ende – geh auf das Feld mit dem Strahlrohr' : '');
 
@@ -1015,12 +1050,11 @@ function sicherheitsTruppBewegen(felder = 4, fertig) {
   schritt()
 }
 
-// Truppwechsel bei leerer Luft: ein zweiter Trupp übernimmt mit vollen Flaschen (kostet 1 Runde und Punkte).
+// Truppwechsel bei leerer Luft: ein zweiter Trupp übernimmt mit vollen Flaschen (kostet 1 Runde, aber keine Punkte).
 // Rechnet die Welt eine Runde weiter und setzt Luft, AP und Warnungen auf die Werte eines frischen Trupps.
 function swapTrupp() {
   const einsatz = ZUSTAND.m;
   einsatz.t2 = true;
-  einsatz.pen.trupp2 = 1;
   weltRunde(false);
 
   einsatz.round += 1;
@@ -1638,6 +1672,8 @@ function dauerAktionen() {
   else if (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz)) knoepfe.push(strahlrohrKnopf());
   else if (einsatz.noz >= 0 && einsatz.carry < 0 && !UEBUNG.aktiv && lineDist(einsatz.tf, einsatz.hose, []) <= 1) knoepfe.push(aktionsKnopf('Strahlrohr heranziehen', 2, 3, strahlrohrHeranziehen));
 
+  knoepfe.push(...geradeZiehenKnopf());
+
   if (einsatz.kit.leine && !einsatz.leineOn && !einsatz.nozzle && (einsatz.tf === einsatz.noz || nachbarKacheln(einsatz.tf).includes(einsatz.noz))) knoepfe.push(aktionsKnopf('Leine anschlagen', 2, 1, () => tieLeine()));
   // Am Anschlagpunkt (Strahlrohr oder Tür) lässt sich die Leine wieder einholen
   if (einsatz.leineOn && einsatz.leine.length && (einsatz.tf === einsatz.leine[0] || nachbarKacheln(einsatz.tf).includes(einsatz.leine[0]))) knoepfe.push(aktionsKnopf('Leine einholen', 2, 1, leineEinholen));
@@ -1660,7 +1696,7 @@ function dauerAktionen() {
       ap: 0,
       fn: swapTrupp,
       cls: 'wide',
-      note: '1 Runde · −200'
+      note: '1 Runde'
     })
   }
 

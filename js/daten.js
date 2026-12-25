@@ -441,7 +441,6 @@ function makeMission(kit) {
       wasser: 0,
       halligan: 0,
       durch: 0,
-      trupp2: 0,
       sich: 0
     },
     diff: schwierigkeitsKey(),

@@ -206,11 +206,13 @@ const STATIONEN = [{
     titel: 'Schlauch und Abstand',
     // Hier gilt die Abstandsregel zur Übung auch ohne Rauch (offLine in regeln.js)
     abstandImmer: true,
+    // Hier gibt es den Knopf „Schlauch gerade ziehen“
+    geradeZiehen: true,
     kit: {
       schlauch: 1
     },
-    kurz: 'Schlauchlänge, Strahlrohr ablegen, 3-Felder-Regel',
-    merk: 'Der Schlauch ist dein Rückweg. Grundsatz im Rauch ist, immer das Strahlrohr bei der Hand zu haben – höchstens 3 Felder entfernt – oder eine Leine, die dir wenigstens den Rückweg sichert. Nur wo es komplett rauchfrei ist, darfst du dich frei bewegen.',
+    kurz: 'Schlauchlänge, 3-Felder-Regel, Schlauch zurückholen',
+    merk: 'Umwege kosten Schlauch. Zurück bekommst du ihn, indem du am Schlauch zurückgehst oder ihn gerade ziehst. Der Schlauch ist dein Rückweg. Grundsatz im Rauch ist, immer das Strahlrohr bei der Hand zu haben – höchstens 3 Felder entfernt – oder eine Leine, die dir wenigstens den Rückweg sichert. Nur wo es komplett rauchfrei ist, darfst du dich frei bewegen.',
     schritte: [{
       text: 'Dein Schlauch liegt hinter dir und zeigt immer den Rückweg. Heute hast du nur <b>einen C-Schlauch: 15 m</b>.<br><b>Aufgabe:</b> Geh in den Übungsraum oben links.',
       ziel: () => [[2, 3]],
@@ -232,6 +234,26 @@ const STATIONEN = [{
       erlaubt: ['gehen', 'Strahlrohr aufnehmen', 'Runde beenden'],
       fertig: einsatz => einsatz.nozzle,
       fehler: () => offLine() ? 'Halt! Mehr als 3 Felder vom Strahlrohr weg. Zurück geht es am Schlauch entlang.' : ''
+    }, {
+      text: 'Jeder Umweg kostet Schlauch. Zurück bekommst du ihn nur, wenn du <b>genau auf ihm zurückgehst</b>. Schau dabei auf die Schlauchanzeige.<br><b>Aufgabe:</b> Geh drei Felder am Schlauch zurück.',
+      ziel: () => UEBUNG.beginn.hose.slice(-4, -1).map(kachel => [kachelSpalte(kachel), kachelZeile(kachel)]),
+      erlaubt: ['gehen', 'Runde beenden'],
+      fertig: einsatz => einsatz.hose.length <= UEBUNG.beginn.hose.length - 3
+    }, {
+      text: 'Ich habe euch den Schlauch im Zickzack gelegt. So könnt ihr ihn <b>gerade ziehen</b>. Ihr erreicht aber nur die letzten 15 m, und mit Wasser drin ist das Schwerstarbeit. Um Möbel und Ecken bleibt er hängen, da hilft nur zurückgehen.<br><b>Aufgabe:</b> Zieh den Schlauch gerade.',
+      // Zickzack im Übungsgang, der Trupp steht am Ende des Schlauchs
+      aufbau: einsatz => {
+        const gerade = [];
+        for (let y = kachelZeile(einsatz.hose[0]) - 1; y >= 7; y--) gerade.push([11, y]);
+        einsatz.hose = [einsatz.hose[0], ...[...gerade, [11, 6], [10, 6], [10, 7], [9, 7], [9, 6], [8, 6], [8, 7]].map(([x, y]) => uebFeld(x, y))];
+        einsatz.tf = einsatz.sel = uebFeld(8, 7);
+        einsatz.tm = uebFeld(8, 6);
+        einsatz.ap = 6;
+        neuZeichnen();
+        calcVis()
+      },
+      erlaubt: ['Schlauch gerade ziehen', 'Runde beenden'],
+      fertig: einsatz => einsatz.hose.length < UEBUNG.beginn.hose.length
     }]
   },
   {
@@ -614,8 +636,16 @@ function uebungInsSpiel(kit) {
 function uebungSchrittBeginnen(nummer) {
   UEBUNG.schritt = nummer;
   UEBUNG.halt = false;
-  const einsatz = ZUSTAND.m;
+  const einsatz = ZUSTAND.m,
+    schritt = uebungAktuell();
+  // Manche Schritte stellen sich ihre Lage selbst her
+  if (schritt.aufbau) {
+    // Ein noch laufender Weg passt danach nicht mehr
+    AUTO_LAUF = null;
+    schritt.aufbau(einsatz)
+  }
   UEBUNG.beginn = {
+    hose: [...einsatz.hose],
     round: einsatz.round,
     msgs: einsatz.msgs.length,
     durch: einsatz.pen.durch

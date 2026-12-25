@@ -279,10 +279,32 @@ const hoseLen = () => ZUSTAND.m.hose.length - 1;
 
 // Zieht Schlauch oder Leine zur Kachel ziel nach und liefert den neuen Verlauf.
 // Sie liegt genau dort, wo der Trupp gelaufen ist: Schritt für Schritt zurück auf ihr wird sie eingeholt, sonst wird sie länger.
-// Schleifen und Knoten im Haus sind gewollt, das ist in echt auch so. Nicht straffziehen.
+// Schleifen und Knoten im Haus sind gewollt, das ist in echt auch so. Von selbst strafft sich nichts, nur mit „Schlauch gerade ziehen“.
 function leitungNachziehen(leitung, ziel) {
   if (leitung[leitung.length - 1] === ziel) return leitung;
   return leitung.length >= 2 && leitung[leitung.length - 2] === ziel ? leitung.slice(0, -1) : [...leitung, ziel]
+}
+
+// Zieht eine Leitung gerade, soweit nichts im Weg ist: An Möbeln, Wänden und Feuer bleibt sie hängen.
+// Sucht Ausbuchtungen (hin, geradeaus, zurück) und schiebt sie Feld für Feld zusammen, wenn alle Felder darunter frei sind.
+// Beide Enden bleiben, wo sie sind. Jeder Schritt kürzt um 2 m; bleibt keine Ausbuchtung übrig, ist es der kürzeste Verlauf.
+function leitungStraffen(leitung) {
+  const frei = kachel => canWalk(kachel) && !ZUSTAND.m.fire[kachel];
+  let weg = leitung;
+  for (let i = 0; i < weg.length - 2; i++) {
+    const hin = weg[i + 1] - weg[i];
+    let j = i + 1;
+    if (weg[j + 1] !== weg[i]) {
+      // Geradeaus weiter, solange das Feld darunter frei ist
+      const quer = weg[j + 1] - weg[j];
+      if (quer === hin) continue;
+      while (j + 1 < weg.length && weg[j + 1] - weg[j] === quer && (weg[j + 1] - hin === weg[j + 2] || frei(weg[j + 1] - hin))) j++
+    }
+    if (weg[j + 1] - weg[j] !== -hin) continue;
+    weg = [...weg.slice(0, i + 1), ...weg.slice(i + 2, j).map(kachel => kachel - hin), ...weg.slice(j === i + 1 ? j + 2 : j + 1)];
+    i = -1
+  }
+  return weg
 }
 
 // Prüft, ob eine Person noch lebt (Zustand gerundet über 0 %, so wie im Bericht).
