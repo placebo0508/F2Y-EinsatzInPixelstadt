@@ -356,7 +356,7 @@ const ABZEICHEN = [
   { id: 'vorhang', name: 'Vorhang zu', band: 'loeschen', emblem: 'vorhang', text: 'Ein Rauchvorhang mit Rauch davor hält bis zum Einsatzende' },
   { id: 'vb', name: 'VB-Sachverständiger', band: 'loeschen', emblem: 'tuer', text: 'Eine Brandschutztür bleibt den ganzen Einsatz zu, dahinter bleibt es rauchfrei' },
   { id: 'lowperformer', name: 'Low Performer', band: 'luft', emblem: 'manoVoll', text: 'Truppwechsel, bei dem der erste Trupp noch mehr als 150 bar hat' },
-  { id: 'nummersicher', name: 'Auf Nummer sicher', band: 'luft', emblem: 'manoSicher', text: 'Mit 50 bis 60 bar draußen, ohne Warnsignal' },
+  { id: 'nummersicher', name: 'Auf Nummer sicher', band: 'luft', emblem: 'manoSicher', text: 'Mit 50 bis 60 bar aus dem Haus gekommen' },
   { id: 'letztesloch', name: 'Auf dem letzten Loch', band: 'luft', emblem: 'manoLeer', text: 'Mit weniger als 5 bar draußen, ohne Sicherheitstrupp' },
   { id: 'nassgeschwitzt', name: 'Nassgeschwitzt', band: 'luft', emblem: 'tropfen', text: 'Mit weniger als 60 bar wieder ins Haus gegangen und danach noch jemanden gerettet oder den Brand gelöscht' },
   { id: 'packesel', name: 'Rettungsrambo', band: 'dienst', emblem: 'mp5', text: 'Mehr als 6 Ausrüstungsteile zusätzlich zur Pflichtausrüstung mitgenommen' },
@@ -492,7 +492,7 @@ function abzeichenSchritt(einsatz, von, nach) {
     luft = Math.round(einsatz.air);
   if (einsatz.carry >= 0) abz.getragen++;
   if (!isOut(von) && isOut(nach) && !einsatz.may) {
-    if (luft >= 50 && luft <= 60 && !einsatz.warned) abz.nummersicher = true;
+    if (luft >= 50 && luft <= 60) abz.nummersicher = true;
     if (luft < 5) abz.letztesLoch = true
   }
   // Mit wenig Luft wieder hinein: Stand merken, denn danach muss noch etwas gelingen
