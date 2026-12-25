@@ -341,7 +341,7 @@ const EMBLEME = {
 // metall: feste Metallfarbe für Abzeichen ohne Stufen (sonst Silber).
 // Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
 const ABZEICHEN = [
-  { id: 'obermufti', name: 'Obermufti', band: 'obermufti', emblem: 'krone', metall: 'gold', text: 'Stadtbrandinspektor geworden – sei der König der Feuerwehr. Einmal Obermufti, immer Obermufti!' },
+  { id: 'obermufti', name: 'Obermufti', band: 'obermufti', emblem: 'krone', metall: 'gold', text: 'Stadtbrandinspektor geworden – sei der König der Feuerwehr' },
   { id: 'grundausbildung', name: 'Atemschutz-Grundausbildung', band: 'grundaus', emblem: 'maske', text: 'Alle 12 Stationen des Atemschutzlehrgangs geschafft' },
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: '10 Kinder gefunden und gerettet', anzahl: 10, zaehler: 'kinder' },
