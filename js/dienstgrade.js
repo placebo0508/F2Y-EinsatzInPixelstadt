@@ -51,7 +51,8 @@ const HOECHSTER_DIENSTGRAD = DIENSTGRADE.length - 1;
    folge      true: am Stück – ein Einsatz, der die Bedingung verfehlt, setzt den Zähler auf 0
               false: ein Einsatz, der sie verfehlt, zählt einfach nicht
    Sonst zählt nichts: Es muss weder das Feuer aus noch jede Person gerettet sein.
-   Ein Einsatz mit Atemschutznotfall zählt nie (er führt zur Rückstufung, rueckstufungAuf).
+   Ein Einsatz mit Atemschutznotfall zählt nie (er führt zur Rückstufung, rueckstufungAuf;
+   nach einer Rauchgasexplosion nur um eine Stufe).
    Ein selbst gerufener Mayday, bei dem der Sicherheitstrupp rechtzeitig da ist, zählt auch nicht
    und stuft genau eine Stufe zurück (maydayRueckstufungAuf). */
 const LAUFBAHN = [
@@ -83,7 +84,10 @@ const rueckstufungAuf = stufe => {
   return stufe > anfang ? anfang : Math.max(0, anfang - 1)
 };
 
-// Rückstufung nach einem selbst gerufenen Mayday (Sicherheitstrupp rechtzeitig da): genau eine Stufe, Anwärter bleibt Anwärter.
+// Rauchgasexplosion: nur eine Stufe zurück, dafür kostet sie den größten Teil des Budgets (EXPLOSION_BUDGET_ANTEIL in oberflaeche.js).
+const EXPLOSION = 'Rauchgasexplosion';
+
+// Rückstufung nach einem selbst gerufenen Mayday oder einer Rauchgasexplosion (Sicherheitstrupp rechtzeitig da): genau eine Stufe, Anwärter bleibt Anwärter.
 const maydayRueckstufungAuf = stufe => Math.max(0, stufe - 1);
 
 // Kurzer Text zur Anforderung, z. B. „3 Einsätze in Folge ab 43 %“.
@@ -97,7 +101,7 @@ function laufbahnWerten(stand, ergebnis) {
     lauf = Math.max(0, stand.lauf | 0);
 
   if (ergebnis.notfall) {
-    const neu = rueckstufungAuf(rank);
+    const neu = ergebnis.notfall === EXPLOSION ? maydayRueckstufungAuf(rank) : rueckstufungAuf(rank);
     return { rank: neu, lauf: 0, ziel: rank + 1, zaehlt: false, gerissen: false, grund: 'Atemschutznotfall', befoerdert: false, zurueck: neu < rank, notfall: true }
   }
   if (ergebnis.mayday) {

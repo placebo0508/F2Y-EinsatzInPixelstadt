@@ -1,7 +1,7 @@
 // Offline-Speicher der App-Version: legt beim ersten Besuch alle Spieldateien ab und liefert sie danach ohne Internet aus.
 // VERSION und DATEIEN schreibt app/app-bauen.py; eine neue VERSION lädt beim nächsten Öffnen alles neu.
 
-const VERSION = '10a24c6197';
+const VERSION = '9d618c87ba';
 const DATEIEN = [
   "../js/abzeichen.js",
   "../js/aktionen.js",
@@ -24,6 +24,7 @@ const DATEIEN = [
   "../js/einsaetze/mfh3.js",
   "../js/einsaetze/mfh4.js",
   "../js/einsaetze/parkhaus.js",
+  "../js/einsaetze/seniorenheim.js",
   "../js/einsaetze/supermarkt.js",
   "../js/einsaetze/tierarzt.js",
   "../js/einsaetze/werkstatt.js",
@@ -32,6 +33,7 @@ const DATEIEN = [
   "../js/objekte-freizeit.js",
   "../js/objekte-haeuser.js",
   "../js/objekte-handel.js",
+  "../js/objekte-seniorenheim.js",
   "../js/objekte-technik.js",
   "../js/objekte-tierarzt.js",
   "../js/objekte-wohnungen.js",

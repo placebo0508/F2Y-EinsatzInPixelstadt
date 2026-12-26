@@ -323,7 +323,7 @@ function backdraft(raum, tuerKachel) {
   say('zf', 'Zugführer an alle: Rauchgasexplosion im Gebäude! Sicherheitstrupp bereithalten, Lage wird neu beurteilt.');
   GERAEUSCHE.boom();
   flashStage();
-  atemschutzNotfall('Rauchgasexplosion')
+  atemschutzNotfall(EXPLOSION)
 }
 
 // Das Spielfeld kurz aufblitzen lassen (Explosion, Flashover).
@@ -461,13 +461,14 @@ function halligan(kachel, eintreten) {
   if (raum && einsatz.heat[raum] >= BRAND.bd && !einsatz.cool[raum]) backdraft(raum, kachel)
 }
 
-// Grund liefern, warum sich eine Tür nicht schließen lässt (kaputt, Schlauch liegt drin, jemand steht drin).
+// Grund liefern, warum sich eine Tür nicht schließen lässt (kaputt, Schlauch oder Leine liegt drin, jemand steht drin).
 // Prüft die Hindernisse der Reihe nach und gibt einen leeren Text zurück, wenn die Tür frei ist.
 function schliessenGrund(kachel) {
   const einsatz = ZUSTAND.m,
     tuer = einsatz.doors[kachel];
   if (tuer.st !== 'open') return 'Tür ist zerstört';
   if (einsatz.hose.includes(kachel) || (einsatz.rt && einsatz.rt.hose.includes(kachel))) return 'Der Schlauch liegt in der Tür';
+  if (einsatz.leine.includes(kachel)) return 'Die Leine liegt in der Tür';
   if (einsatz.rt && einsatz.rt.st !== 'ready' && (einsatz.rt.a === kachel || einsatz.rt.b === kachel)) return 'Die Tür ist nicht frei';
   if (einsatz.persons.some(person => person.i === kachel && person.st !== 'out' && person.st !== 'hidden' && person.st !== 'carried') || tiereFolgen(einsatz).some(tier => tier.i === kachel) || einsatz.fire[kachel]) return 'Die Tür ist nicht frei';
 

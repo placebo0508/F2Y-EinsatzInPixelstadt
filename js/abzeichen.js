@@ -446,13 +446,13 @@ const QUICKIE_RUNDEN = {
   mfh: 28, mfh2: 30, mfh3: 28, mfh4: 30,
   keller: 18, keller2: 22, parkhaus: 24,
   gaststaette: 30, fitness: 28,
-  werkstatt: 24, supermarkt: 28, baumarkt: 28, boutique: 24, tierarzt: 30
+  werkstatt: 24, supermarkt: 28, baumarkt: 28, boutique: 24, tierarzt: 30, seniorenheim: 30
 };
 // Kategorien der Einsätze: Jede gehört zu einer Einsatzmedaille (id aus ABZEICHEN) und nennt die Kurznamen (key) ihrer Einsätze.
 // Danach sind auch die Bestwerte im Profil und die Gebäudewahl im Brandverlauf sortiert.
 const EINSATZ_KATEGORIEN = [
   { id: 'em_efh', name: 'Einfamilienhäuser', einsaetze: ['efh', 'efh2', 'efh3', 'efhgarage'] },
-  { id: 'em_mfh', name: 'Mehrfamilienhäuser', einsaetze: ['mfh', 'mfh2', 'mfh3', 'mfh4'] },
+  { id: 'em_mfh', name: 'Mehrfamilienhäuser', einsaetze: ['mfh', 'mfh2', 'mfh3', 'mfh4', 'seniorenheim'] },
   { id: 'em_keller', name: 'Keller und Tiefgarage', einsaetze: ['keller', 'keller2', 'parkhaus'] },
   { id: 'em_gaststaette', name: 'Gaststätte und Freizeit', einsaetze: ['gaststaette', 'fitness'] },
   { id: 'em_werkstatt', name: 'Gewerbe', einsaetze: ['werkstatt', 'supermarkt', 'baumarkt', 'boutique', 'tierarzt'] },

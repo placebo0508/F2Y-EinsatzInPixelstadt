@@ -398,7 +398,7 @@ function weltRunde(silent) {
   const ursache = rauchUrsachen(einsatz),
     rauchStart = rauch.slice();
 
-  // Selbstschließende Türen (Brandschutztür) fallen zu, sobald nichts mehr darin ist (kein Schlauch, kein Rauchvorhang, niemand darin)
+  // Selbstschließende Türen (Brandschutztür) fallen zu, sobald nichts mehr darin ist (kein Schlauch, keine Leine, kein Rauchvorhang, niemand darin)
   for (const tuerKachel of DOORS) {
     const tuer = einsatz.doors[tuerKachel];
     if (MAP[tuerKachel].haus || !tuerArt(tuer).schliesst || tuer.st !== 'open' || tuer.v || tuerKachel === einsatz.tf || tuerKachel === einsatz.tm) continue;
