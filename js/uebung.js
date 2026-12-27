@@ -167,7 +167,7 @@ const STATIONEN = [{
       }],
       fertig: () => UEBUNG.merk.ekp
     }, {
-      text: '300 bar – das zeigt auch dein <b>Manometer</b>. Wann du umkehren musst, sagt dir die Atemschutzüberwachung per Funk. Bei 55 bar pfeift das Warnsignal.<br>Kurzprüfung und Anmeldung machst du nur hier von Hand. Im Spiel passiert beides später automatisch, bevor du reingehst.<br><b>Aufgabe:</b> Melde dich bei der Atemschutzüberwachung an.',
+      text: '300 bar – das zeigt auch dein <b>Manometer</b>. <b>Für den Restdruck bist immer du als Truppführer verantwortlich:</b> Lies ihn regelmäßig ab und kehr rechtzeitig um, mit mindestens 50 bar musst du draußen sein. Die Atemschutzüberwachung schreibt mit und ruft dich im Notfall zurück, aber nur zur Sicherheit. Bei 55 bar pfeift das Warnsignal.<br>Kurzprüfung und Anmeldung machst du nur hier von Hand. Im Spiel passiert beides später automatisch, bevor du reingehst.<br><b>Aufgabe:</b> Melde dich bei der Atemschutzüberwachung an.',
       knoepfe: [{
         l: 'Bei der Atemschutzüberwachung anmelden',
         note: 'Name, Druck, Uhrzeit',
@@ -220,7 +220,7 @@ const STATIONEN = [{
       fertig: einsatz => hoseLen() >= einsatz.maxHose || MAP[einsatz.tf].room === 'raum1'
     }, {
       text: 'Der Schlauch ist zu Ende, bis in den Raum reicht er nicht. Du darfst das <b>Strahlrohr ablegen</b> und ohne es weitergehen.<br><b>Aufgabe:</b> Leg das Strahlrohr ab.',
-      erlaubt: ['Strahlrohr ablegen'],
+      erlaubt: ['Strahlrohr ablegen', 'Runde beenden'],
       fertig: einsatz => !einsatz.nozzle
     }, {
       text: 'Stell dir vor, hier ist alles verraucht. Ohne Strahlrohr gilt dann: höchstens <b>3 Felder</b> vom Strahlrohr weg. Am Schlauch entlang darfst du immer zurück.<br><b>Aufgabe:</b> Geh bis in die Tür des Übungsraums – nicht weiter als 3 Felder.',
@@ -276,7 +276,7 @@ const STATIONEN = [{
       fertig: einsatz => uebTuer(einsatz, 3, 8).st === 'open'
     }, {
       text: 'Siehst du was? Kaum. Hier hilft die <b>Wärmebildkamera</b>: Sie sieht durch Rauch, zeigt Personen und Glut. Einschalten kostet 1 AP.<br><b>Aufgabe:</b> Schalte das Wärmebild an.',
-      erlaubt: ['Wärmebild an'],
+      erlaubt: ['Wärmebild an', 'Runde beenden'],
       fertig: einsatz => einsatz.wbk
     }, {
       text: 'Irgendwo im Rauchraum liegt unsere Übungspuppe.<br><b>Aufgabe:</b> Such sie mit dem Wärmebild.',
@@ -300,7 +300,9 @@ const STATIONEN = [{
       uebTuer(einsatz, 9, 5).st = 'closed';
       uebRauch(einsatz, 'brand', 3);
       einsatz.fire[uebFeld(12, 4)] = 1;
-      einsatz.heat.brand = 9
+      einsatz.heat.brand = 9;
+      // Schon länger geschlossen: Den Rauchgasen fehlt der Sauerstoff
+      einsatz.luftarm = { brand: LUFTARM_MAX }
     },
     schritte: [{
       text: 'Hinter einer geschlossenen Tür kann alles sein. Darum: <b>erst prüfen</b> – mit dem Handrücken oder der Wärmebildkamera.<br><b>Aufgabe:</b> Prüf die Tür zum Übungsraum oben links.',
@@ -317,7 +319,7 @@ const STATIONEN = [{
       erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen'],
       fertig: einsatz => !!uebTuer(einsatz, 9, 5).chk
     }, {
-      text: '<b>Heiß!</b> Dahinter stehen heiße Rauchgase, denen nur der Sauerstoff fehlt. Reißt du die Tür auf, zünden sie schlagartig durch: eine <b>Rauchgasexplosion</b>. Erst kühlen – das Strahlrohr durch den Türspalt, 3 AP.<br><b>Aufgabe:</b> Kühl den Raum durch den Türspalt.',
+      text: '<b>Heiß!</b> Dahinter stehen heiße Rauchgase, denen nur der Sauerstoff fehlt. Reißt du die Tür auf, zünden sie schlagartig durch: eine <b>Rauchgasexplosion</b>. Ist drinnen schon länger ein Fenster offen, droht sie nicht – das siehst du von hier aber nicht. Also erst kühlen – das Strahlrohr durch den Türspalt, 3 AP.<br><b>Aufgabe:</b> Kühl den Raum durch den Türspalt.',
       ziel: () => [[9, 5]],
       erlaubt: ['Türspalt', 'Tür öffnen', 'Runde beenden'],
       fertig: einsatz => einsatz.cool.brand > 0,
@@ -335,10 +337,14 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, bis 3 Felder in freier Sicht). Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist, ansonsten verursachst du einen Wasserschaden. Und an einem Feuer gehst du nie vorbei. Sonst fällt es dir noch in den Rücken!',
+    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, 3 Felder weit in freier Sicht): Im gekühlten Raum löscht er bis zu 3 Feuerfelder auf einmal. Glutnester nachlöschen, sonst flammt es wieder auf! Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist, ansonsten verursachst du einen Wasserschaden. Und an einem Feuer gehst du nie vorbei. Sonst fällt es dir noch in den Rücken!',
     aufbau: einsatz => {
       uebRauch(einsatz, 'brand', 2);
-      for (const [x, y] of [[11, 3], [12, 3], [12, 4]]) einsatz.fire[uebFeld(x, y)] = 1;
+      for (const [x, y] of [[11, 3], [12, 3], [12, 4]]) {
+        einsatz.fire[uebFeld(x, y)] = 1;
+        // Brennt schon länger: Nach dem Löschen bleiben Glutnester
+        einsatz.brennt[uebFeld(x, y)] = GLUT_AB + 1
+      }
       einsatz.heat.brand = 5
     },
     schritte: [{
@@ -348,13 +354,17 @@ const STATIONEN = [{
       fertig: einsatz => einsatz.tf === uebFeld(9, 6)
     }, {
       text: 'Unter der Decke sammeln sich heiße Rauchgase. Werden sie zu heiß, züngeln Flammen durch den Rauch (<b>Rollover</b>) – kurz danach zündet der ganze Raum durch (<b>Flashover</b>). Ein <b>Sprühstoß</b> kühlt sie, 1 AP.<br><b>Aufgabe:</b> Gib einen Sprühstoß in den Raum.',
-      erlaubt: ['Sprühstoß'],
+      erlaubt: ['Sprühstoß', 'Runde beenden'],
       fertig: einsatz => einsatz.cool.brand > 0
     }, {
-      text: 'Jetzt das Feuer selbst: Der <b>Sprühstrahl</b> löscht ein Feuerfeld bis 3 Felder weit in freier Sicht, 2 AP. Wird es wieder heiß, zwischendurch erneut kühlen.<br><b>Aufgabe:</b> Lösch alle Feuerfelder.',
+      text: 'Jetzt das Feuer selbst: Der <b>Sprühstrahl</b> reicht 3 Felder weit in freier Sicht, 2 AP. Weil du gerade gekühlt hast, löscht er <b>bis zu 3 zusammenhängende Feuerfelder</b> auf einmal, sonst nur eins. Die Kühlung hält 2 Runden.<br><b>Aufgabe:</b> Lösch alle Flammen.',
       erlaubt: ['gehen', 'Runde beenden', 'Sprühstrahl', 'Sprühstoß'],
       fertig: einsatz => !einsatz.fire.some(Boolean),
       fehler: einsatz => einsatz.fo.brand ? 'Halt! <b>Flashover</b> – der Raum ist durchgezündet. Im Einsatz wäre das lebensgefährlich. Zwischendurch mit Sprühstößen kühlen!' : ''
+    }, {
+      text: 'Die Flammen sind unten, aber es glimmt noch. Was länger gebrannt hat, hinterlässt <b>Glutnester</b>: Nach 4 Runden flammen sie wieder auf. Beim <b>Nachlöschen</b> schafft ein Strahl bis zu 3 Glutnester.<br><b>Aufgabe:</b> Tipp ein Glutnest an und lösch nach. Im Einsatz erledigt <b>Brand ablöschen</b> alles nacheinander, auch über mehrere Runden.',
+      erlaubt: ['gehen', 'Runde beenden', 'Nachlöschen', 'ablöschen', 'Sprühstrahl', 'Sprühstoß'],
+      fertig: einsatz => !brandAktiv(einsatz)
     }]
   },
   {
@@ -430,7 +440,7 @@ const STATIONEN = [{
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => [einsatz.tf, ...nachbarKacheln(einsatz.tf)].includes(einsatz.persons[0].i)
     }, {
-      text: 'Zuerst die <b>Fluchthaube</b>: Damit atmet die Person keinen Rauch mehr, 2 AP.<br><b>Aufgabe:</b> Zieh ihr die Fluchthaube über.',
+      text: 'Zuerst die <b>Fluchthaube</b>: Sie schützt vor Rauch, in sehr dichtem Rauch nur zum Teil. Gegen Hitze hilft sie nicht, also weg vom Feuer. 2 AP.<br><b>Aufgabe:</b> Zieh ihr die Fluchthaube über.',
       erlaubt: ['Fluchthaube', 'Runde beenden'],
       fertig: einsatz => einsatz.persons[0].hood
     }, {
@@ -748,14 +758,14 @@ function uebungNachbesprechung() {
     person = einsatz.persons[0],
     zustand = Math.round(person.hp / 5),
     gerettet = person.st === 'out' && zustand > 0,
-    feuerAus = !einsatz.fire.some(Boolean),
+    feuerAus = !brandAktiv(einsatz),
     explosion = einsatz.pen.durch > 0,
     flashover = Object.keys(einsatz.fo || {}).length > 0,
     luftLeer = einsatz.air <= 0;
   // Bestanden ist, wer die Person lebend rettet, das Feuer löscht und nicht ohne Luft dasteht. Alles andere sind Hinweise.
   const punkte = [
     [gerettet, gerettet ? `Person gerettet, Zustand ${zustand} %` : person.st === 'out' ? 'Person nur tot geborgen' : 'Person nicht gerettet'],
-    [feuerAus, feuerAus ? 'Feuer gelöscht' : 'Das Feuer brennt noch'],
+    [feuerAus, feuerAus ? 'Feuer gelöscht' : einsatz.fire.some(Boolean) ? 'Das Feuer brennt noch' : 'Nicht nachgelöscht, es glimmt noch'],
     [!luftLeer, luftLeer ? 'Luft leer – der Sicherheitstrupp musste dich holen' : 'Die Luft hat gereicht']
   ];
   const bestanden = punkte.every(([gut]) => gut);
@@ -818,6 +828,8 @@ function uebungBeenden() {
   clearTimeout(BOT.tm);
   bewegungLaeuft = false;
   ZUSTAND.m = null;
+  // Die Übungsausrüstung soll nicht die eigene Packung ersetzen
+  ZUSTAND.kit = letztePackung();
   uebungBox();
   show('uebSel')
 }

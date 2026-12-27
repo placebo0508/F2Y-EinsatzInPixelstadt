@@ -833,6 +833,22 @@ function scorch(kontext, kachelX, kachelY) {
       if ((i + j * 3 + kachelX) % 5 < 2) rechteck(kachelX * KACHEL_PX + i, kachelY * KACHEL_PX + j, 1, 1, 'rgba(60,30,14,.85)')
 }
 
+// Zeichnet ein Glutnest: glimmende Punkte auf der verbrannten Kachel. Je eher es wieder aufflammt, desto mehr glühen.
+function glutZeichnen(kontext, kachel, takt) {
+  const {
+    rechteck
+  } = zeichenHelfer(kontext),
+    x = kachelSpalte(kachel) * KACHEL_PX,
+    y = kachelZeile(kachel) * KACHEL_PX,
+    punkte = [[4, 6], [10, 9], [7, 12], [11, 4], [3, 11], [8, 5], [13, 12]].slice(0, 8 - ZUSTAND.m.glut[kachel]);
+  punkte.forEach(([px, py], nummer) => {
+    const hell = (takt + nummer) % 4 < 2;
+    rechteck(x + px - 1, y + py, 4, 2, '#8a1c08');
+    rechteck(x + px, y + py - 1, 2, 4, '#8a1c08');
+    rechteck(x + px, y + py, 2, 2, hell ? '#ffd040' : '#ff6a1a')
+  })
+}
+
 // Zeichnet den Rußschleier einer kontaminierten Kachel: grau-brauner Belag mit dunkleren Rußflecken.
 // Bleibt bis zum Einsatzende sichtbar, auch wenn der Rauch längst abgezogen ist.
 function russSchleier(kontext, kachelX, kachelY) {

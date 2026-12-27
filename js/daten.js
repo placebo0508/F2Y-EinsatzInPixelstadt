@@ -9,12 +9,12 @@
           Dienstgrad (rank) und Laufbahn-Zähler (lauf), Abzeichen, Profil,
           Brandschutzbudget, Gerätehaus
    DIFF   Schwierigkeitsgrade: rate = Punkte je 1 € (z. B. 10 = 1 € je 10 Punkte), start = Startbudget,
-          np = Anzahl Vermisste, hpf = Faktor für den Gesundheitsverlust von Personen im Rauch,
+          np = Anzahl Vermisste höchstens, absage = Kosten in €, wenn ein Alarm nicht angenommen wird, hpf = Faktor für den Gesundheitsverlust von Personen im Rauch,
           fenster = Runden mit Hitze ab FENSTER_HITZE, bis ein Fenster platzt,
           warn = Hinweise des Truppmanns (Rollover, Gasflasche, Lüfter ohne Abluft) – nur auf Leicht.
           Die Bausubstanz (Türen) steht je Grad in TUER_WERTE (regeln.js).
    BRAND  Feuer und Rauch verhalten sich auf allen Graden (auch Brandverlauf und Zuschauen) gleich:
-          bd = Hitze, ab der beim Öffnen eine Rauchgasexplosion droht,
+          bd = Hitze, ab der beim Öffnen eines luftarmen Raums eine Rauchgasexplosion droht (explosionsGefahr in regeln.js),
           fo = Hitze, ab der ein belüfteter Brandraum durchzündet (Flashover),
           flz = Hitze im Flur, ab der die Brandlast an Fliesenkacheln (Decke, Wände) Feuer fängt,
           smk = Rauchschritte je Runde, smg = Rauchzuwachs je Schritt, hf = Aufheizen je Runde,
@@ -58,9 +58,10 @@ const DIFF = {
     img: 'img/titel.webp',
     rate: 10,
     start: 600,
+    absage: 150,
     np: 2,
     hpf: 1,
-    fenster: 5,
+    fenster: 9,
     warn: true
   },
   m: {
@@ -69,20 +70,22 @@ const DIFF = {
     img: 'img/land.jpg',
     rate: 10,
     start: 400,
+    absage: 150,
     np: 2,
     hpf: 1.5,
-    fenster: 3,
+    fenster: 7,
     warn: false
   },
   s: {
     n: 'Schwer',
     w: 'Stützpunktfeuerwehr',
     img: 'img/stadt.jpg',
-    rate: 20,
-    start: 250,
+    rate: 15,
+    start: 350,
+    absage: 100,
     np: 3,
-    hpf: 2,
-    fenster: 2,
+    hpf: 1.75,
+    fenster: 6,
     warn: false
   }
 };
@@ -111,9 +114,10 @@ const rotStrafe = druck => {
   const unter = Math.max(0, 50 - druck);
   return Math.min(ROT_STRAFE_MAX, ROT_STRAFE_ANSTIEG * unter * (unter + 1) / 2)
 };
-// Restluft-Bonus: Punkte je bar über 50 beim letzten Verlassen des Hauses (höchstens RESTLUFT_PUNKTE_MAX)
-const RESTLUFT_PUNKTE_JE_BAR = 2,
-  RESTLUFT_PUNKTE_MAX = 500;
+// Restluft-Bonus: Beide Trupps haben zusammen 600 bar, jedes veratmete bar kostet einen Punkt.
+// Ganz ohne Luft geht es nicht, deshalb zählen für 100 % der Wertung nur RESTLUFT_HOECHSTWERT Punkte.
+const RESTLUFT_PUNKTE = 600,
+  RESTLUFT_HOECHSTWERT = 400;
 
 // Liefert die Einstellungen des Schwierigkeitsgrads des laufenden Einsatzes (DIFF), ersatzweise Mittel.
 const einsatzSchwellen = () => DIFF[ZUSTAND.m && ZUSTAND.m.diff || 'm'];
@@ -184,6 +188,9 @@ const verfuegbareTeile = () => mussKaufen() ? {
 } : {
   ...FAHRZEUG_BELADUNG
 };
+
+// Zuletzt ausgerückte Packung aus dem Spielstand, sonst das Startgepäck; clampKit() begrenzt sie auf den Bestand.
+const letztePackung = () => ({ ...startGepaeck(), ...SPIELSTAND.kit });
 
 // Begrenzt die gepackte Ausrüstung auf das Verfügbare (mindestens ein Schlauch).
 // Klemmt jedes Teil zwischen Mindestzahl und verfügbarer Anzahl ein.
@@ -290,7 +297,7 @@ function aktiverPlatz() {
 function platzLaden(nr) {
   PLATZ = nr;
   SPIELSTAND = platzLesen(nr) || standVorbereiten(null);
-  ZUSTAND.kit = startGepaeck();
+  ZUSTAND.kit = letztePackung();
   ZUSTAND.m = null;
   ZUSTAND.rep = null;
   ZUSTAND.watch = false
@@ -329,11 +336,11 @@ const ITEMS = [
   ['schlauch', 'C-Schlauch je 15 m', 6, 1, Infinity, 'Pflicht. Liegt hinter dem Trupp und zeigt den Rückweg.'],
   ['rohr', 'Hohlstrahlrohr', 2, 1, 1, 'Pflicht. Sprühstoß kühlt Rauchgase, Sprühstrahl löscht – bis 3 Felder weit in freier Sichtlinie.'],
   ['funk', 'Funkgerät', 0, 1, 1, 'Pflicht. Lagemeldungen und Drucklüfter anfordern.'],
-  ['halligan', 'Halligan-Tool', 7, 0, 1, 'Bricht abgeschlossene Türen auf. Die Tür ist danach kaputt.'],
+  ['halligan', 'Halligan-Tool', 7, 0, 1, 'Bricht abgeschlossene Türen auf. Die Tür ist danach kaputt. Ist es dahinter heiß, hält der Trupp sie erst noch zu.'],
   ['vorhang', 'Rauchvorhang', 6, 0, 2, 'In eine Tür gesetzt, hält er leichten Rauch auf. Dichter Rauch sickert langsam durch wie bei einer geschlossenen Tür. Steht 3 Runden Feuer davor, brennt er durch und muss ersetzt werden.'],
   ['wbk', 'Wärmebildkamera', 2, 0, 1, 'Sieht durch Rauch, zeigt Personen und Glut. Akku 12 Runden – sparsam einschalten.'],
   ['lampe', 'Taschenlampe', .5, 0, 1, 'Mehr Sicht in leichtem Rauch.'],
-  ['haube', 'Fluchthaube', 1, 0, Infinity, 'Schützt Gerettete vor Rauch.'],
+  ['haube', 'Fluchthaube', 1, 0, Infinity, 'Schützt Gerettete vor Rauch, in sehr dichtem Rauch nur zum Teil. Gegen Hitze hilft sie nicht.'],
   ['tuch', 'Tragetuch', 3, 0, 1, 'Tragen kostet 2 statt 3 AP pro Feld.'],
   ['leine', 'Feuerwehrleine 30 m', 3, 0, 1, 'Am abgelegten Strahlrohr oder an einer Tür angeschlagen, sichert sie den Weg im Rauch bis 30 m. Lässt sich am Anschlagpunkt wieder einholen.'],
   ['loescher', 'Feuerlöscher (Schaum, 9 l)', 12, 0, 1, 'Löscht ohne Schlauch bis 2 Felder weit, 6 Mal pro Einsatz. Kühlt keine Rauchgase. Ohne Strahlrohr gilt weiter: Leine anschlagen.'],
@@ -353,19 +360,24 @@ const MAX_GEWICHT = 32;
 const zahlDeutsch = zahl => Math.round(zahl).toLocaleString('de-DE');
 
 /* ---------- Einsatz erzeugen ---------- */
+// Noch nicht gewertete Einsätze kommen so viel häufiger vor als bekannte
+const NEU_GEWICHT = 3;
+
 // Wählt den nächsten Einsatz zufällig (nie zweimal hintereinander derselbe) und lädt ihn.
-// Zieht aus allen Einsätzen außer dem letzten, merkt sich die Wahl im Spielstand und ruft useLevel auf.
+// Zieht aus den Einsätzen, die mit dem Dienstgrad frei sind (EINSATZPOOL in dienstgrade.js), neue bevorzugt.
+// Ein offener Alarm (SPIELSTAND.alarm) bleibt bestehen, bis er gefahren oder abgelehnt ist: Neu würfeln geht nicht.
 // keep = true: die Wahl nicht im Spielstand merken (Zuschauen).
 function nextLevel(keep) {
-  const alleKeys = Object.keys(LEVELS),
-    letzter = SPIELSTAND.lastLvl,
-    auswahl = alleKeys.length > 1 ? alleKeys.filter(kandidat => kandidat !== letzter) : alleKeys,
+  const frei = freieEinsaetze(SPIELSTAND.rank | 0),
+    geschafft = SPIELSTAND.bestPct || {},
+    auswahl = frei.filter(kandidat => kandidat !== SPIELSTAND.lastLvl)
+      .flatMap(kandidat => Array(kandidat in geschafft ? 1 : NEU_GEWICHT).fill(kandidat)),
     // Zum Testen: index.html?lvl=werkstatt erzwingt einen Einsatz
     erzwungen = new URLSearchParams(location.search).get('lvl'),
-    gewaehlt = erzwungen && LEVELS[erzwungen] ? erzwungen : zufallsElement(auswahl);
+    gewaehlt = erzwungen && LEVELS[erzwungen] ? erzwungen : !keep && LEVELS[SPIELSTAND.alarm] ? SPIELSTAND.alarm : zufallsElement(auswahl);
 
   if (!keep) {
-    SPIELSTAND.lastLvl = gewaehlt;
+    SPIELSTAND.lastLvl = SPIELSTAND.alarm = gewaehlt;
     saveStore()
   }
 
@@ -374,6 +386,8 @@ function nextLevel(keep) {
 
 // Wahrscheinlichkeit, dass in einem Wohnhaus auch ein Kind vermisst wird
 const KIND_CHANCE = .5;
+// Wahrscheinlichkeit der zusätzlichen Person auf Schwer
+const DRITTE_CHANCE = .6;
 
 // Liefert eine Angabe aus der Einsatzdatei; ist sie eine Funktion, hängt sie vom Brandraum ab
 // (nb und info zusätzlich davon, ob ein Kind dabei ist).
@@ -383,7 +397,7 @@ const jeBrandraum = (angabe, brandraum, mitKind) => typeof angabe === 'function'
 // Legt den Einsatz-Zustand an, verteilt Türzustände, Feuer, Personen und Katze, lässt das Feuer vorbrennen und schreibt Lage- und Alarmmeldung.
 //  - Türen zufällig offen, zu oder abgeschlossen
 //  - Brandraum nach Wahrscheinlichkeit (LEVEL.feuer), das Feuer brennt 4 Runden vor
-//  - Erwachsener (50 % ansprechbar), Kind in einem Versteck, auf Schwer eine ältere Person
+//  - Erwachsener (50 % ansprechbar), Kind in einem Versteck, auf Schwer oft eine ältere Person
 //  - Katze immer im Haus, aber nicht im Brandraum
 //  - Lagemeldung (lage) und Alarmtext für den Pager (alarm)
 // Rückgabe: der Einsatz-Zustand (wird zu ZUSTAND.m).
@@ -410,6 +424,9 @@ function makeMission(kit) {
     fire: Array(KACHEL_ANZAHL).fill(0),
     expo: Array(KACHEL_ANZAHL).fill(0),
     burnt: Array(KACHEL_ANZAHL).fill(0),
+    // Glutnester: Runden, bis es dort wieder aufflammt (0 = keins); brennt: so viele Runden brennt das Feld schon
+    glut: Array(KACHEL_ANZAHL).fill(0),
+    brennt: Array(KACHEL_ANZAHL).fill(0),
     seen: Array(KACHEL_ANZAHL).fill(0),
     vis: Array(KACHEL_ANZAHL).fill(0),
     doors: {},
@@ -535,12 +552,14 @@ function makeMission(kit) {
   // Personen verteilen
   let erwachsenenKachel = -1,
     awake = false;
-  const mitKind = zufallsZahl() < KIND_CHANCE;
+  const mitKind = zufallsZahl() < KIND_CHANCE,
+    // Auf Schwer wird in gut der Hälfte der Einsätze eine zusätzliche Person vermisst
+    mitDritter = schwierigkeitsDaten().np > 2 && zufallsZahl() < DRITTE_CHANCE;
   if (LEVEL.personen) {
     // Einsatz mit eigener Personenliste (siehe Kopf von einsaetze/efh.js)
     const belegt = new Set();
     for (const eintrag of LEVEL.personen) {
-      if (eintrag.schwer && schwierigkeitsDaten().np <= 2) continue;
+      if (eintrag.schwer && !mitDritter) continue;
 
       if (eintrag.k === 'child') {
         if (!mitKind) continue;
@@ -636,7 +655,7 @@ function makeMission(kit) {
       found: false
     });
 
-    if (schwierigkeitsDaten().np > 2) {
+    if (mitDritter) {
       const orteSenior = orte.filter(kachel => MAP[kachel].room !== MAP[erwachsenenKachel].room && kachel !== ersteMoebelKachel(versteck));
       if (orteSenior.length) einsatz.persons.push({
         k: 'senior',

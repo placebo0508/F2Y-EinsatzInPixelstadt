@@ -116,7 +116,6 @@ function handBericht() {
       punkte: bericht.total,
       feuerAus: bericht.feuerAus,
       notfall: bericht.notfall,
-      mayday: bericht.mayday,
       zeilen: bericht.rows.map(zeile => zeile.join(' | ')),
       zuege: HAND.zuege,
       minuten: +((Date.now() - HAND.start) / 60000).toFixed(1)

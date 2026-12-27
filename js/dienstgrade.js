@@ -5,7 +5,7 @@
 
    DIENSTGRADE: [Name, Anzahl Balken bzw. 'wf'/'sbi' für Sterne, Balkenfarbe, Litzenfarbe, Beschreibung]
    LAUFBAHN: Anforderungen für die Beförderung zu jedem Dienstgrad (gleiche Reihenfolge)
-   DIENSTGRAD_GRUPPEN: Gruppen nach Abzeichenfarbe (für die Rückstufung beim Atemschutznotfall)
+   EINSATZPOOL: welche Einsätze ab welchem Dienstgrad vorkommen
    ===================================================================== */
 // Farben der Abzeichen: Karmesinrot (FARBE_KARMESIN), Silber (FARBE_SILBER) jeweils mit hell/dunkel; FARBE_UMRISS = Umriss
 const FARBE_KARMESIN = {
@@ -33,7 +33,7 @@ const DIENSTGRADE = [
   ['Oberbrandmeister', 2, FARBE_SILBER, FARBE_SILBER, 'Zwei Balken und Litze silberfarben'],
   ['Hauptbrandmeister', 3, FARBE_SILBER, FARBE_SILBER, 'Drei Balken und Litze silberfarben'],
   ['Wehrführer', 'wf', null, FARBE_SILBER, 'Funktionsabzeichen: ein Stern, Litze silberfarben'],
-  ['Stadtbrandinspektor', 'sbi', null, FARBE_SILBER, 'Funktionsabzeichen: zwei Sterne, Litze silberfarben – der perfekte Einsatz']
+  ['Stadtbrandinspektor', 'sbi', null, FARBE_SILBER, 'Funktionsabzeichen: zwei Sterne, Litze silberfarben']
 ];
 
 // Weibliche Formen (DIENSTGRADE_W) und Formen für „divers“ (DIENSTGRADE_D) in derselben Reihenfolge
@@ -44,80 +44,77 @@ const DIENSTGRADE_D = ['Feuerwehr-Anwärter:in', 'Feuerwehrmann/-frau', 'Oberfeu
 const HOECHSTER_DIENSTGRAD = DIENSTGRADE.length - 1;
 
 /* ---------- Laufbahn ----------
-   Befördert wird immer nur eine Stufe. Es zählen nur die Einsätze seit der letzten
-   Beförderung oder Rückstufung (SPIELSTAND.lauf), je Einsatz der Prozentwert der Wertung.
+   Befördert wird immer nur eine Stufe, zurückgestuft wird nie. Es zählen die Einsätze seit der letzten
+   Beförderung (SPIELSTAND.lauf). Ein Einsatz zählt nur, wenn das Feuer aus ist, alle Personen aus dem Haus sind
+   (tot oder lebendig), mindestens eine davon lebt und die Wertung reicht. Ein Einsatz, der das verfehlt, zählt einfach nicht.
    einsaetze  so viele Einsätze müssen die Bedingung erfüllen
    prozent    Mindestprozent der Einsatzwertung
-   folge      true: am Stück – ein Einsatz, der die Bedingung verfehlt, setzt den Zähler auf 0
-              false: ein Einsatz, der sie verfehlt, zählt einfach nicht
-   Sonst zählt nichts: Es muss weder das Feuer aus noch jede Person gerettet sein.
-   Ein Einsatz mit Atemschutznotfall zählt nie (er führt zur Rückstufung, rueckstufungAuf;
-   nach einer Rauchgasexplosion nur um eine Stufe).
-   Ein selbst gerufener Mayday, bei dem der Sicherheitstrupp rechtzeitig da ist, zählt auch nicht
-   und stuft genau eine Stufe zurück (maydayRueckstufungAuf). */
+   Ein Einsatz mit Atemschutznotfall oder Mayday wegen Luftmangel zählt nie. */
 const LAUFBAHN = [
   null, // Feuerwehrmann-Anwärter: Startpunkt
-  { einsaetze: 1, prozent: 20, folge: false }, // Feuerwehrmann
-  { einsaetze: 2, prozent: 25, folge: true }, // Oberfeuerwehrmann
-  { einsaetze: 3, prozent: 30, folge: true }, // Hauptfeuerwehrmann
-  { einsaetze: 3, prozent: 40, folge: false }, // Löschmeister
-  { einsaetze: 3, prozent: 43, folge: true }, // Oberlöschmeister
-  { einsaetze: 3, prozent: 50, folge: true }, // Hauptlöschmeister
-  { einsaetze: 3, prozent: 55, folge: false }, // Brandmeister
-  { einsaetze: 3, prozent: 58, folge: true }, // Oberbrandmeister
-  { einsaetze: 3, prozent: 66, folge: true }, // Hauptbrandmeister
-  { einsaetze: 3, prozent: 75, folge: false }, // Wehrführer
-  { einsaetze: 3, prozent: 85, folge: true } // Stadtbrandinspektor
+  { einsaetze: 1, prozent: 20 }, // Feuerwehrmann
+  { einsaetze: 2, prozent: 25 }, // Oberfeuerwehrmann
+  { einsaetze: 3, prozent: 30 }, // Hauptfeuerwehrmann
+  { einsaetze: 3, prozent: 40 }, // Löschmeister
+  { einsaetze: 3, prozent: 43 }, // Oberlöschmeister
+  { einsaetze: 3, prozent: 50 }, // Hauptlöschmeister
+  { einsaetze: 3, prozent: 55 }, // Brandmeister
+  { einsaetze: 3, prozent: 58 }, // Oberbrandmeister
+  { einsaetze: 3, prozent: 66 }, // Hauptbrandmeister
+  { einsaetze: 3, prozent: 75 }, // Wehrführer
+  { einsaetze: 3, prozent: 85 } // Stadtbrandinspektor
 ];
 
-// Gruppen nach Abzeichenfarbe: jeweils der erste Dienstgrad der Gruppe
-// (Mannschaft ab Anwärter, Löschmeister, Brandmeister, Funktionen ab Wehrführer)
-const DIENSTGRAD_GRUPPEN = [0, 4, 7, 10];
+/* ---------- Einsatzpool ----------
+   Mit jedem Dienstgrad kommen schwerere Einsätze dazu, ab Hauptbrandmeister sind alle frei.
+   Freigespielte Einsätze bleiben im Pool. Reihenfolge nach der Erfolgsquote des Computer-Trupps
+   (alle lebend gerettet und Feuer aus) auf Mittel und Schwer. */
+const EINSATZPOOL = [
+  { ab: 0, einsaetze: ['fitness', 'efh', 'keller'] }, // Anwärter
+  { ab: 1, einsaetze: ['efh3', 'boutique'] }, // Feuerwehrmann
+  { ab: 2, einsaetze: ['baumarkt', 'efhgarage'] }, // Oberfeuerwehrmann
+  { ab: 3, einsaetze: ['efh2', 'mfh3'] }, // Hauptfeuerwehrmann
+  { ab: 4, einsaetze: ['tierarzt', 'supermarkt'] }, // Löschmeister
+  { ab: 5, einsaetze: ['seniorenheim', 'keller2'] }, // Oberlöschmeister
+  { ab: 6, einsaetze: ['werkstatt', 'gaststaette'] }, // Hauptlöschmeister
+  { ab: 7, einsaetze: ['parkhaus', 'mfh2'] }, // Brandmeister
+  { ab: 8, einsaetze: ['mfh', 'mfh4'] }, // Oberbrandmeister
+  { ab: 9, einsaetze: ['studenten'] } // Hauptbrandmeister
+];
 
-// Liefert den ersten (niedrigsten) Dienstgrad der Gruppe, zu der ein Dienstgrad gehört.
-const gruppenAnfang = stufe => DIENSTGRAD_GRUPPEN.filter(anfang => anfang <= stufe).pop() || 0;
+// Kurznamen aller Einsätze, die mit einem Dienstgrad frei sind.
+const freieEinsaetze = stufe => EINSATZPOOL.filter(gruppe => gruppe.ab <= stufe).flatMap(gruppe => gruppe.einsaetze);
 
-// Rückstufung beim Atemschutznotfall: zurück an den Anfang der eigenen Gruppe;
-// steht man schon dort, auf den höchsten Dienstgrad der nächstniedrigeren Gruppe. Anwärter bleibt Anwärter.
-const rueckstufungAuf = stufe => {
-  const anfang = gruppenAnfang(stufe);
-  return stufe > anfang ? anfang : Math.max(0, anfang - 1)
-};
-
-// Rauchgasexplosion: nur eine Stufe zurück, dafür kostet sie den größten Teil des Budgets (EXPLOSION_BUDGET_ANTEIL in oberflaeche.js).
+// Rauchgasexplosion: Sie kostet den größten Teil des Budgets (EXPLOSION_BUDGET_ANTEIL in oberflaeche.js).
 const EXPLOSION = 'Rauchgasexplosion';
 
-// Rückstufung nach einem selbst gerufenen Mayday oder einer Rauchgasexplosion (Sicherheitstrupp rechtzeitig da): genau eine Stufe, Anwärter bleibt Anwärter.
-const maydayRueckstufungAuf = stufe => Math.max(0, stufe - 1);
-
-// Kurzer Text zur Anforderung, z. B. „3 Einsätze in Folge ab 43 %“.
-const laufbahnBedingung = anforderung => `${anforderung.einsaetze} ${anforderung.einsaetze > 1 ? 'Einsätze' : 'Einsatz'}${anforderung.folge ? ' in Folge' : ''} ab ${anforderung.prozent}\u00a0%`;
+// Kurzer Text zur Anforderung, z. B. „3 Einsätze ab 43 %“.
+const laufbahnBedingung = anforderung => `${anforderung.einsaetze} ${anforderung.einsaetze > 1 ? 'Einsätze' : 'Einsatz'} ab ${anforderung.prozent}\u00a0%`;
 
 // Wertet einen Einsatz für die Laufbahn aus (reine Rechnung, ändert nichts).
-// stand: { rank, lauf }  ergebnis: { pct, notfall, mayday }
-// Liefert { rank, lauf, ziel, zaehlt, gerissen, grund, befoerdert, zurueck } (dazu notfall bzw. mayday).
+// stand: { rank, lauf }  ergebnis: { pct, notfall, mayLuft, feuerAus, imHaus, lebend }
+// Liefert { rank, lauf, ziel, zaehlt, grund, befoerdert } (dazu notfall bzw. gezaehlt).
 function laufbahnWerten(stand, ergebnis) {
   const rank = Math.max(0, Math.min(HOECHSTER_DIENSTGRAD, stand.rank | 0)),
-    lauf = Math.max(0, stand.lauf | 0);
+    lauf = Math.max(0, stand.lauf | 0),
+    hoechster = rank >= HOECHSTER_DIENSTGRAD,
+    bleibt = { rank, lauf: hoechster ? 0 : lauf, ziel: hoechster ? null : rank + 1, zaehlt: false, grund: '', befoerdert: false };
 
-  if (ergebnis.notfall) {
-    const neu = ergebnis.notfall === EXPLOSION ? maydayRueckstufungAuf(rank) : rueckstufungAuf(rank);
-    return { rank: neu, lauf: 0, ziel: rank + 1, zaehlt: false, gerissen: false, grund: 'Atemschutznotfall', befoerdert: false, zurueck: neu < rank, notfall: true }
-  }
-  if (ergebnis.mayday) {
-    const neu = maydayRueckstufungAuf(rank);
-    return { rank: neu, lauf: 0, ziel: rank + 1, zaehlt: false, gerissen: false, grund: 'Mayday', befoerdert: false, zurueck: neu < rank, mayday: true }
-  }
-  if (rank >= HOECHSTER_DIENSTGRAD) return { rank, lauf: 0, ziel: null, zaehlt: false, gerissen: false, grund: '', befoerdert: false, zurueck: false };
+  if (ergebnis.notfall) return { ...bleibt, grund: 'Atemschutznotfall', notfall: true };
+  if (hoechster) return bleibt;
 
   const anforderung = LAUFBAHN[rank + 1],
     gruende = [];
+  if (ergebnis.mayLuft) gruende.push('die Luft reichte nicht für den Rückweg');
+  if (!ergebnis.feuerAus) gruende.push(ergebnis.nurGlut ? 'Glutnester sind nicht nachgelöscht' : 'das Feuer brennt noch');
+  if (ergebnis.imHaus) gruende.push(ergebnis.imHaus > 1 ? `${ergebnis.imHaus} Personen sind noch im Haus` : 'eine Person ist noch im Haus');
+  if (!ergebnis.lebend) gruende.push('niemand wurde lebend gerettet');
   if (ergebnis.pct < anforderung.prozent) gruende.push(`unter ${anforderung.prozent}\u00a0%`);
+  if (gruende.length) return { ...bleibt, grund: gruende.join(', ') };
 
-  if (gruende.length) return { rank, lauf: anforderung.folge ? 0 : lauf, ziel: rank + 1, zaehlt: false, gerissen: anforderung.folge && lauf > 0, grund: gruende.join(', '), befoerdert: false, zurueck: false };
-  const neuLauf = lauf + 1;
-  if (neuLauf >= anforderung.einsaetze) return { rank: rank + 1, lauf: 0, ziel: rank + 1, zaehlt: true, gerissen: false, grund: '', befoerdert: true, zurueck: false, gezaehlt: neuLauf };
-  return { rank, lauf: neuLauf, ziel: rank + 1, zaehlt: true, gerissen: false, grund: '', befoerdert: false, zurueck: false, gezaehlt: neuLauf }
+  const gezaehlt = lauf + 1,
+    befoerdert = gezaehlt >= anforderung.einsaetze;
+  return { ...bleibt, rank: befoerdert ? rank + 1 : rank, lauf: befoerdert ? 0 : gezaehlt, zaehlt: true, befoerdert, gezaehlt }
 }
 
 // Text für das Hauptmenü: nächster Dienstgrad und Fortschritt.
@@ -125,7 +122,7 @@ function laufbahnMenuText() {
   const rank = SPIELSTAND.rank | 0;
   if (rank >= HOECHSTER_DIENSTGRAD) return 'Höchster Dienstgrad erreicht';
   const anforderung = LAUFBAHN[rank + 1];
-  return `Nächster Dienstgrad: ${rankName(rank + 1)} · ${SPIELSTAND.lauf | 0} / ${laufbahnBedingung(anforderung)}`
+  return `Nächster Dienstgrad: ${rankName(rank + 1)} · ${SPIELSTAND.lauf | 0} / ${laufbahnBedingung(anforderung)}, alle draußen und Feuer aus`
 }
 
 // Dienstgrad, den eine einzelne Wertung „wert wäre“ (nur für den Computer-Trupp im Zuschauen-Modus).

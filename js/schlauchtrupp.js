@@ -8,7 +8,7 @@
      das gewählte Feld, löscht von dort und von den vier Feldern daneben alles,
      was er erreicht, wartet noch eine Runde und geht zurück.
    - Menschenrettung: Er holt eine liegende Person oder nimmt dem Trupp eine
-     getragene oder geführte ab und bringt sie hinaus (600 statt 1000 Punkte).
+     getragene oder geführte ab und bringt sie hinaus (300 statt 500 Punkte).
 
    Er hat 6 AP je Runde und ist beliebig oft einsetzbar, aber erst wieder,
    wenn er zurück neben dem Eingang steht. Er nimmt nur bekannte Felder und
@@ -92,7 +92,7 @@ const personOrt = person => person.st === 'carried' ? ZUSTAND.m.tf : person.i;
 // Knopf: auf das angetippte Feld zur Brandbekämpfung nachfordern (nur sichtbare, freie Felder im Haus); sonst null.
 function loeschKnopf(kachel) {
   const einsatz = ZUSTAND.m;
-  if (!einsatz.rt || !einsatz.vis[kachel] || isOut(kachel) || !walkable(kachel) || !einsatz.fire.some(Boolean)) return null;
+  if (!einsatz.rt || !einsatz.vis[kachel] || isOut(kachel) || !walkable(kachel) || !brandAktiv(einsatz)) return null;
   return {
     l: 'Funk: Schlauchtrupp zur Brandbekämpfung',
     ap: 1,
@@ -142,9 +142,16 @@ function feuerUebernommen(kachel) {
   return !!rt && (rt.st === 'vor' || rt.st === 'loeschen') && loeschFelder().some(feld => feld === kachel || reach(kachel, feld))
 }
 
-// Nächstes Feuer, das er von einem Feld aus erreicht, oder -1.
-function feuerVon(feld) {
-  const { fire } = ZUSTAND.m;
+// Was er von einem Feld aus als Nächstes löscht: Glut, die gleich wieder aufflammt, sonst das nächste Feuer, sonst das nächste Glutnest, oder -1.
+const feuerVon = feld => {
+  const { fire, glut } = ZUSTAND.m,
+    eilig = naechstesVon(feld, glut.map(runden => runden === 1));
+  if (eilig >= 0) return eilig;
+  const feuer = naechstesVon(feld, fire);
+  return feuer >= 0 ? feuer : naechstesVon(feld, glut)
+};
+
+function naechstesVon(feld, fire) {
   if (fire[feld]) return feld;
   let bestes = -1;
   fire.forEach((brennt, kachel) => {
@@ -171,7 +178,8 @@ function schlauchtruppRunde() {
 
   const loeschen = kachel => {
     if (!zahlen(2)) return false;
-    extinguish(kachel, true);
+    // Glutnester löscht er wie der Trupp bis zu 3 auf einmal nach
+    (einsatz.glut[kachel] ? glutFelder(kachel, trupp.a) : [kachel]).forEach(feld => extinguish(feld, true));
     return true
   };
 
@@ -251,7 +259,10 @@ function schlauchtruppRunde() {
         // Nichts mehr in Reichweite: eine Runde stehen bleiben, falls etwas wieder aufflammt
         trupp.gewartet = true;
         break
-      } else trupp.st = 'home'
+      } else {
+        trupp.st = 'home';
+        if (brandAktiv(einsatz)) say('ff', 'Schlauchtrupp: Mehr erreichen wir hier nicht, wir kommen zurück. Es brennt oder glimmt noch.')
+      }
     } else if (trupp.st === 'in') {
       const person = einsatz.persons[trupp.p];
       if (!['lying', 'crouch', 'carried', 'follow'].includes(person.st)) {

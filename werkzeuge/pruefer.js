@@ -243,7 +243,7 @@ async function BOTLAUF(key, anzahl = 6, grad = 'm', mehr = {}) {
         brand: einsatz.fireRoom,
         runden: einsatz.round,
         gerettet: einsatz.persons.filter(person => person.st === 'out' && person.hp > 0).length + '/' + einsatz.persons.length,
-        feuerAus: !einsatz.fire.some(Boolean),
+        feuerAus: !brandAktiv(einsatz),
         notfall: einsatz.notfall || (einsatz.rettung ? 'ja' : ''),
         fertig: !!einsatz.over,
         punkte: score().total,

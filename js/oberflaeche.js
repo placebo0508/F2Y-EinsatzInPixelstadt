@@ -76,7 +76,7 @@ function infoZeileText() {
   if (!einsatz.seen[kachel] && !isOut(kachel) && !fassadeKachel(kachel)) return '<b>Unerkundet.</b> Hier warst du noch nicht.';
 
   const rauchText = !isOut(kachel) && smokeSpace(kachel) && einsatz.vis[kachel] ? ' · ' + RAUCH_STUFEN_TEXT[einsatz.smoke[kachel]] : '';
-  const feuerText = einsatz.fire[kachel] && einsatz.vis[kachel] ? ' · <b style="color:#ff7a4a">brennt</b>' : '';
+  const feuerText = einsatz.fire[kachel] && einsatz.vis[kachel] ? ' · <b style="color:#ff7a4a">brennt</b>' : einsatz.glut[kachel] && einsatz.vis[kachel] ? ` · <b style="color:#ffb03a">Glutnest</b>, flammt in ${einsatz.glut[kachel] === 1 ? '1 Runde' : einsatz.glut[kachel] + ' Runden'} auf` : '';
 
   if (isOut(kachel)) return feld.t === 'truck' ? '<b>Löschfahrzeug.</b> Die B-Leitung führt zum Verteiler vor dem Eingang.' : kachel === VERTEILER_KACHEL ? '<b>Verteiler.</b> Hier beginnt euer Schlauch – ab hier zählt die Länge.' : '<b>Straße.</b> Draußen ist die Luft frei.';
   if (feld.t === 'wall') return '<b>Wand.</b>';
@@ -95,7 +95,7 @@ function infoZeileText() {
       burnt: 'durchgebrannt'
     } [tuer.st];
 
-    return `<b>${tuerArt(tuer).name} ${raum?RAUM_NAME_ZU[raum]:''}</b> · ${zustand}${tuer.keil?' · mit Holzkeil offen gehalten':tuerArt(tuer).schliesst?' · schließt selbst':''}${tuer.v?' · Rauchvorhang':''}${tuer.chk?' · geprüft: '+tuer.chk:''}${einsatz.hose.includes(kachel)?' · Schlauch liegt drin':''}${rauchText}`
+    return `<b>${tuerName(kachel, raum)}</b> · ${zustand}${tuer.keil?' · mit Holzkeil offen gehalten':tuerArt(tuer).schliesst?' · schließt selbst':''}${tuer.v?' · Rauchvorhang':''}${tuer.chk?' · geprüft: '+tuer.chk:''}${einsatz.hose.includes(kachel)?' · Schlauch liegt drin':''}${rauchText}`
   }
 
   const person = personAt(kachel);
@@ -582,6 +582,7 @@ function kachelTemperatur(kachel) {
     feld = MAP[kachel];
 
   if (einsatz.fire[kachel]) return 1;
+  if (einsatz.glut[kachel]) return .85;
   if (nachbarKacheln(kachel).some(nachbar => einsatz.fire[nachbar])) return .72;
   if (feld.t === 'wall' || feld.t === 'win') return .05;
 
@@ -807,6 +808,8 @@ function draw() {
 
   const flammenTakt = bildZaehler >> 1;
   for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
+    if (einsatz.glut[kachel] && sichtbar[kachel]) glutZeichnen(kontext, kachel, flammenTakt);
+  for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
     if (einsatz.fire[kachel] && sichtbar[kachel]) kontext.drawImage((kachel + flammenTakt) % 2 ? FIGUREN.f1 : FIGUREN.f2, kachelSpalte(kachel) * KACHEL_PX, kachelZeile(kachel) * KACHEL_PX - 1);
 
   if (waermebild) {
@@ -814,6 +817,11 @@ function draw() {
     waermebildZeichnen(sichtbar)
   } else {
     kontext.drawImage(smokeLayer(einsatz, sichtbar, performance.now() / 1000), 0, 0);
+    // Glut schimmert auch durch dichten Rauch
+    kontext.globalAlpha = .6;
+    for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
+      if (einsatz.glut[kachel] && sichtbar[kachel] && einsatz.smoke[kachel] >= 2) glutZeichnen(kontext, kachel, flammenTakt);
+    kontext.globalAlpha = 1;
     rollFlames(einsatz, sichtbar);
     kontext.drawImage(wandEbene, 0, 0)
   }
@@ -961,13 +969,20 @@ function draw() {
 /* ---------- Einsatzbericht ---------- */
 // Berechnet die Wertung des Einsatzes samt Prozent der Höchstpunktzahl und Budgetabrechnung.
 // Sammelt Plus- und Minuspunkte als Berichtszeilen und summiert sie. Den Dienstgrad (Laufbahn) rechnet endMission() aus.
-// Gewertet werden Luft × Aufgaben, Personen (1000, durch den Schlauchtrupp 600), Zustand, Fluchthauben,
-// Katze, Feuer aus, Tempo, nur ein Trupp – abzüglich Strafen.
-// Tot geborgene Personen: Punkte und Anteil am Einsatzauftrag (lebend gerettet: 1000 Punkte und 1500 Auftragsanteil)
+// Gewertet werden Auftrag, Personen (500, durch den Schlauchtrupp 300), Zustand (bis 1000 je Person), Fluchthauben,
+// Tiere, Feuer aus, Tempo, Restluft – abzüglich Strafen. Brennt es noch, gibt es höchstens FEUER_OFFEN_PROZENT.
+// Tot geborgene Personen: Punkte und Anteil am Einsatzauftrag (lebend gerettet: 1500 Auftragsanteil)
 const TOT_GEBORGEN_PUNKTE = 300,
   TOT_GEBORGEN_AUFTRAG = 500,
   KATZE_PUNKTE = 400,
-  EIN_TRUPP_PUNKTE = 200,
+  PERSON_PUNKTE = 500,
+  PERSON_PUNKTE_SCHLAUCHTRUPP = 300,
+  // Punkte je Person bei 100 % Zustand
+  ZUSTAND_PUNKTE = 1000,
+  // Der Sicherheitstrupp musste kommen, weil die Luft nicht mehr für den Rückweg reichte
+  MAYDAY_LUFT_PUNKTE = 500,
+  // Mehr Prozent gibt es nicht, solange es noch brennt
+  FEUER_OFFEN_PROZENT = 49,
   // Abzug je Raum, den der Trupp kontaminiert hat
   KONT_PUNKTE = 300;
 
@@ -981,7 +996,9 @@ function score() {
     gerettete = draussen.filter(person => Math.round(person.hp / 5) > 0),
     totGeborgen = draussen.length - gerettete.length,
     anzahlPersonen = einsatz.persons.length,
-    feuerAus = !einsatz.fire.some(Boolean),
+    feuerAus = !brandAktiv(einsatz),
+    // Flammen aus, aber Glutnester nicht nachgelöscht
+    nurGlut = !feuerAus && !einsatz.fire.some(Boolean),
     // In Einsätzen mit mehreren Tieren zählt sie bei tierPunkte() mit
     katzeGerettet = !einsatz.tiere && !!einsatz.cat && einsatz.cat.st === 'out';
   const auftragAnteil = Math.min(1, (gerettete.length * 1500 + totGeborgen * TOT_GEBORGEN_AUFTRAG + (katzeGerettet ? 250 : 0) + (feuerAus ? 500 : 0)) / (anzahlPersonen * 1500 + 500));
@@ -989,40 +1006,38 @@ function score() {
   // Auftrag: bis 1800 Punkte je nach erledigtem Anteil. Luftverbrauch zählt nicht mehr –
   // nur wer mit weniger als 50 bar das Haus verlässt, verliert Punkte (siehe unten).
   eintragen('Einsatzauftrag', `${Math.round(auftragAnteil*100)} % erledigt`, Math.round(1800 * auftragAnteil));
-  // Restluft-Bonus: Druck beim letzten Verlassen des Hauses, nur wenn der Trupp draußen ist
-  if (isOut(einsatz.tf) && einsatz.lastAir != null && !einsatz.may) {
-    const restBonus = Math.min(RESTLUFT_PUNKTE_MAX, Math.max(0, einsatz.lastAir - 50) * RESTLUFT_PUNKTE_JE_BAR);
-    if (restBonus) eintragen('Restluft-Bonus', `${einsatz.lastAir} bar beim Verlassen × ${Math.round(auftragAnteil*100)} % erledigt`, Math.round(restBonus * auftragAnteil))
-  }
-
   const durchZusatzTrupp = gerettete.filter(person => person.rt).length;
-  eintragen('Personen gerettet', `${gerettete.length} / ${anzahlPersonen}${durchZusatzTrupp?` (${durchZusatzTrupp} durch Schlauchtrupp)`:''}`, 1000 * (gerettete.length - durchZusatzTrupp) + 600 * durchZusatzTrupp);
+  eintragen('Personen gerettet', `${gerettete.length} / ${anzahlPersonen}${durchZusatzTrupp?` (${durchZusatzTrupp} durch Schlauchtrupp)`:''}`, PERSON_PUNKTE * (gerettete.length - durchZusatzTrupp) + PERSON_PUNKTE_SCHLAUCHTRUPP * durchZusatzTrupp);
   if (totGeborgen) eintragen('Tot geborgen', `${totGeborgen} Person${totGeborgen>1?'en':''}`, TOT_GEBORGEN_PUNKTE * totGeborgen);
-  if (gerettete.length) eintragen('Zustand der Geretteten', `${Math.round(gerettete.reduce((summe,person)=>summe+person.hp,0)/gerettete.length/5)} %`, gerettete.reduce((summe, person) => summe + Math.round(person.hp), 0));
+  if (gerettete.length) eintragen('Zustand der Geretteten', `${Math.round(gerettete.reduce((summe,person)=>summe+person.hp,0)/gerettete.length/5)} %`, Math.round(gerettete.reduce((summe, person) => summe + person.hp / 500 * ZUSTAND_PUNKTE, 0)));
   const mitHaube = gerettete.filter(person => person.hood).length;
   if (mitHaube) eintragen('Mit Fluchthaube gerettet', mitHaube, 100 * mitHaube);
   if (katzeGerettet) eintragen('Bonus: Katze gerettet', einsatz.cat.erwaehnt ? katzenName(einsatz.cat) : `${katzenName(einsatz.cat)} · Überraschung!`, KATZE_PUNKTE);
   if (einsatz.tiere) tierPunkte(eintragen);
   // Vom Schlauchtrupp gelöschte Felder zählen weniger: anteilig zwischen 500 (alles selbst) und 300 (alles von ihm)
   const anteilSchlauchtrupp = einsatz.rtGeloescht ? einsatz.rtGeloescht / (einsatz.rtGeloescht + einsatzAbz(einsatz).geloescht) : 0;
-  eintragen('Brandherd gelöscht', feuerAus ? 'ja' + (anteilSchlauchtrupp ? ` (${Math.round(anteilSchlauchtrupp * 100)} % durch Schlauchtrupp)` : '') : 'nein', feuerAus ? Math.round(FEUER_PUNKTE - (FEUER_PUNKTE - FEUER_PUNKTE_SCHLAUCHTRUPP) * anteilSchlauchtrupp) : 0);
+  eintragen('Brandherd gelöscht', feuerAus ? 'ja' + (anteilSchlauchtrupp ? ` (${Math.round(anteilSchlauchtrupp * 100)} % durch Schlauchtrupp)` : '') : nurGlut ? 'nein, es glimmt noch' : 'nein', feuerAus ? Math.round(FEUER_PUNKTE - (FEUER_PUNKTE - FEUER_PUNKTE_SCHLAUCHTRUPP) * anteilSchlauchtrupp) : 0);
   const allesErledigt = gerettete.length === anzahlPersonen && feuerAus;
   if (allesErledigt && einsatz.round < 25) eintragen('Schnell fertig', `${einsatz.round} Runden`, (25 - einsatz.round) * 20);
-  // Zwei Trupps sind normal; wer alles mit einem schafft und selbst wieder herauskommt, bekommt einen Bonus (der Schlauchtrupp zählt nicht)
-  if (allesErledigt && !einsatz.t2 && !einsatz.pen.sich && !einsatz.pen.may && !einsatz.notfall) eintragen('Bonus: Mit nur einem Trupp geschafft', '', EIN_TRUPP_PUNKTE);
+  // Restluft-Bonus nur, wenn der Auftrag erledigt ist – sonst wäre sofortiges Abbrechen am besten
+  if (feuerAus && draussen.length === anzahlPersonen && isOut(einsatz.tf) && !einsatz.notfall && !einsatz.pen.sich && !einsatz.pen.mayLuft) {
+    const restBonus = Math.max(0, Math.round(RESTLUFT_PUNKTE - einsatz.used));
+    if (restBonus) eintragen('Restluft-Bonus', `${RESTLUFT_PUNKTE} − ${Math.round(einsatz.used)} bar veratmet`, restBonus)
+  }
 
   // Missachtete Einsatzgrundsätze
   if (einsatz.pen.feuer) eintragen('Grundsatz: am Feuer vorbeigegangen', `${einsatz.pen.feuer} Runde${einsatz.pen.feuer>1?'n':''} Feuer in Sicht, nicht gelöscht`, -Math.min(500, 100 * einsatz.pen.feuer));
   if (einsatz.pen.regel) eintragen('Grundsatz: Abstand zu Strahlrohr, Schlauch, Leine', `${einsatz.pen.regel} Runde${einsatz.pen.regel>1?'n':''} zu weit entfernt`, -Math.min(500, 50 * einsatz.pen.regel));
   // Restdruck: je Flasche der niedrigste Druck beim Verlassen des Hauses, wenn er unter 50 bar lag
   (einsatz.red || []).forEach((druck, nummer) => {
-    if (druck != null) eintragen('Grundsatz: Rückzug zu spät' + (einsatz.red.length > 1 ? ` (${nummer ? 'zweiter' : 'erster'} Trupp)` : ''), `mit ${druck} bar draußen – Restdruckwarner pfeift bei 50 bar`, -rotStrafe(druck))
+    if (druck != null) eintragen('Grundsatz: Rückzug zu spät' + (einsatz.red.length > 1 ? ` (${nummer ? 'zweiter' : 'erster'} Trupp)` : ''), `mit ${druck} bar draußen – mindestens 50 bar sind Pflicht`, -rotStrafe(druck))
   });
   if (einsatz.pen.wasser) eintragen('Wasserschaden', `${einsatz.pen.wasser}×`, -Math.min(500, 25 * einsatz.pen.wasser));
   if (einsatz.pen.halligan) eintragen('Unnötig aufgebrochen', `${einsatz.pen.halligan}×`, -50 * einsatz.pen.halligan);
   if (einsatz.pen.durch) eintragen('Rauchgasexplosion ausgelöst', `${einsatz.pen.durch}×`, -300 * einsatz.pen.durch);
   if (einsatz.pen.sich) eintragen('Sicherheitstrupp musste retten', '', -1000);
-  if (einsatz.pen.may) eintragen('Mayday: Sicherheitstrupp hat euch geholt', '', -1000);
+  if (einsatz.pen.mayLuft) eintragen('Grundsatz: Luft reichte nicht für den Rückweg', 'Mayday – der Sicherheitstrupp musste euch holen', -MAYDAY_LUFT_PUNKTE * einsatz.pen.mayLuft);
+  if ((einsatz.pen.may | 0) > (einsatz.pen.mayLuft | 0)) eintragen('Mayday: Sicherheitstrupp hat euch geholt', 'eingeschlossen, richtig gefunkt', 0);
   if (einsatz.notfall && !einsatz.pen.sich) eintragen('Atemschutznotfall: Sicherheitstrupp hat euch geholt', einsatz.notfall, -1000);
   // Kontamination: Räume, in die durch den Trupp (offene Tür oder Lüfter) dichter Rauch gezogen ist
   const kontRaeume = Object.values(einsatz.kontRaum || {}),
@@ -1035,8 +1050,12 @@ function score() {
   if (nieGefunden) eintragen('Nicht gefunden', personenText(nieGefunden), 0);
   if (imHaus.length - nieGefunden) eintragen('Gefunden, noch im Haus: kritisch', personenText(imHaus.length - nieGefunden), 0);
 
-  const gesamt = Math.max(0, zeilen.reduce((summe, zeile) => summe + zeile[2], 0)),
-    hoechstwert = 1800 + RESTLUFT_PUNKTE_MAX + anzahlPersonen * 1600 + 500,
+  const hoechstwert = 1800 + RESTLUFT_HOECHSTWERT + anzahlPersonen * (PERSON_PUNKTE + ZUSTAND_PUNKTE + 100) + 500,
+    // Brennt es noch, sind die Pluspunkte gedeckelt; Strafen gehen danach noch voll ab
+    pluspunkte = zeilen.reduce((zwischen, zeile) => zwischen + Math.max(0, zeile[2]), 0),
+    grenze = feuerAus ? Infinity : Math.floor(hoechstwert * FEUER_OFFEN_PROZENT / 100);
+  if (pluspunkte > grenze) eintragen(nurGlut ? 'Glutnester nicht nachgelöscht' : 'Das Feuer brennt noch', `höchstens ${FEUER_OFFEN_PROZENT} % möglich, Strafen gehen davon ab`, grenze - pluspunkte);
+  const gesamt = Math.max(0, zeilen.reduce((zwischen, zeile) => zwischen + zeile[2], 0)),
     prozent = Math.min(100, Math.round(gesamt / hoechstwert * 100));
 
   // Dienstgrad, den diese Wertung allein „wert wäre“ – nur für die Anzeige beim Computer-Trupp;
@@ -1048,7 +1067,8 @@ function score() {
     ['Wasserschaden', einsatz.pen.wasser, 'Sprühstöße', 30],
     ['Unnötig aufgebrochene Türen', einsatz.pen.halligan, 'Türen', 80]
   ].filter(posten => posten[1] > 0).map(([titel, anzahl, einheit, preis]) => [titel, `${anzahl} ${einheit} × ${preis} €`, anzahl * preis]);
-  const geld = schwierigkeit.rate ? {
+  // Freie Einsätze (selbst gewählt) bringen und kosten nichts
+  const geld = schwierigkeit.rate && !einsatz.frei ? {
     earn: Math.floor(gesamt / schwierigkeit.rate),
     rate: schwierigkeit.rate,
     bill: rechnung
@@ -1063,10 +1083,11 @@ function score() {
     money: geld,
     // Für die Laufbahn: Feuer aus, Personen noch im Haus (weder gerettet noch tot geborgen), Atemschutznotfall
     feuerAus,
+    nurGlut,
     imHaus: imHaus.length,
+    lebend: gerettete.length,
+    mayLuft: !!einsatz.pen.mayLuft,
     notfall: einsatz.notfall || (einsatz.pen.sich ? 'Luft leer' : null),
-    // Selbst gerufener Mayday, bei dem der Sicherheitstrupp rechtzeitig da war (eine Stufe Rückstufung, 250 €)
-    mayday: !!einsatz.pen.may && !einsatz.notfall && !einsatz.pen.sich,
     hoods: einsatz.hoodUsed,
     // Nur durchgebrannte Rauchvorhänge werden ersetzt
     curtains: Math.min(einsatz.kit.vorhang | 0, einsatz.vBurnt | 0),
@@ -1076,15 +1097,21 @@ function score() {
   }
 }
 
-// Beendet den Einsatz: Wertung, Laufbahn (Beförderung oder Rückstufung), Brandschutzbudget, verbrauchte Ausrüstung, Spielstand speichern.
+// Beendet den Einsatz: Wertung, Laufbahn (Beförderung), Brandschutzbudget, verbrauchte Ausrüstung, Spielstand speichern.
 // Holt die Wertung, rechnet die Laufbahn weiter, trägt Bestwerte und Budget ein, speichert und zeigt den Bericht.
 // Anteil des Budgets, den ein Atemschutznotfall kostet (Klinik und Ersatzausrüstung), und Mindestbetrag in Euro;
-// MAYDAY_BUDGET: Kosten für den Einsatz des Sicherheitstrupps nach einem selbst gerufenen Mayday
-// EXPLOSION_BUDGET_ANTEIL: Versicherungsselbstbeteiligung nach einer Rauchgasexplosion, dafür nur eine Stufe Rückstufung
+// EXPLOSION_BUDGET_ANTEIL: Versicherungsselbstbeteiligung nach einer Rauchgasexplosion
 const NOTFALL_BUDGET_ANTEIL = .25,
   EXPLOSION_BUDGET_ANTEIL = .8,
-  NOTFALL_BUDGET_MIN = 100,
-  MAYDAY_BUDGET = 250;
+  NOTFALL_BUDGET_MIN = 100;
+
+// Trägt den Bestwert je Einsatz in Prozent ein (Einsätze mit Atemschutznotfall zählen nicht).
+function bestwertEintragen(einsatz, bericht) {
+  SPIELSTAND.bestPct = SPIELSTAND.bestPct || {};
+  const bisher = SPIELSTAND.bestPct[einsatz.lvl];
+  bericht.newBest = !bericht.notfall && (bisher == null || bericht.pct > bisher);
+  if (bericht.newBest) SPIELSTAND.bestPct[einsatz.lvl] = bericht.pct
+}
 
 function endMission() {
   const einsatz = ZUSTAND.m;
@@ -1096,14 +1123,20 @@ function endMission() {
   bewegungLaeuft = false;
   const bericht = score();
   bericht.watch = !!ZUSTAND.watch;
+  bericht.frei = !!einsatz.frei;
 
-  if (!bericht.watch) {
-    // Laufbahn: höchstens eine Stufe befördern, bei Mayday und Rauchgasexplosion eine Stufe, bei anderen Atemschutznotfällen stärker zurückstufen
+  if (bericht.frei && !bericht.watch) bestwertEintragen(einsatz, bericht);
+  else if (!bericht.watch) {
+    // Der Alarm ist abgearbeitet, der nächste wird neu gezogen
+    SPIELSTAND.alarm = null;
+    // Laufbahn: höchstens eine Stufe befördern, nie zurückstufen
     const laufbahn = laufbahnWerten({
       rank: SPIELSTAND.rank,
       lauf: SPIELSTAND.lauf
     }, bericht);
-    laufbahn.vorher = SPIELSTAND.rank | 0;
+    // Mit der Beförderung freigespielte Einsätze für den Bericht
+    const vorher = freieEinsaetze(SPIELSTAND.rank | 0);
+    laufbahn.neueEinsaetze = freieEinsaetze(laufbahn.rank).filter(key => !vorher.includes(key));
     SPIELSTAND.rank = laufbahn.rank;
     SPIELSTAND.lauf = laufbahn.lauf;
     bericht.lauf = laufbahn;
@@ -1113,11 +1146,7 @@ function endMission() {
     // Abzeichen (bleiben auch beim Neubeginn erhalten)
     bericht.abzeichenNeu = abzeichenAuswerten(einsatz, bericht);
 
-    // Bestwert je Einsatz in Prozent (Einsätze mit Atemschutznotfall zählen nicht)
-    SPIELSTAND.bestPct = SPIELSTAND.bestPct || {};
-    const einsatzBest = SPIELSTAND.bestPct[einsatz.lvl];
-    bericht.newBest = !bericht.notfall && (einsatzBest == null || bericht.pct > einsatzBest);
-    if (bericht.newBest) SPIELSTAND.bestPct[einsatz.lvl] = bericht.pct;
+    bestwertEintragen(einsatz, bericht);
 
     if (bericht.money) {
       const geld = bericht.money,
@@ -1129,18 +1158,13 @@ function endMission() {
         geld.notfall = bericht.notfall === EXPLOSION ? Math.round(SPIELSTAND.cash * EXPLOSION_BUDGET_ANTEIL) : Math.min(SPIELSTAND.cash, Math.max(NOTFALL_BUDGET_MIN, Math.round(SPIELSTAND.cash * NOTFALL_BUDGET_ANTEIL)));
         SPIELSTAND.cash -= geld.notfall
       }
-      // Selbst gerufener Mayday (Sicherheitstrupp rechtzeitig da): 250 €, aber nie unter 0 €
-      if (bericht.mayday) {
-        geld.mayday = Math.min(SPIELSTAND.cash, MAYDAY_BUDGET);
-        SPIELSTAND.cash -= geld.mayday
-      }
       geld.after = SPIELSTAND.cash;
       SPIELSTAND.inv.haube = Math.max(0, SPIELSTAND.inv.haube - bericht.hoods);
       SPIELSTAND.inv.vorhang = Math.max(0, SPIELSTAND.inv.vorhang - bericht.curtains);
       clampKit()
     }
-    saveStore()
   }
+  if (!bericht.watch) saveStore();
 
   ZUSTAND.rep = bericht;
   show('report')
@@ -1149,18 +1173,16 @@ function endMission() {
 // „zum“ oder „zur“ passend zum Geschlecht im Profil (divers: „zum/zur“).
 const zumZur = () => SPIELSTAND.prof.g === 'w' ? 'zur' : SPIELSTAND.prof.g === 'd' ? 'zum/zur' : 'zum';
 
-// HTML-Abschnitt „Laufbahn“ für den Einsatzbericht: zählt der Einsatz, Beförderung, Rückstufung, nächstes Ziel.
+// HTML-Abschnitt „Laufbahn“ für den Einsatzbericht: zählt der Einsatz, Beförderung, freigespielte Einsätze, nächstes Ziel.
 function laufbahnBerichtHtml(bericht) {
   const laufbahn = bericht.lauf;
   if (!laufbahn) return '';
   let text;
-  if (laufbahn.mayday) text = `<p class="dead"><b>Mayday · ${laufbahn.zurueck ? 'Rückstufung auf ' + rankName(laufbahn.rank) : 'keine Rückstufung möglich – du bleibst ' + rankName(laufbahn.rank)}</b></p><p class="meta">Der Sicherheitstrupp musste euch holen. Der Einsatz zählt nicht für die Beförderung, der Zähler beginnt wieder bei 0.</p>`;
-  else if (laufbahn.notfall) text = `<p class="dead"><b>Atemschutznotfall · ${laufbahn.zurueck ? 'Rückstufung auf ' + rankName(laufbahn.rank) : 'keine Rückstufung möglich – du bleibst ' + rankName(laufbahn.rank)}</b></p><p class="meta">${htmlSicher(bericht.notfall)}: Der Sicherheitstrupp musste euch herausholen. Der Zähler für die nächste Beförderung beginnt wieder bei 0.</p>`;
-  else if (laufbahn.befoerdert) text = `<p class="nb">Befördert ${zumZur()} ${rankName(laufbahn.rank)}!</p>`;
+  if (laufbahn.notfall) text = `<p class="dead"><b>Atemschutznotfall</b></p><p class="meta">${htmlSicher(bericht.notfall)}: Der Sicherheitstrupp musste euch herausholen. Dieser Einsatz zählt nicht für die Beförderung.</p>`;
+  else if (laufbahn.befoerdert) text = `<p class="nb">Befördert ${zumZur()} ${rankName(laufbahn.rank)}!</p>${laufbahn.neueEinsaetze.length ? `<p><b>Neue Einsätze freigeschaltet:</b> ${laufbahn.neueEinsaetze.map(key => LEVELS[key].name).join(', ')}</p>` : ''}`;
   else if (laufbahn.ziel == null) text = '<p>Höchster Dienstgrad – mehr geht nicht.</p>';
   else if (laufbahn.zaehlt) text = `<p>Zählt für die Beförderung ✓ (${laufbahn.gezaehlt} / ${LAUFBAHN[laufbahn.ziel].einsaetze})</p>`;
-  else if (laufbahn.gerissen) text = `<p>Serie gerissen: ${laufbahn.grund}</p>`;
-  else text = `<p>Zählt nicht: ${laufbahn.grund}</p>`;
+  else text = `<p>Zählt nicht für die Beförderung: ${laufbahn.grund}.</p>`;
   return `<h3>Laufbahn</h3>${text}${SPIELSTAND.rank < HOECHSTER_DIENSTGRAD ? `<p class="meta">${laufbahnMenuText()}</p>` : ''}`
 }
 
@@ -1170,8 +1192,8 @@ function renderReport() {
   const bericht = ZUSTAND.rep;
   if (!bericht) return;
 
-  const fazit = bericht.watch ? 'So sieht ein Einsatz aus. Schaut genau hin, gleich seid ihr dran.' : bericht.notfall ? 'Atemschutznotfall! Gut, dass der Sicherheitstrupp bereitstand. Atemschutz ist kein Spiel – das arbeiten wir auf der Wache gründlich auf.' : bericht.pct >= 80 ? 'Saubere Arbeit, Trupp! So stelle ich mir einen Innenangriff vor.' : bericht.pct >= 55 ? 'Ordentlich gemacht. Ein paar Punkte besprechen wir noch auf der Wache.' : 'Das war knapp. Nachbesprechung auf der Wache – das üben wir noch.';
-  $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p></div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} Runden · ${bericht.hose} m Schlauch verlegt${bericht.notfall&&!bericht.watch?' · Atemschutznotfall':bericht.fail?' · Sicherheitstrupp':''}</p><table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${bericht.watch?'':laufbahnBerichtHtml(bericht)}${!bericht.watch&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>Schaden: ${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}${bericht.money.notfall?`<tr>${bericht.notfall===EXPLOSION?'<td>Rauchgasexplosion: Versicherungsselbstbeteiligung</td><td>80 % des Budgets</td>':`<td>Atemschutznotfall: Klinik und Ersatzausrüstung</td><td>25 % des Budgets, mind. ${NOTFALL_BUDGET_MIN} €</td>`}<td class="n">−${zahlDeutsch(bericht.money.notfall)}&nbsp;€</td></tr>`:''}${bericht.money.mayday?`<tr><td>Mayday: Einsatz des Sicherheitstrupps</td><td></td><td class="n">−${zahlDeutsch(bericht.money.mayday)}&nbsp;€</td></tr>`:''}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (durchgebrannt)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}${abzeichenBerichtHtml(bericht.abzeichenNeu)}`;
+  const fazit = bericht.watch ? 'So sieht ein Einsatz aus. Schaut genau hin, gleich seid ihr dran.' : bericht.notfall ? 'Atemschutznotfall! Gut, dass der Sicherheitstrupp bereitstand. Atemschutz ist kein Spiel – das arbeiten wir auf der Wache gründlich auf.' : bericht.mayLuft ? 'Eure Luft hat nicht für den Rückweg gereicht, der Sicherheitstrupp musste euch holen. Den Restdruck behältst du als Truppführer im Blick – das besprechen wir auf der Wache.' : bericht.pct >= 80 ? 'Saubere Arbeit, Trupp! So stelle ich mir einen Innenangriff vor.' : bericht.pct >= 55 ? 'Ordentlich gemacht. Ein paar Punkte besprechen wir noch auf der Wache.' : 'Das war knapp. Nachbesprechung auf der Wache – das üben wir noch.';
+  $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p></div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} Runden · ${bericht.hose} m Schlauch verlegt${bericht.notfall&&!bericht.watch?' · Atemschutznotfall':bericht.fail?' · Sicherheitstrupp':''}</p><table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${bericht.watch?'':laufbahnBerichtHtml(bericht)}${!bericht.watch&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>Schaden: ${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}${bericht.money.notfall?`<tr>${bericht.notfall===EXPLOSION?'<td>Rauchgasexplosion: Versicherungsselbstbeteiligung</td><td>80 % des Budgets</td>':`<td>Atemschutznotfall: Klinik und Ersatzausrüstung</td><td>25 % des Budgets, mind. ${NOTFALL_BUDGET_MIN} €</td>`}<td class="n">−${zahlDeutsch(bericht.money.notfall)}&nbsp;€</td></tr>`:''}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (durchgebrannt)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}${bericht.frei?'<p class="meta">Freier Einsatz: zählt nicht für Laufbahn, Budget und Abzeichen.</p>':''}${abzeichenBerichtHtml(bericht.abzeichenNeu)}`;
   abzeichenBerichtMalen(bericht.abzeichenNeu);
   // Dienstgrad-Tafel (Abzeichen, Name, Übersicht) nur bei einer Beförderung; der Hinweis auf einen Bestwert (nb) bleibt immer
   const laufbahn = bericht.lauf || {},
@@ -1218,7 +1240,7 @@ function renderReport() {
     abzeichenLeinwand.getContext('2d').drawImage(abzeichenBild, 0, 0)
   });
 
-  $('bAgain').textContent = bericht.watch ? 'Nochmal zuschauen' : 'Nochmal';
+  $('bAgain').textContent = bericht.watch ? 'Nochmal zuschauen' : bericht.frei ? 'Nochmal spielen' : 'Nächster Einsatz';
   leinwand.classList.remove('pop');
   void leinwand.offsetWidth;
   leinwand.classList.add('pop')
@@ -1251,7 +1273,7 @@ function renderTitle() {
   $('bgT').src = schwierigkeit.img;
   $('tdiff').textContent = `${schwierigkeit.w} · ${schwierigkeit.n}${schwierigkeit.rate?' · Brandschutzbudget '+zahlDeutsch(SPIELSTAND.cash)+' €':''}`;
   $('tlauf').textContent = laufbahnMenuText();
-  $('bestTxt').textContent = 'Warten auf Alarm';
+  $('bestTxt').textContent = LEVELS[SPIELSTAND.alarm] ? 'Offener Alarm: ' + LEVELS[SPIELSTAND.alarm].name : 'Warten auf Alarm';
 
   {
     const abzeichen = zeichneAbzeichen(dienstgrad),
@@ -1323,7 +1345,7 @@ function profDiff(grad) {
 
   $('segD').querySelectorAll('button').forEach(knopf => knopf.classList.toggle('on', knopf.dataset.d === grad));
   $('bgP').src = schwierigkeit.img;
-  $('dEx').textContent = `${schwierigkeit.w}: ` + (grad === 'l' ? 'stabile Türen und Fenster, Hinweise vom Truppmann, 600 € Startbudget, 1 € je 10 Punkte. Alle Dienstgrade erreichbar.' : grad === 'm' ? 'normale Türen und Fenster, keine Hinweise, 400 € Startbudget, 1 € je 10 Punkte. Alle Dienstgrade erreichbar.' : 'schwache Türen und Fenster, keine Hinweise, drei Vermisste, Rauch schadet Personen mehr, 250 € Startbudget, 1 € je 20 Punkte. Alle Dienstgrade erreichbar.')
+  $('dEx').textContent = `${schwierigkeit.w}: ` + (grad === 'l' ? 'stabile Türen und Fenster, Hinweise vom Truppmann, 600 € Startbudget, 1 € je 10 Punkte. Alle Dienstgrade erreichbar.' : grad === 'm' ? 'normale Türen und Fenster, keine Hinweise, 400 € Startbudget, 1 € je 10 Punkte. Alle Dienstgrade erreichbar.' : 'schwache Türen und Fenster, keine Hinweise, oft drei Vermisste, Rauch schadet Personen mehr, ' + DIFF.s.start + ' € Startbudget, 1 € je ' + DIFF.s.rate + ' Punkte. Alle Dienstgrade erreichbar.')
 }
 
 // Im Profil gewähltes Geschlecht (m/w/d)
@@ -1337,19 +1359,84 @@ function profSeg(geschlecht) {
   $('gEx').textContent = 'Zum Beispiel: ' + rankName(5, geschlecht) + ', ' + truppfuehrerWort(geschlecht)
 }
 
+/* Gerätehaus auf dem Handy: eine Zeile je Gerät, Beschreibung auf Tippen,
+   Geräteträger, Gewicht und Knöpfe in einer festen Leiste unten */
+const PACK_HANDY = matchMedia('(max-width:620px)');
+// Kurze Namen für die schmalen Zeilen
+const PACK_NAME = { schlauch: 'C-Schlauch', leine: 'Feuerwehrleine', loescher: 'Feuerlöscher', rtrupp: 'Schlauchtrupp' };
+let packOffen = '', // Gerät mit aufgeklappter Beschreibung
+  packVorhanden = [], // beim Öffnen vorhandene Geräte: Gekauftes bleibt bis zum nächsten Öffnen an seinem Platz
+  letzterKauf = 0;
+
+PACK_HANDY.addEventListener('change', () => {
+  if (ZUSTAND.scr === 'pack') renderPack()
+});
+
+// Öffnet das Gerätehaus: teilt die Geräte in „Im Gerätehaus“ und „Kaufen“ ein und zeigt den Anfang der Liste.
+function packOeffnen() {
+  const vorhanden = verfuegbareTeile();
+  packOffen = '';
+  packVorhanden = Object.keys(vorhanden).filter(teil => vorhanden[teil] > 0);
+  renderPack();
+  $('pack').scrollTop = 0
+}
+
+// Setzt Geräteträger, Gewicht und Knöpfe auf dem Handy in die Leiste unten, sonst an ihren alten Platz.
+function packAnordnen(handy) {
+  const traeger = $('packTraeger'),
+    knoepfe = $('packKnoepfe'),
+    rahmen = $('packH').parentNode;
+  $('pack').classList.toggle('handy', handy);
+  if (handy) {
+    $('packGewicht').appendChild(knoepfe);
+    rahmen.appendChild(traeger)
+  } else {
+    $('items').parentNode.insertBefore(traeger, $('items'));
+    rahmen.appendChild(knoepfe)
+  }
+}
+
+// HTML der Geräteliste fürs Handy.
+function packListeHandy(ausruestung, vorhanden, gewicht, kaufenMoeglich) {
+  const zeile = ([geraet, name, kg, minimum, maximum, beschreibung]) => {
+    const anzahl = ausruestung[geraet],
+      imBestand = vorhanden[geraet],
+      zuTeuer = SPIELSTAND.cash < PREISE[geraet],
+      preis = zahlDeutsch(PREISE[geraet]) + ' €',
+      kaufbar = kaufenMoeglich && imBestand < maximum,
+      offen = packOffen === geraet,
+      titel = PACK_NAME[geraet] || name,
+      einheit = kg ? `${String(kg).replace('.', ',')} kg${geraet === 'schlauch' ? ' je 15 m' : ''}` : 'ohne Gewicht';
+    // Alles Vorhandene eingepackt: Das Plus kauft eins dazu
+    const plus = kaufbar && anzahl >= imBestand ?
+      `<button class="plusk${zuTeuer ? ' poor' : ''}" data-buy="${geraet}"${zuTeuer ? ' disabled' : ''} aria-label="${titel} nachkaufen, ${preis}">+<small>${preis}</small></button>` :
+      `<button data-u="${geraet}" ${anzahl < Math.min(maximum, imBestand) && gewicht + kg <= MAX_GEWICHT ? '' : 'disabled'} aria-label="${titel}: mehr">+</button>`;
+    const rechts = imBestand || !kaufenMoeglich ?
+      `<div class="q"><button data-d="${geraet}" ${anzahl <= minimum ? 'disabled' : ''} aria-label="${titel}: weniger">−</button><span>${anzahl}${kaufenMoeglich ? '/' + imBestand : ''}</span>${plus}</div>` :
+      `<button class="b c buy${zuTeuer ? ' poor' : ''}" data-buy="${geraet}"${zuTeuer ? ' disabled' : ''} aria-label="${titel} kaufen, ${preis}">${preis}</button>`;
+    return `<div class="it"><button class="info" data-info="${geraet}" aria-expanded="${offen}"><canvas class="ic" width="16" height="16" data-ic="${geraet}"></canvas><span><b>${titel}</b><span class="u">${einheit}<i class="frage">?</i></span></span></button>${rechts}${offen ? `<div class="txt">${beschreibung}${geraet === 'haube' && kaufenMoeglich ? ' Wird beim Einsatz verbraucht.' : ''}</div>` : ''}</div>`
+  };
+  const teile = ITEMS.filter(([geraet]) => geraet !== 'rohr' && geraet !== 'funk'),
+    kaufen = teile.filter(([geraet]) => !packVorhanden.includes(geraet)).sort((a, b) => PREISE[a[0]] - PREISE[b[0]]);
+  return `<div class="gr">Im Gerätehaus</div>${teile.filter(([geraet]) => packVorhanden.includes(geraet)).map(zeile).join('')}<div class="it fest"><canvas class="ic" width="16" height="16" data-ic="rohr"></canvas><canvas class="ic" width="16" height="16" data-ic="funk"></canvas><div><b>Strahlrohr und Funk</b><span class="u">2 kg · immer dabei</span></div></div>${kaufen.length ? `<div class="gr">Kaufen</div>${kaufen.map(zeile).join('')}` : ''}`
+}
+
 // Füllt das Gerätehaus: Alarmzeile, Gewicht des Atemschutzgeräteträgers, Ausrüstung packen und kaufen.
 // Berechnet das gepackte Gewicht, baut für jedes Gerät eine Zeile mit Menge, Plus/Minus- und Kaufknopf und sperrt den Start bei Übergewicht.
 function renderPack() {
   clampKit();
-  const ausruestung = ZUSTAND.kit,
+  const handy = PACK_HANDY.matches,
+    ausruestung = ZUSTAND.kit,
     einsatz = ZUSTAND.m,
     vorhanden = verfuegbareTeile(),
     kaufenMoeglich = mussKaufen(),
     schwierigkeit = schwierigkeitsDaten();
 
-  $('kasse').innerHTML = kaufenMoeglich ? `<div><small style="color:var(--mut)">Gerätehaus der ${schwierigkeit.w}</small><div>Geräte kaufen, dann packen</div></div><div style="text-align:right"><small style="color:var(--mut)">Brandschutzbudget</small><br><b>${zahlDeutsch(SPIELSTAND.cash)}&nbsp;€</b></div>` : `<div><small style="color:var(--mut)">Gerätehaus der ${schwierigkeit.w}</small><div>Alle Geräte sind vorhanden.</div></div>`;
+  packAnordnen(handy);
+  if (handy) $('kasse').innerHTML = kaufenMoeglich ? `<small style="color:var(--mut)">Brandschutzbudget</small><b>${zahlDeutsch(SPIELSTAND.cash)}&nbsp;€</b>` : '<div>Alle Geräte sind vorhanden.</div>';
+  else $('kasse').innerHTML = kaufenMoeglich ? `<div><small style="color:var(--mut)">Gerätehaus der ${schwierigkeit.w}</small><div>Geräte kaufen, dann packen</div></div><div style="text-align:right"><small style="color:var(--mut)">Brandschutzbudget</small><br><b>${zahlDeutsch(SPIELSTAND.cash)}&nbsp;€</b></div>` : `<div><small style="color:var(--mut)">Gerätehaus der ${schwierigkeit.w}</small><div>Alle Geräte sind vorhanden.</div></div>`;
   // Nur die Alarmzeile: die Lagemeldung kommt erst beim Einsatzbeginn
-  $('packH').textContent = 'Gerätehaus';
+  $('packH').textContent = einsatz.frei ? 'Freier Einsatz' : 'Gerätehaus';
   $('alz').innerHTML = `<small>Alarm ${einsatz.alarm.t} Uhr</small><b>${LEVEL.stich}</b><small>${einsatz.alarm.str} · ${einsatz.alarm.info}</small>`;
 
   const gewicht = weight(ausruestung);
@@ -1357,7 +1444,7 @@ function renderPack() {
   $('wt').classList.toggle('over', gewicht > MAX_GEWICHT);
   $('wt').firstElementChild.style.width = Math.min(100, gewicht / MAX_GEWICHT * 100) + '%';
 
-  $('items').innerHTML = ITEMS.map(([geraet, name, kg, minimum, maximum, beschreibung]) => {
+  $('items').innerHTML = handy ? packListeHandy(ausruestung, vorhanden, gewicht, kaufenMoeglich) : ITEMS.map(([geraet, name, kg, minimum, maximum, beschreibung]) => {
     const pflicht = geraet === 'rohr' || geraet === 'funk';
     const anzahl = pflicht ? 1 : ausruestung[geraet],
       imBestand = pflicht ? 1 : vorhanden[geraet];

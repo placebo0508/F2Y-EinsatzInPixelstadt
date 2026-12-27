@@ -25,7 +25,8 @@ function show(bildschirm) {
   if (bildschirm === 'uniform') renderUniform();
   if (bildschirm === 'uebSel') renderUebSel();
   if (bildschirm !== 'game' && bildschirm !== 'pack') $('ausb').classList.remove('on');
-  if (bildschirm === 'pack') renderPack();
+  if (bildschirm === 'report') $('report').scrollTop = 0;
+  if (bildschirm === 'pack') packOeffnen();
   if (bildschirm === 'game') {
     $('game').classList.toggle('watching', !!ZUSTAND.watch);
     $('game').classList.toggle('simming', !!ZUSTAND.sim);
@@ -286,19 +287,43 @@ GROESSEN_BEOBACHTER.observe($('stage'));
 
 /* ---------- Eingabe ---------- */
 // Titel → Einsatz: neuer Einsatz, Alarm auf dem Pager, danach Gerätehaus
-$('bStart').onclick = () => {
-  audioKontext();
+// Der offene Einsatz dieser Sitzung: Wer aus dem Gerätehaus zur Wache zurückgeht, findet dieselbe Lage wieder vor
+let offenerEinsatz = null;
+
+function alarmStarten() {
   ZUSTAND.watch = false;
   ZUSTAND.sim = false;
   clampKit();
   nextLevel();
-  ZUSTAND.m = makeMission(ZUSTAND.kit);
+  if (!offenerEinsatz || offenerEinsatz.platz !== PLATZ || offenerEinsatz.m.lvl !== LEVEL.key || offenerEinsatz.m.diff !== schwierigkeitsKey())
+    offenerEinsatz = { platz: PLATZ, m: makeMission(ZUSTAND.kit) };
+  ZUSTAND.m = offenerEinsatz.m;
   openPager('alarm', () => show('pack'))
+}
+$('bStart').onclick = () => {
+  audioKontext();
+  alarmStarten()
 };
+
+// Freier Einsatz: ein selbst gewählter, schon freigeschalteter Einsatz. Er zählt nicht für Laufbahn, Budget und Abzeichen.
+function freierEinsatz(key) {
+  audioKontext();
+  ZUSTAND.watch = false;
+  ZUSTAND.sim = false;
+  clampKit();
+  useLevel(key);
+  ZUSTAND.m = makeMission(ZUSTAND.kit);
+  ZUSTAND.m.frei = true;
+  openPager('alarm', () => show('pack'))
+}
 
 // Blendet das Bonus-Fenster (Zuschauen und Brandverlauf) ein oder aus.
 // Schaltet dazu die CSS-Klasse 'on' des Fensters.
-const bonusOn = sichtbar => $('bonus').classList.toggle('on', sichtbar);
+const bonusOn = sichtbar => {
+  // Aufgeklappte Gebäudelisten schließen: Beim nächsten Öffnen können andere Einsätze frei sein
+  ['simPick', 'freiPick'].forEach(id => $(id).classList.remove('on'));
+  $('bonus').classList.toggle('on', sichtbar)
+};
 $('bBonus').onclick = () => bonusOn(true);
 $('bBonusX').onclick = () => bonusOn(false);
 $('bonus').onclick = ereignis => {
@@ -309,19 +334,27 @@ $('bWatch').onclick = () => {
   startWatch()
 };
 
-// Brandverlauf: erst das Gebäude wählen
-$('bSim').onclick = () => {
-  const auswahlFeld = $('simPick');
-  if (auswahlFeld.classList.toggle('on')) {
-    auswahlFeld.innerHTML = '<small>Welches Gebäude?</small>' + einsaetzeNachKategorie(level => `<button class="b" data-l="${level.key}">${level.name}</button>`);
-    auswahlFeld.querySelectorAll('button').forEach(knopf => knopf.onclick = () => {
-      SIM.lvl = knopf.dataset.l;
-      auswahlFeld.classList.remove('on');
-      bonusOn(false);
-      startSim()
-    })
-  }
-};
+// Klappt im Bonus-Fenster eine Gebäudeauswahl auf oder zu; nach der Wahl schließt das Fenster und gewaehlt(key) läuft.
+function gebaeudeWaehlen(feldId, frage, keys, gewaehlt) {
+  const auswahlFeld = $(feldId),
+    auf = !auswahlFeld.classList.contains('on');
+  ['simPick', 'freiPick'].forEach(id => $(id).classList.remove('on'));
+  if (!auf) return;
+  auswahlFeld.classList.add('on');
+  auswahlFeld.innerHTML = `<small>${frage}</small>` + einsaetzeNachKategorie(level => `<button class="b" data-l="${level.key}">${level.name}</button>`, keys);
+  auswahlFeld.querySelectorAll('button').forEach(knopf => knopf.onclick = () => {
+    auswahlFeld.classList.remove('on');
+    bonusOn(false);
+    gewaehlt(knopf.dataset.l)
+  })
+}
+
+// Freier Einsatz: nur freigeschaltete Gebäude; Brandverlauf: alle
+$('bFrei').onclick = () => gebaeudeWaehlen('freiPick', 'Welcher Einsatz?', freieEinsaetze(SPIELSTAND.rank | 0), freierEinsatz);
+$('bSim').onclick = () => gebaeudeWaehlen('simPick', 'Welches Gebäude?', null, key => {
+  SIM.lvl = key;
+  startSim()
+});
 
 // Pager-Tasten
 $('pAcc').onclick = $('pGo').onclick = () => pagerOk();
@@ -451,13 +484,53 @@ $('wStop').onclick = () => {
 };
 
 // Gerätehaus: zurück, kaufen, packen, ausrücken
-$('bBack').onclick = () => UEBUNG.aktiv ? uebungBeenden() : show('title');
+$('bBack').onclick = () => UEBUNG.aktiv ? uebungBeenden() : ZUSTAND.m && ZUSTAND.m.frei ? show('title') : absageOn(true);
+
+// Rückfrage beim Verlassen des Gerätehauses: Der Alarm bleibt offen, oder die Nachbarwache übernimmt ihn gegen Geld (DIFF.absage)
+function absageOn(sichtbar) {
+  if (sichtbar) {
+    const kosten = schwierigkeitsDaten().absage,
+      reicht = SPIELSTAND.cash >= kosten;
+    $('absageTxt').textContent = `${LEVEL.name} wartet auf euch. Nehmt ihr den Einsatz nicht an, muss die Nachbarwache anfahren – das kostet ${kosten} €.`;
+    $('absageKosten').textContent = reicht ? `−${kosten} €, Budget danach: ${zahlDeutsch(SPIELSTAND.cash - kosten)} €` : `Kostet ${kosten} €, dafür reicht dein Budget nicht`;
+    $('bAblehnen').disabled = !reicht
+  }
+  $('absage').classList.toggle('on', sichtbar)
+}
+$('bAbsageX').onclick = () => absageOn(false);
+$('absage').onclick = ereignis => {
+  if (ereignis.target.id === 'absage') absageOn(false)
+};
+$('bSpaeter').onclick = () => {
+  absageOn(false);
+  show('title')
+};
+$('bAblehnen').onclick = () => {
+  const kosten = schwierigkeitsDaten().absage;
+  if (SPIELSTAND.cash < kosten) return;
+  SPIELSTAND.cash -= kosten;
+  SPIELSTAND.alarm = null;
+  offenerEinsatz = null;
+  ZUSTAND.m = null;
+  saveStore();
+  absageOn(false);
+  show('title')
+};
 $('items').onclick = ereignis => {
   const knopf = ereignis.target.closest('button');
   if (!knopf) return;
 
+  // Handy: Beschreibung auf- und zuklappen (immer nur eine offen)
+  if (knopf.dataset.info) {
+    packOffen = packOffen === knopf.dataset.info ? '' : knopf.dataset.info;
+    renderPack();
+    return
+  }
+
   if (knopf.dataset.buy) {
     const teil = knopf.dataset.buy;
+    // Schutz vor Doppeltippen: Nach einem Kauf liegt an derselben Stelle oft schon der nächste Kaufknopf
+    if (Date.now() - letzterKauf < 500) return;
     if (SPIELSTAND.inv[teil] >= FAHRZEUG_BELADUNG[teil]) return;
     if (SPIELSTAND.cash < PREISE[teil]) {
       GERAEUSCHE.warn();
@@ -473,6 +546,7 @@ $('items').onclick = ereignis => {
       return
     }
 
+    letzterKauf = Date.now();
     SPIELSTAND.cash -= PREISE[teil];
     SPIELSTAND.inv[teil]++;
     saveStore();
@@ -493,7 +567,10 @@ $('items').onclick = ereignis => {
 $('bGo').onclick = () => {
   if (UEBUNG.aktiv) return uebungAusruecken();
   if (weight(ZUSTAND.kit) > MAX_GEWICHT) return;
+  if (!ZUSTAND.m.frei) offenerEinsatz = null;
   GERAEUSCHE.tatuetata();
+  SPIELSTAND.kit = { ...ZUSTAND.kit };
+  saveStore();
 
   const lage = ZUSTAND.m.lage;
   ZUSTAND.m.kit = {
@@ -523,11 +600,8 @@ $('bAgain').onclick = () => {
     return
   }
 
-  ZUSTAND.watch = false;
-  clampKit();
-  nextLevel();
-  ZUSTAND.m = makeMission(ZUSTAND.kit);
-  openPager('alarm', () => show('pack'))
+  if (ZUSTAND.rep && ZUSTAND.rep.frei) freierEinsatz(LEVEL.key);
+  else alarmStarten()
 };
 $('bHome').onclick = () => {
   ZUSTAND.watch = false;
@@ -680,6 +754,8 @@ function tapAt(ereignis) {
 
   const kachel = kachelNr(x, y);
   if (UEBUNG.aktiv && UEBUNG.halt) return;
+  // Ein Tipp aufs Spielfeld hält „Brand ablöschen“ an
+  if (AUTO_LAUF && AUTO_LAUF.loeschen) AUTO_LAUF = null;
   if (einsatz.sel === kachel && einsatz.prev && einsatz.prev.k > 0 && uebungErlaubt('gehen')) {
     const weg = einsatz.prev.path.slice(0, einsatz.prev.k);
     funkSichtbar = false;
@@ -705,6 +781,8 @@ addEventListener('keydown', ereignis => {
     ArrowDown: SPALTEN
   } [ereignis.key];
   if (UEBUNG.aktiv && (UEBUNG.halt || (schritt && !uebungErlaubt('gehen')) || (ereignis.key === 'Enter' && !uebungErlaubt('Runde beenden')))) return;
+  // Auch eine Taste hält „Brand ablöschen“ an
+  if ((schritt || ereignis.key === 'Enter') && AUTO_LAUF && AUTO_LAUF.loeschen) AUTO_LAUF = null;
   if (schritt) {
     ereignis.preventDefault();
     const x = kachelSpalte(einsatz.tf) + (ereignis.key === 'ArrowLeft' ? -1 : ereignis.key === 'ArrowRight' ? 1 : 0),
@@ -742,6 +820,11 @@ function start(gesichert) {
     if (ZUSTAND.scr === 'game' && !ZUSTAND.m) ZUSTAND.scr = 'title';
     if (ZUSTAND.scr === 'report' && !ZUSTAND.rep) ZUSTAND.scr = 'title';
     if (ZUSTAND.scr === 'pack' && !ZUSTAND.m) ZUSTAND.scr = 'title';
+    // Einsätze aus einer Version ohne Glutnester ergänzen
+    if (ZUSTAND.m && !ZUSTAND.m.glut) {
+      ZUSTAND.m.glut = Array(ZUSTAND.m.fire.length).fill(0);
+      ZUSTAND.m.brennt = Array(ZUSTAND.m.fire.length).fill(0)
+    }
     // Atemschutzlehrgang wird nach einem Update nicht fortgesetzt
     if (ZUSTAND.m && ZUSTAND.m.lvl === 'uebung') {
       ZUSTAND.m = null;

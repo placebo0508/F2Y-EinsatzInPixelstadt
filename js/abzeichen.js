@@ -423,7 +423,12 @@ function abdunkeln(hex, faktor) {
 const RANGFOLGE = ['obermufti', 'ehren', 'rettung', 'leistung', 'jugendflamme', 'grundausbildung', 'mehrnicht', 'unverwundbar', 'regelfest',
   'em_gaststaette', 'em_werkstatt', 'em_mfh', 'em_keller', 'em_efh', 'fitness',
   'quickie', 'dosenoeffner', 'brandschutzhelfer', 'gummifutt', 'tiere', 'vorhang', 'packesel', 'dorf',
-  'nummersicher', 'lowperformer', 'letztesloch', 'nassgeschwitzt', 'bestatter', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs'];
+  'nummersicher', 'lowperformer', 'bestatter', 'schutzengel', 'vb', 'ersthelfer', 'nachwuchs',
+  'letztesloch', 'nassgeschwitzt'];
+
+// Abzeichen für Leichtsinn: stehen ganz hinten an der Spange und tragen einen Hinweis
+const LEICHTSINN = new Set(['letztesloch', 'nassgeschwitzt']);
+const leichtsinnHinweis = id => LEICHTSINN.has(id) ? '<em class="leichtsinn">Leichtsinn – nicht nachmachen!</em>' : '';
 const SPANGEN_JE_REIHE = 4;
 
 // Ordnet erreichte Abzeichen ([{id, stufe}]) nach Rang und teilt sie in Reihen zu 4.
@@ -463,8 +468,8 @@ const EINSATZ_KATEGORIEN = [
 const EINSATZ_MEDAILLE = Object.fromEntries(EINSATZ_KATEGORIEN.flatMap(({ id, einsaetze }) => einsaetze.map(key => [key, id])));
 
 // Baut eine nach Kategorien gegliederte HTML-Liste aller vorhandenen Einsätze; eintrag(level) liefert das HTML je Einsatz.
-const einsaetzeNachKategorie = eintrag => EINSATZ_KATEGORIEN.map(({ name, einsaetze }) => {
-  const levels = einsaetze.map(key => LEVELS[key]).filter(Boolean);
+const einsaetzeNachKategorie = (eintrag, nur) => EINSATZ_KATEGORIEN.map(({ name, einsaetze }) => {
+  const levels = einsaetze.filter(key => !nur || nur.includes(key)).map(key => LEVELS[key]).filter(Boolean);
   return levels.length ? `<div class="kat">${name}</div>` + levels.map(eintrag).join('') : ''
 }).join('');
 const GRAD_STUFE = { l: 'bronze', m: 'silber', s: 'gold' },
@@ -519,7 +524,7 @@ const lebendDraussen = einsatz => einsatz.persons.filter(person => person.st ===
 function nassPruefen(einsatz) {
   const abz = einsatzAbz(einsatz);
   if (!abz.nass || einsatz.may || einsatz.rettung || einsatz.pen.may || einsatz.pen.sich) return;
-  if (lebendDraussen(einsatz) > abz.nass.gerettet || (abz.geloescht > abz.nass.geloescht && !einsatz.fire.some(Boolean))) abz.nassGeschafft = true
+  if (lebendDraussen(einsatz) > abz.nass.gerettet || (abz.geloescht > abz.nass.geloescht && !brandAktiv(einsatz))) abz.nassGeschafft = true
 }
 
 // Merkt sich an jeder Tür mit Rauchvorhang, ob Rauch davor stand; ein abgebauter Vorhang beginnt von vorn.
@@ -575,11 +580,11 @@ function abzeichenAuswerten(einsatz, bericht) {
     // Lebend gerettet: Zustand über 0 % (wer tot hinausgebracht wird, zählt nicht als Rettung)
     lebend = gerettete.filter(person => Math.round(person.hp / 5) > 0),
     alleRaus = lebend.length === einsatz.persons.length,
-    feuerAus = !einsatz.fire.some(Boolean),
+    feuerAus = !brandAktiv(einsatz),
     geloescht = feuerAus && abz.geloescht > 0,
     // Regelverstoß auch bei Atemschutznotfall (der Trupp verlässt das Haus dann nicht selbst, einsatz.red bleibt leer)
-    // und wenn ihn der Sicherheitstrupp nach einem Mayday mit unter 50 bar herausholt
-    verstoss = !!(einsatz.pen.feuer || einsatz.pen.regel || bericht.notfall || einsatz.pen.sich || (einsatz.pen.may && Math.round(einsatz.air) < 50) || (einsatz.red || []).some(druck => druck != null)),
+    // und wenn der Sicherheitstrupp kommen musste, weil die Luft nicht mehr für den Rückweg reichte
+    verstoss = !!(einsatz.pen.feuer || einsatz.pen.regel || bericht.notfall || einsatz.pen.sich || einsatz.pen.mayLuft || (einsatz.red || []).some(druck => druck != null)),
     extraTeile = Object.keys(FAHRZEUG_BELADUNG).reduce((summe, teil) => summe + (einsatz.kit[teil] | 0), 0) - 1;
 
   if (!bericht.notfall) nassPruefen(einsatz);
@@ -620,7 +625,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (einsatz.pen.may) geben('schutzengel');
   if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) z.quickie++;
   if (bericht.rank >= DIENSTGRADE.findIndex(grad => grad[0] === 'Hauptbrandmeister')) geben('mehrnicht');
-  // Obermufti: beim Aufstieg zum Stadtbrandinspektor – bleibt für immer, auch nach einer Rückstufung
+  // Obermufti: beim Aufstieg zum Stadtbrandinspektor
   if (bericht.rank >= HOECHSTER_DIENSTGRAD) geben('obermufti');
   if (extraTeile > 6 && alleRaus && geloescht) geben('packesel');
   if (extraTeile === 0 && alleRaus && geloescht) z.dorf++;
@@ -706,7 +711,7 @@ function renderUniform() {
     const div = document.createElement('div');
     div.className = 'abz' + (erreichtEintrag ? '' : ' fehlt');
     div.appendChild(spangeLeinwand(a.id, erreichtEintrag ? erreichtEintrag.stufe : 'silber', 2, !erreichtEintrag));
-    div.insertAdjacentHTML('beforeend', `<div><b>${erreichtEintrag ? abzeichenTitel(a.id, erreichtEintrag.stufe) : a.name}</b><small>${text}${erreichtEintrag ? ' · seit ' + datumDeutsch(erreichtEintrag.am) : ''}</small></div>`);
+    div.insertAdjacentHTML('beforeend', `<div><b>${erreichtEintrag ? abzeichenTitel(a.id, erreichtEintrag.stufe) : a.name}</b><small>${text}${erreichtEintrag ? ' · seit ' + datumDeutsch(erreichtEintrag.am) : ''}</small>${leichtsinnHinweis(a.id)}</div>`);
     return div
   };
   // Erst alle erreichten Abzeichen (offizielle und geheime) in der Rangfolge, dann die offenen offiziellen
@@ -733,7 +738,7 @@ function abzeichenBerichtHtml(neu) {
       // Voraussetzung der erreichten Stufe, z. B. „30 Personen gerettet“ oder „… auf Mittel“
       text = a.stufen && stufe ? `${a.stufen[STUFEN.indexOf(stufe)]}${a.mal ? '×' : ''} ${a.text}` :
         a.schwer && stufe ? `${a.text} auf ${({ bronze: 'Leicht', silber: 'Mittel', gold: 'Schwer' })[stufe]}` : a.text;
-    return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${text}</small></div></div>`
+    return `<div class="abz"><span data-abz="${i}"></span><div><b>${abzeichenTitel(id, stufe)}</b><small>${text}</small>${leichtsinnHinweis(id)}</div></div>`
   }).join('')}</div>`
 }
 

@@ -71,21 +71,11 @@ function tiereNachruecken(freieKachel) {
   }
 }
 
-// Steht der Trupp schon draußen, laufen die Hunde am Rundenende selbst hinterher (bis zu 3 Felder).
-function tiereHinaus() {
-  const einsatz = ZUSTAND.m;
-  for (const tier of tiereFolgen(einsatz)) {
-    if (isOut(tier.i)) continue;
-    const weg = breitensuche(tier.i, isOut, kachel => isOut(kachel) || (walkable(kachel) && !einsatz.fire[kachel]));
-    if (weg && weg.length) tier.i = weg[Math.min(2, weg.length - 1)]
-  }
-}
-
-// Übergibt Tiere, die im Freien angekommen sind.
+// Übergibt mitgenommene Tiere, sobald der Trupp im Freien ist.
 function tiereRetten() {
   const einsatz = ZUSTAND.m;
   for (const tier of tiereListe(einsatz)) {
-    const draussen = tier.st === 'carried' ? isOut(einsatz.tm) || isOut(einsatz.tf) : tier.st === 'follow' && isOut(tier.i);
+    const draussen = tier.st === 'carried' ? isOut(einsatz.tm) || isOut(einsatz.tf) : tier.st === 'follow' && isOut(einsatz.tf);
     if (!draussen) continue;
     tier.st = 'out';
     say('ff', tier.art === 'hund' ? `${tier.name} ist draußen und schüttelt sich erst mal. Bonus!` : `${tier.name} ist in Sicherheit. Bonus!`);

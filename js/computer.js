@@ -169,7 +169,7 @@ function botStep() {
   }
 
   const draussen = isOut(einsatz.tf),
-    feuerUebrig = einsatz.fire.some(Boolean),
+    feuerUebrig = brandAktiv(einsatz),
     personenUebrig = einsatz.persons.some(person => person.st !== 'out'),
     fertig = !feuerUebrig && !personenUebrig,
     rueckzug = !draussen && (BOT.ret || einsatz.air <= 2 * rueckwegLuft() + 45 || (BOT.idle | 0) >= 3);
@@ -287,8 +287,18 @@ function botStep() {
 
   for (const feuerKachel of sichtbaresFeuer)
     if (einsatz.nozzle && reach(feuerKachel)) {
+      // Mehrere Feuerfelder: erst kühlen, dann löscht der Strahl bis zu 3 auf einmal
+      if (strahlFelder(feuerKachel, true).length > 1 && !einsatz.cool[MAP[feuerKachel].room] && ausfuehren(botHandle(feuerKachel, 'Sprühstoß: Raum', 'kühlt die Rauchgase'))) return;
       if (ausfuehren(botHandle(feuerKachel, 'Sprühstrahl:', 'löscht mit dem Sprühstrahl'))) return
     }
+
+  // Keine Flammen mehr in Reichweite: Glutnester nachlöschen
+  const sichtbareGlut = [];
+  einsatz.glut.forEach((runden, kachel) => {
+    if (runden && einsatz.vis[kachel]) sichtbareGlut.push(kachel)
+  });
+  for (const glutKachel of sichtbareGlut)
+    if (einsatz.nozzle && inReichweite(glutKachel) && ausfuehren(botHandle(glutKachel, 'Nachlöschen', 'löscht Glutnester nach'))) return;
 
   for (const person of einsatz.persons)
     if (person.st === 'crouch' && (einsatz.vis[person.i] || person.found)) {
@@ -304,17 +314,17 @@ function botStep() {
       } else if (ausfuehren(botGehe(nachbarKacheln(person.i), 'geht zur Person'))) return
     }
 
-  if (sichtbaresFeuer.length && einsatz.nozzle) {
+  if ((sichtbaresFeuer.length || sichtbareGlut.length) && einsatz.nozzle) {
     const standorte = [];
     for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
-      if (canWalk(kachel) && sichtbaresFeuer.some(feuerKachel => reach(feuerKachel, kachel))) standorte.push(kachel);
+      if (canWalk(kachel) && (sichtbaresFeuer.length ? sichtbaresFeuer : sichtbareGlut).some(feuerKachel => reach(feuerKachel, kachel))) standorte.push(kachel);
     if (ausfuehren(botGehe(standorte, 'geht zum Feuer vor'))) return
   }
 
-  if (feuerUebrig && einsatz.nozzle && !sichtbaresFeuer.length) {
+  if (feuerUebrig && einsatz.nozzle && !sichtbaresFeuer.length && !sichtbareGlut.length) {
     const brandRaeume = new Set([einsatz.fireRoom]);
     for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++)
-      if (einsatz.fire[kachel] && einsatz.seen[kachel] && MAP[kachel].room) brandRaeume.add(MAP[kachel].room);
+      if ((einsatz.fire[kachel] || einsatz.glut[kachel]) && einsatz.seen[kachel] && MAP[kachel].room) brandRaeume.add(MAP[kachel].room);
 
     let ziele = [];
     for (const raum of brandRaeume) ziele.push(...RAUM_KACHELN[raum].filter(kachel => canWalk(kachel) && !einsatz.vis[kachel]));
@@ -362,7 +372,7 @@ function botStep() {
       const raum = otherRoom(tuerKachel);
       // Warm kann eine Runde später schon heiß sein: dann vor dem Öffnen noch einmal prüfen
       const veraltet = tuer.chk === 'warm' && tuer.chkRunde !== einsatz.round;
-      const handlung = !tuer.chk || veraltet ? 'Tür prüfen' : tuer.chk === 'heiß' && !einsatz.cool[raum] ? 'Raum durch Türspalt kühlen' : tuer.st === 'locked' && tuer.known ? (einsatz.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : 'Tür öffnen';
+      const handlung = !tuer.chk || veraltet ? 'Tür prüfen' : tuer.st === 'locked' && tuer.known ? (einsatz.kit.halligan ? 'Aufbrechen mit Halligan' : 'Tür eintreten') : tuer.chk === 'heiß' && !einsatz.cool[raum] ? 'Raum durch Türspalt kühlen' : 'Tür öffnen';
       const ergebnis = botHandle(tuerKachel, handlung);
       if (ergebnis === 1 && handlung === 'Tür öffnen') BOT.geoeffnet[tuerKachel] = (BOT.geoeffnet[tuerKachel] | 0) + 1;
       if (ausfuehren(ergebnis)) return

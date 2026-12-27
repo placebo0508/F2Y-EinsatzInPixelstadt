@@ -139,7 +139,7 @@ function fluchthaubeAufsetzen(person) {
   const einsatz = ZUSTAND.m;
   einsatz.hoodUsed++;
   person.hood = true;
-  say('tf', `Fluchthaube sitzt. Jetzt atmet ${person.k === 'child' ? 'das Kind' : 'die Person'} keinen Rauch mehr.`)
+  say('tf', `Fluchthaube sitzt. ${person.k === 'child' ? 'Das Kind' : 'Die Person'} ist vor Rauch geschützt, aber nicht vor der Hitze.`)
 }
 
 // Knopf „Fluchthaube überziehen“ (leere Liste, wenn die Person schon eine trägt oder keine eingepackt ist).
@@ -149,15 +149,17 @@ const haubenKnopf = person => {
 };
 
 // Eine Tür prüfen (Handrücken oder Wärmebild), ob sie kalt, warm oder heiß ist.
-// Liest die Hitze des Raums hinter der Tür, merkt das Ergebnis an der Tür und meldet es mit Warnung bei Hitze.
+// Liest die Hitze des Raums hinter der Tür und merkt das Ergebnis an der Tür. Wer sie anfasst, merkt auch, ob sie abgeschlossen ist.
 function checkDoor(kachel) {
   const einsatz = ZUSTAND.m,
     raum = otherRoom(kachel),
     hitze = einsatz.heat[raum] || 0,
-    ergebnis = hitze >= BRAND.bd ? 'heiß' : hitze >= 2 ? 'warm' : 'kalt';
+    ergebnis = hitze >= BRAND.bd ? 'heiß' : hitze >= 2 ? 'warm' : 'kalt',
+    zu = einsatz.doors[kachel].st === 'locked';
+  if (zu) einsatz.doors[kachel].known = 1;
   einsatz.doors[kachel].chk = ergebnis;
   einsatz.doors[kachel].chkRunde = einsatz.round;
-  say('tf', `${tuerArt(einsatz.doors[kachel]).name} ${RAUM_NAME_ZU[raum]} ist ${ergebnis}.`)
+  say('tf', `${tuerName(kachel, raum)} ist ${ergebnis}${zu ? ' und abgeschlossen' : ''}.`)
 }
 
 // Atemschutznotfall (nicht im Zuschauen-Modus, im Brandverlauf und im Atemschutzlehrgang):
@@ -165,7 +167,7 @@ function checkDoor(kachel) {
 // Merkt den Grund im Einsatz, funkt Mayday und startet den Rettungsablauf (rettungStarten): Der Trupp liegt am Boden,
 // die Runden laufen von selbst weiter und der Sicherheitstrupp läuft sichtbar von der Plane zum Trupp; erst dann endet der Einsatz.
 // Liefert immer false: Der Aufrufer beendet den Einsatz NICHT selbst (endMission ruft der Rettungsablauf).
-// Folgen (Rückstufung, Budgetverlust) rechnet endMission() aus.
+// Die Folgen (Budgetverlust, der Einsatz zählt nicht für die Beförderung) rechnet endMission() aus.
 function atemschutzNotfall(grund) {
   const einsatz = ZUSTAND.m;
   if (ZUSTAND.watch || ZUSTAND.sim || UEBUNG.aktiv || einsatz.over || einsatz.notfall) return false;
@@ -439,16 +441,26 @@ function openDoor(kachel) {
   tuer.trupp = 1;
   tuer.st = 'open';
   neuZeichnen();
-  if (raum && einsatz.heat[raum] >= BRAND.bd && !einsatz.cool[raum]) backdraft(raum, kachel)
+  if (explosionsGefahr(raum)) backdraft(raum, kachel)
 }
 
 // Eine Tür mit dem Halligan-Tool aufbrechen oder eintreten; die Tür ist danach kaputt.
 // Zerstört die Tür, gibt Punktabzug, wenn sie gar nicht abgeschlossen war, und löst bei heißem Raum den Backdraft aus.
+// Ist eine abgeschlossene Tür heiß, bricht nur das Schloss: Der Trupp hält sie zu und kann erst durch den Türspalt kühlen.
 function halligan(kachel, eintreten) {
   const einsatz = ZUSTAND.m,
     tuer = einsatz.doors[kachel],
     warAbgeschlossen = tuer.st === 'locked',
     raum = otherRoom(kachel);
+  if (warAbgeschlossen && einsatz.heat[raum] >= BRAND.bd && !einsatz.cool[raum]) {
+    tuer.st = 'closed';
+    tuer.chk = 'heiß';
+    tuer.chkRunde = einsatz.round;
+    neuZeichnen();
+    say('tf', 'Das Schloss ist auf, aber die Tür ist heiß! Wir halten sie noch zu.');
+    return
+  }
+
   tuer.trupp = 1;
   tuer.st = 'kaputt';
   neuZeichnen();
@@ -458,7 +470,7 @@ function halligan(kachel, eintreten) {
     say('tf', 'Krachend auf – dabei war die Tür gar nicht abgeschlossen. Jetzt ist sie kaputt.')
   } else say('tf', eintreten ? 'Mit voller Wucht eingetreten! Die Tür hängt in Fetzen.' : 'Tür mit dem Halligan aufgebrochen.');
 
-  if (raum && einsatz.heat[raum] >= BRAND.bd && !einsatz.cool[raum]) backdraft(raum, kachel)
+  if (explosionsGefahr(raum)) backdraft(raum, kachel)
 }
 
 // Grund liefern, warum sich eine Tür nicht schließen lässt (kaputt, Schlauch oder Leine liegt drin, jemand steht drin).
@@ -470,9 +482,18 @@ function schliessenGrund(kachel) {
   if (einsatz.hose.includes(kachel) || (einsatz.rt && einsatz.rt.hose.includes(kachel))) return 'Der Schlauch liegt in der Tür';
   if (einsatz.leine.includes(kachel)) return 'Die Leine liegt in der Tür';
   if (einsatz.rt && einsatz.rt.st !== 'ready' && (einsatz.rt.a === kachel || einsatz.rt.b === kachel)) return 'Die Tür ist nicht frei';
-  if (einsatz.persons.some(person => person.i === kachel && person.st !== 'out' && person.st !== 'hidden' && person.st !== 'carried') || tiereFolgen(einsatz).some(tier => tier.i === kachel) || einsatz.fire[kachel]) return 'Die Tür ist nicht frei';
+  if (einsatz.persons.some(person => person.i === kachel && person.st !== 'out' && person.st !== 'hidden' && person.st !== 'carried') || tiereFolgen(einsatz).some(tier => tier.i === kachel) || einsatz.fire[kachel] || einsatz.glut[kachel]) return 'Die Tür ist nicht frei';
 
   return ''
+}
+
+// Durch den Türspalt kühlen. Stellt sich die Tür dabei als abgeschlossen heraus, bricht der Trupp ab;
+// AP und Luft sind dann verloren, denn vorbereitet hat er sich ja schon.
+function tuerspaltKuehlen(kachel) {
+  const tuer = ZUSTAND.m.doors[kachel];
+  if (tuer.st !== 'locked') return spray(otherRoom(kachel), true);
+  tuer.known = 1;
+  say('tf', 'Abgeschlossen! Durch diese Tür kommen wir mit dem Strahlrohr nicht. Kühlen abgebrochen.')
 }
 
 // Einen Sprühstoß in einen Raum geben, der die Rauchgase kühlt und die Hitze senkt.
@@ -500,7 +521,8 @@ function spray(raum, vonTuer, kachel) {
   } else say('tf', 'Wir haben die Rauchgase abgekühlt.')
 }
 
-// Das Feuer auf einer Kachel löschen (hinterlässt Pfütze und Brandspuren).
+// Das Feuer auf einer Kachel löschen (hinterlässt Pfütze und Brandspuren). Hat es dort schon länger gebrannt, bleibt ein Glutnest;
+// ein vorhandenes Glutnest geht aus.
 // Setzt Feuer und Brandbelastung der Kachel zurück, senkt die Raumhitze um 1 und lobt, wenn nirgends mehr Feuer ist.
 // vomSchlauchtrupp: zählt nicht als eigenes Löschen (Punkte, Abzeichen, Grundsatz „am Feuer nicht vorbeigehen“).
 function extinguish(kachel, vomSchlauchtrupp) {
@@ -508,9 +530,11 @@ function extinguish(kachel, vomSchlauchtrupp) {
   if (vomSchlauchtrupp) einsatz.rtGeloescht++;
   else {
     einsatz.ext = einsatz.round;
-    if (einsatz.fire[kachel]) einsatzAbz(einsatz).geloescht++
+    if (einsatz.fire[kachel] || einsatz.glut[kachel]) einsatzAbz(einsatz).geloescht++
   }
+  einsatz.glut[kachel] = einsatz.fire[kachel] && einsatz.brennt[kachel] > GLUT_AB ? GLUT_RUNDEN : 0;
   einsatz.fire[kachel] = 0;
+  einsatz.brennt[kachel] = 0;
   einsatz.burnt[kachel] = 1;
   einsatz.expo[kachel] = 0;
   neuZeichnen();
@@ -519,10 +543,125 @@ function extinguish(kachel, vomSchlauchtrupp) {
   const raum = MAP[kachel].room;
   if (raum) einsatz.heat[raum] = Math.max(0, einsatz.heat[raum] - 1);
 
-  if (!einsatz.fire.some(Boolean)) {
+  if (!brandAktiv(einsatz)) {
     say('ff', 'Feuer aus! Sehr gut.');
     GERAEUSCHE.ok()
+  } else if (einsatz.glut[kachel] && raum && !vomSchlauchtrupp && !RAUM_KACHELN[raum].some(feld => einsatz.fire[feld])) say('tm', 'Flammen sind unten, aber es glimmt noch. Nachlöschen!')
+}
+
+// Die Glutnester, die ein Sprühstrahl auf dieses Glutnest mit ablöscht: höchstens LOESCH_FELDER in Reichweite,
+// zuerst die, die am ehesten wieder aufflammen. Das eigene Feld geht auch.
+// von: Standort, ohne Angabe der Truppführer (der Schlauchtrupp gibt seinen an).
+const inReichweite = (kachel, von = ZUSTAND.m.tf) => kachel === von || reach(kachel, von);
+
+function glutFelder(kachel, von) {
+  const einsatz = ZUSTAND.m,
+    andere = [];
+  einsatz.glut.forEach((runden, feld) => {
+    if (runden && feld !== kachel && (von != null || einsatz.vis[feld]) && inReichweite(feld, von)) andere.push(feld)
+  });
+  andere.sort((a, b) => einsatz.glut[a] - einsatz.glut[b]);
+  return [kachel, ...andere].slice(0, LOESCH_FELDER)
+}
+
+/* ---------- Brand ablöschen ----------
+   Löscht vom Standort aus über mehrere Runden alles in Reichweite: kühlen, Flammen niederschlagen, nachlöschen.
+   Nutzt AUTO_LAUF wie das automatische Laufen (loeschen = true) und hält bei denselben Warnungen an. */
+// Felder in Reichweite, die brennen (liste = fire) oder glimmen (liste = glut)
+const loeschbar = liste => {
+  const einsatz = ZUSTAND.m,
+    felder = [];
+  liste.forEach((wert, kachel) => {
+    if (wert && einsatz.vis[kachel] && inReichweite(kachel)) felder.push(kachel)
+  });
+  return felder
+};
+
+// Geschätzte AP für alles in Reichweite: Strahlen auf Flammen, Nachlöschen und Kühlen (hält 2 Runden)
+function abloeschenAp() {
+  const einsatz = ZUSTAND.m,
+    feuer = loeschbar(einsatz.fire),
+    glut = loeschbar(einsatz.glut).length + feuer.filter(kachel => einsatz.brennt[kachel] > GLUT_AB).length,
+    strahlen = Math.ceil(feuer.length / LOESCH_FELDER) + Math.ceil(glut / LOESCH_FELDER);
+  return { strahlen, ap: strahlen * 2 + (feuer.length > 1 ? Math.ceil(feuer.length / (2 * LOESCH_FELDER)) : 0) }
+}
+
+// Knopf „Brand ablöschen“, wenn dafür mehr als ein Strahl nötig ist; sonst null.
+function abloeschenKnopf() {
+  const { strahlen, ap } = abloeschenAp();
+  if (strahlen < 2) return null;
+  const runden = 1 + Math.ceil(Math.max(0, ap - ZUSTAND.m.ap) / 6);
+  return {
+    l: `Brand ablöschen (ca. ${runden === 1 ? '1 Runde' : runden + ' Runden'})`,
+    go: 1,
+    fn: () => {
+      AUTO_LAUF = { path: [ZUSTAND.m.tf], stop: false, idle: 0, loeschen: true };
+      abloeschenSchritt(AUTO_LAUF)
+    }
   }
+}
+
+// Eine Handlung beim Ablöschen ausführen und die nächste einplanen; reichen die AP nicht, die Runde beenden.
+// lauf: der Ablauf, zu dem dieser Schritt gehört. Wurde er angehalten oder neu gestartet, verfällt der Schritt.
+function abloeschenSchritt(lauf) {
+  const einsatz = ZUSTAND.m,
+    ende = () => {
+      AUTO_LAUF = null;
+      ui()
+    };
+  if (!lauf || AUTO_LAUF !== lauf) return;
+  if (!einsatz || einsatz.over || einsatz.rettung || AUTO_LAUF.stop || ZUSTAND.scr !== 'game' || !einsatz.nozzle) return ende();
+  if (bewegungLaeuft) return ende();
+  if (luftKnapp(einsatz)) {
+    say('tf', `Nur noch ${Math.round(einsatz.air)} bar – Ablöschen gestoppt.`);
+    return ende()
+  }
+
+  const feuer = loeschbar(einsatz.fire),
+    glut = loeschbar(einsatz.glut).sort((a, b) => einsatz.glut[a] - einsatz.glut[b]);
+  if (!feuer.length && !glut.length) {
+    if (brandAktiv(einsatz)) say('tf', 'Mehr erreichen wir von hier nicht. Es brennt oder glimmt noch.');
+    return ende()
+  }
+
+  let ap = 2,
+    belastung = 2,
+    fn;
+  // Glut, die gleich wieder aufflammt, geht vor; sonst erst die Flammen
+  if (!feuer.length || (glut.length && einsatz.glut[glut[0]] <= 1)) fn = () => glutFelder(glut[0]).forEach(kachel => extinguish(kachel));
+  else {
+    const kuehlbar = feuer.find(kachel => MAP[kachel].room && !einsatz.cool[MAP[kachel].room] && strahlFelder(kachel, true).length > 1);
+    if (kuehlbar != null) {
+      ap = 1;
+      fn = () => spray(MAP[kuehlbar].room, false, kuehlbar)
+    } else {
+      const ziel = feuer.map(kachel => strahlFelder(kachel)).sort((a, b) => b.length - a.length)[0];
+      fn = () => ziel.forEach(kachel => extinguish(kachel))
+    }
+  }
+
+  if (einsatz.ap < ap) {
+    if (++lauf.idle > 12) return ende();
+    endRound()
+  } else act({ ap, e: belastung, fn, auto: true });
+  if (AUTO_LAUF === lauf && !lauf.stop) spaeter(() => abloeschenSchritt(lauf), 450);
+  else if (AUTO_LAUF === lauf) ende()
+}
+
+// So viele zusammenhängende Feuerfelder löscht ein Sprühstrahl, wenn die Rauchgase im Raum frisch gekühlt sind
+const LOESCH_FELDER = 3;
+
+// Die Felder, die ein Sprühstrahl auf diese Kachel löscht: ungekühlt nur sie selbst, im gekühlten Raum auch
+// angrenzende Feuerfelder in Reichweite. gekuehlt = true rechnet so, als wäre der Raum schon gekühlt.
+function strahlFelder(kachel, gekuehlt) {
+  const einsatz = ZUSTAND.m,
+    raum = MAP[kachel].room,
+    felder = [kachel];
+  if (!raum || !(gekuehlt || einsatz.cool[raum])) return felder;
+  for (let i = 0; i < felder.length; i++)
+    for (const nachbar of nachbarKacheln(felder[i]))
+      if (felder.length < LOESCH_FELDER && einsatz.fire[nachbar] && einsatz.vis[nachbar] && MAP[nachbar].room === raum && !felder.includes(nachbar) && reach(nachbar)) felder.push(nachbar);
+  return felder
 }
 
 // Ein Feuerfeld mit dem Feuerlöscher löschen (ohne Schlauch, 6 Löschvorgänge pro Einsatz).
@@ -530,7 +669,7 @@ function extinguish(kachel, vomSchlauchtrupp) {
 function loescherBenutzen(kachel) {
   const einsatz = ZUSTAND.m;
   einsatz.loescherRest--;
-  if (einsatz.fire[kachel]) einsatzAbz(einsatz).mitLoescher++;
+  if (einsatz.fire[kachel] || einsatz.glut[kachel]) einsatzAbz(einsatz).mitLoescher++;
   extinguish(kachel);
   if (einsatz.loescherRest <= 0) say('tm', 'Feuerlöscher ist leer.')
 }
@@ -695,22 +834,15 @@ function personGerettet(person) {
 }
 
 // Draußen getragene und geführte Personen sowie die Katze übergeben und das Einsatzende prüfen.
-// Gerettet ist nur, wer wirklich im Freien steht: Im Haus wird niemand abgenommen, auch nicht im Rauchfreien.
+// Sobald der Truppführer im Freien steht, sind alle gerettet, die er trägt oder die ihm folgen: Sie sind direkt hinter ihm.
 function rescue() {
   const einsatz = ZUSTAND.m;
-  if (einsatz.carry >= 0 && isOut(einsatz.tf)) {
-    personGerettet(einsatz.persons[einsatz.carry]);
-    einsatz.carry = -1
+  if (isOut(einsatz.tf)) {
+    if (einsatz.carry >= 0) personGerettet(einsatz.persons[einsatz.carry]);
+    einsatz.carry = -1;
+    einsatz.fol.forEach(index => personGerettet(einsatz.persons[index]));
+    einsatz.fol = []
   }
-
-  einsatz.fol = einsatz.fol.filter(index => {
-    const person = einsatz.persons[index];
-    if (isOut(person.i)) {
-      personGerettet(person);
-      return false
-    }
-    return true
-  });
 
   if (einsatz.cat && einsatz.cat.st === 'carried' && (isOut(einsatz.tm) || isOut(einsatz.tf))) {
     einsatz.cat.st = 'out';
@@ -719,26 +851,12 @@ function rescue() {
   }
   tiereRetten();
 
-  if (!einsatz.allSaid && einsatz.persons.every(person => person.st === 'out') && !truppmannTraegtKatze(einsatz) && !tiereFolgen(einsatz).length && !einsatz.fire.some(Boolean) && isOut(einsatz.tf)) {
+  if (!einsatz.allSaid && einsatz.persons.every(person => person.st === 'out') && !truppmannTraegtKatze(einsatz) && !tiereFolgen(einsatz).length && !brandAktiv(einsatz) && isOut(einsatz.tf)) {
     einsatz.allSaid = true;
     const tote = einsatz.persons.filter(person => !lebt(person)).length,
       tiereDrin = einsatz.tiere ? alleTiere(einsatz).filter(tier => tier.st !== 'out') : [];
     if (tiereDrin.length && !tote) say('ff', `Feuer aus, alle Personen sind draußen. Drinnen ${tiereDrin.length > 1 ? 'sind' : 'ist'} noch ${namenListe(tiereDrin)}. Holt ihr ${tiereDrin.length > 1 ? 'sie' : 'das Tier'}, gibt es Bonuspunkte. Sonst: Einsatz beenden.`);
     else say('ff', tote ? `Feuer aus, alle Personen sind draußen. Für ${tote === 1 ? 'eine' : tote} kam die Hilfe zu spät. Meldet euch ab: Einsatz beenden.` : 'Alle Ziele erreicht! Meldet euch ab: Einsatz beenden.')
-  }
-}
-
-// Geführte Personen das letzte Stück selbst hinausgehen lassen, wenn der Trupp schon draußen steht.
-// Sie gehen am Rundenende sichtbar bis zu 3 Felder Richtung Ausgang; rescue() übergibt sie erst im Freien.
-function begleiteteHinaus() {
-  const einsatz = ZUSTAND.m;
-  if (!isOut(einsatz.tf)) return;
-  tiereHinaus();
-  for (const personNr of einsatz.fol) {
-    const person = einsatz.persons[personNr];
-    if (isOut(person.i)) continue;
-    const weg = breitensuche(person.i, isOut, kachel => isOut(kachel) || (walkable(kachel) && !einsatz.fire[kachel]));
-    if (weg && weg.length) person.i = weg[Math.min(2, weg.length - 1)]
   }
 }
 
@@ -749,11 +867,13 @@ const rueckzugSchwelle = rueckwegBar => rueckwegBar + RUECKZUG_ANKUNFT;
 // Luft für den Rückweg nach draußen, so wie sie wirklich verbraucht wird.
 // Mit Strahlrohr geht es am Schlauch zurück (Schlauch einholen: Luftfaktor 3), sonst den kürzesten Weg.
 // Je Schritt AP × Luftfaktor / 2, dazu jedes Rundenende im Gebäude (2 bar plus Gewicht); die AP dieser Runde zählen mit.
-function rueckwegLuftGenau() {
+// ohneRohr = true rechnet den kürzesten Weg ohne Strahlrohr.
+function rueckwegLuftGenau(ohneRohr) {
   const einsatz = ZUSTAND.m;
   if (isOut(einsatz.tf)) return 0;
   let weg;
-  if (einsatz.nozzle && einsatz.hose.length >= 2) {
+  const mitRohr = einsatz.nozzle && !ohneRohr;
+  if (mitRohr && einsatz.hose.length >= 2) {
     weg = [];
     for (let i = einsatz.hose.length - 2; i >= 0; i--) {
       weg.push(einsatz.hose[i]);
@@ -769,10 +889,15 @@ function rueckwegLuftGenau() {
   for (const kachel of weg) {
     const [ap, faktor] = stepCost(kachel);
     apSumme += ap;
-    luft += ap * (einsatz.nozzle ? 3 : faktor) / 2
+    luft += ap * (mitRohr ? 3 : faktor) / 2
   }
   return luft + Math.ceil(Math.max(0, apSumme - einsatz.ap) / 6) * (2 + breathBase())
 }
+
+// Reicht die Luft auf dem kürzesten Weg ohne Strahlrohr nicht mehr sicher nach draußen? Dann lässt sich Mayday funken.
+// MAYDAY_RESERVE: so viel bar darüber, sonst wäre die Flasche leer, bevor der Sicherheitstrupp da ist.
+const MAYDAY_RESERVE = 10;
+const luftReichtNicht = () => !isOut(ZUSTAND.m.tf) && ZUSTAND.m.air <= rueckwegLuftGenau(true) + MAYDAY_RESERVE;
 
 // Den Luftvorrat prüfen: Warnsignal bei 55 bar, Rückzugsgrenze, bei 0 bar rettet der Sicherheitstrupp.
 // Vergleicht den Druck mit den Grenzen, gibt die passenden Meldungen und liefert true, wenn der Einsatz dadurch endet.
@@ -782,7 +907,7 @@ function checkAir() {
   if (einsatz.rettung) return true;
   if (einsatz.air <= 55 && !einsatz.warned) {
     einsatz.warned = true;
-    say('warn', 'Warnsignal! Nur noch 55 bar – sofort zurück!')
+    say('warn', einsatz.may ? 'Warnsignal! Nur noch 55 bar. Hilfe ist unterwegs!' : isOut(einsatz.tf) ? 'Warnsignal! Nur noch 55 bar – nicht mehr hinein!' : 'Warnsignal! Nur noch 55 bar – sofort zurück!')
   }
 
   if (einsatz.air <= 0) {
@@ -808,7 +933,8 @@ function rueckzugPruefen() {
   const naechsterVerlust = einsatz.ap < 1 ? 2 + breathBase() : 2.5;
   if (einsatz.air - naechsterVerlust > rueckzugSchwelle(rueckwegLuftGenau())) return false;
   einsatz.retSaid = einsatz.round;
-  say('asu', `„${truppName()}, euer Atemluftvorrat geht zur Neige. Rückweg antreten!“`);
+  // Nach einem Mayday holt der Sicherheitstrupp den Trupp: kein Ruf zum Rückweg mehr
+  say('asu', einsatz.may ? `„${truppName()}, Hilfe ist unterwegs!“` : `„${truppName()}, euer Atemluftvorrat geht zur Neige. Rückweg antreten!“`);
   return true
 }
 
@@ -856,7 +982,6 @@ function endRound() {
 
   if (offLine()) einsatz.pen.regel = (einsatz.pen.regel | 0) + 1;
   fireRule();
-  begleiteteHinaus();
 
   const restAp = einsatz.ap;
   airUse((restAp >= 3 ? 1 : 2) + breathBase());
@@ -927,10 +1052,12 @@ function breitensuche(von, istZiel, istFrei) {
    (geschlossene Türen zählen als passierbar, man kann sie öffnen). Dann gibt es:
    - „Durch die Flammen gehen“: auf ein angrenzendes Feuerfeld, 3 AP und 10 bar;
      getragene und geführte Personen verlieren dabei Gesundheit.
-   - „Funk: Mayday“: Der Sicherheitstrupp läuft von der Plane los (4 Felder je Runde,
-     löscht dabei die Flammen auf seinem Weg, kann nicht eingeschlossen oder verletzt werden).
-     Bis er da ist, muss der Trupp durchhalten (Luft!). Steht er neben dem Trupp, ist der Einsatz beendet; mitgeführte
-     Personen gelten als gerettet. −1000 Punkte, eine Stufe Rückstufung und 250 € (endMission). */
+   - „Funk: Mayday“ (auch, wenn die Luft nicht mehr für den Rückweg reicht): Der Sicherheitstrupp läuft von der
+     Plane los (4 Felder je Runde, löscht dabei die Flammen auf seinem Weg, kann nicht eingeschlossen oder verletzt
+     werden). Bis er da ist, muss der Trupp durchhalten (Luft!). Dann bringt er ihn und alle Mitgeführten hinaus,
+     der Einsatz ist beendet und wird gewertet (truppGerettet).
+     Eingeschlossen zu sein kostet nichts. Reichte die Luft nicht, war das ein Fehler des Truppführers:
+     −MAYDAY_LUFT_PUNKTE, und der Einsatz zählt nicht für die Beförderung. Wer nicht funkt und ohne Luft liegen bleibt, hat einen Atemschutznotfall. */
 // Prüfen, ob der Trupp eingeschlossen ist.
 // Sucht per Breitensuche einen feuerfreien Weg nach draußen, bei dem Türen im Haus als passierbar gelten.
 function trapped() {
@@ -968,27 +1095,30 @@ function fireWalk(ziel) {
   neuZeichnen()
 }
 
-// Per Funk Mayday rufen, damit der Sicherheitstrupp den eingeschlossenen Trupp holt.
+// Per Funk Mayday rufen, damit der Sicherheitstrupp den Trupp holt (grund: 'eingeschlossen' oder MAYDAY_LUFT).
 // Setzt den Sicherheitstrupp auf die Plane, meldet den Standort mit Geschoss und Raum und prüft sofort, ob er schon da ist.
-function mayday() {
+const MAYDAY_LUFT = 'Luft reicht nicht';
+
+function mayday(grund) {
   const einsatz = ZUSTAND.m;
   einsatz.funk = true;
   einsatz.may = {
     a: PLANE[0],
-    b: PLANE[1]
+    b: PLANE[1],
+    grund
   };
 
   // Standort: Raum des Truppführers (auf einer Türschwelle der angrenzende Raum), im MFH mit Geschoss
   const raum = MAP[einsatz.tf].room || (nachbarKacheln(einsatz.tf).map(nachbar => MAP[nachbar].room).find(Boolean)),
     standort = [LEVEL.geschoss, raum && RAUM_NAME_IN[raum]].filter(Boolean).join(', ');
-  say('warn', `MAYDAY, MAYDAY, MAYDAY – hier ${truppName()}${standort ? ', ' + standort : ''}, eingeschlossen! Mayday – kommen!`);
-  say('zf', 'Verstanden! Sicherheitstrupp geht zur Rettung vor. Bleibt, wo ihr seid.');
+  say('warn', `MAYDAY, MAYDAY, MAYDAY – hier ${truppName()}${standort ? ', ' + standort : ''}, ${grund === MAYDAY_LUFT ? 'unsere Luft reicht nicht für den Rückweg' : 'eingeschlossen'}! Mayday – kommen!`);
+  say('zf', 'Verstanden! Sicherheitstrupp geht zur Rettung vor. Hilfe ist unterwegs!');
   sicherheitsTruppBewegen(0)
 }
 
 // Den Sicherheitstrupp zum Trupp laufen lassen (0 Felder = nur prüfen, ob er schon da ist); fertig wird danach aufgerufen.
 // Geht Feld für Feld per Breitensuche mit kurzer Pause je Feld (sichtbar), löscht Feuer und öffnet Türen auf dem Weg.
-// Steht er neben dem Trupp, endet der Einsatz (fertig wird dann nicht mehr aufgerufen).
+// Steht er neben dem Trupp, übernimmt truppGerettet() (fertig wird dann nicht mehr aufgerufen).
 // Nach einem selbst gerufenen Mayday zählen mitgeführte Personen als gerettet; nach einem Atemschutznotfall (einsatz.rettung) nicht.
 function sicherheitsTruppBewegen(felder = 4, fertig) {
   const einsatz = ZUSTAND.m,
@@ -1042,20 +1172,37 @@ function sicherheitsTruppBewegen(felder = 4, fertig) {
       rettungBeenden(einsatz);
       return
     }
-    if (einsatz.carry >= 0) {
-      einsatz.persons[einsatz.carry].st = 'out';
-      einsatz.carry = -1
-    }
-    einsatz.fol.forEach(index => einsatz.persons[index].st = 'out');
-    einsatz.fol = [];
-    tiereFolgen(einsatz).forEach(tier => tier.st = 'out');
-    einsatz.pen.may = 1;
-    say('zf', 'Sicherheitstrupp ist bei euch und bringt euch raus. Der Einsatz ist für euch beendet.');
-    GERAEUSCHE.ok();
-    endMission()
+    truppGerettet()
   };
 
   schritt()
+}
+
+// Nach einem Mayday steht der Sicherheitstrupp beim Trupp: Er bringt ihn und alle Mitgeführten hinaus.
+// Damit ist der Einsatz sofort beendet und wird gewertet.
+function truppGerettet() {
+  const einsatz = ZUSTAND.m,
+    durchLuft = einsatz.may.grund === MAYDAY_LUFT;
+  einsatz.pen.may = (einsatz.pen.may | 0) + 1;
+  if (durchLuft) einsatz.pen.mayLuft = (einsatz.pen.mayLuft | 0) + 1;
+  GERAEUSCHE.ok();
+
+  // Mitgetragene und Geführte sind mit dem Trupp draußen
+  if (einsatz.carry >= 0) einsatz.persons[einsatz.carry].st = 'out';
+  einsatz.carry = -1;
+  einsatz.fol.forEach(index => einsatz.persons[index].st = 'out');
+  einsatz.fol = [];
+  alleTiere(einsatz).filter(tier => tier.st === 'follow' || tier.st === 'carried').forEach(tier => tier.st = 'out');
+  say('zf', 'Sicherheitstrupp ist bei euch und bringt euch raus. Der Einsatz ist für euch beendet.');
+  endMission()
+}
+
+// Hat sich der Trupp nach einem Mayday selbst ins Freie gerettet, rückt der Sicherheitstrupp wieder ab.
+function maydayAufheben() {
+  const einsatz = ZUSTAND.m;
+  if (!einsatz.may || einsatz.rettung || !isOut(einsatz.tf)) return;
+  einsatz.may = null;
+  say('zf', 'Ihr seid selbst herausgekommen. Mayday aufgehoben, Sicherheitstrupp rückt wieder ab.')
 }
 
 // Truppwechsel bei leerer Luft: ein zweiter Trupp übernimmt mit vollen Flaschen (kostet 1 Runde, aber keine Punkte).
@@ -1082,6 +1229,8 @@ function swapTrupp() {
 function act(knopf) {
   const einsatz = ZUSTAND.m;
   if (bewegungLaeuft || (einsatz.over && !ZUSTAND.sim) || (UEBUNG.aktiv && UEBUNG.halt)) return;
+  // Jeder Knopfdruck hält ein laufendes „Brand ablöschen“ an
+  if (AUTO_LAUF && AUTO_LAUF.loeschen && !knopf.auto) AUTO_LAUF = null;
   einsatz.batch = (einsatz.batch | 0) + 1;
 
   if (knopf.go) {
@@ -1118,6 +1267,7 @@ function after() {
   rollCheck();
   catCheck();
   rescue();
+  maydayAufheben();
   lineCheck();
   if (checkAir()) return;
 
@@ -1223,8 +1373,10 @@ function autoLuftStopp(einsatz) {
 // Nicht halten: Meldungen von Fahrzeugführer, Zugführer, Truppmann, Einsatzleiter und Nachbar.
 function autoStopp(art, text) {
   const nachDraussen = !!AUTO_LAUF && isOut(AUTO_LAUF.path[AUTO_LAUF.path.length - 1]);
+  // „Feuer gefunden im …“ hält das Ablöschen nicht an: Das Feuer ist ja gerade in Arbeit
+  if (art === 'tf' && AUTO_LAUF && AUTO_LAUF.loeschen && /Feuer gefunden/.test(text)) return false;
   if (art === 'tf') return /gefunden|Katze|Kind|ruft|weint|maunzt|nicht genug|reicht/i.test(text);
-  if (art === 'warn') return !(nachDraussen && /55 bar/.test(text)) && !/Am Feuer vorbei/.test(text);
+  if (art === 'warn') return !(nachDraussen && /55 bar/.test(text)) && !/Am Feuer vorbei/.test(text) && !(AUTO_LAUF && AUTO_LAUF.loeschen && /Glutnest/.test(text));
   if (art === 'asu') return !nachDraussen;
   return false
 }
@@ -1250,7 +1402,7 @@ function autoGo(weg, schritteJetzt) {
 // Bestimmt den Restweg ab dem Standort, läuft so weit, wie die AP dieser Runde reichen, beendet die Runde und plant den nächsten Abschnitt ein.
 function autoStep() {
   const einsatz = ZUSTAND.m;
-  if (!AUTO_LAUF) return;
+  if (!AUTO_LAUF || AUTO_LAUF.loeschen) return;
 
   if (einsatz.over || AUTO_LAUF.stop || ZUSTAND.scr !== 'game') {
     AUTO_LAUF = null;
@@ -1522,7 +1674,8 @@ function kachelAktionen() {
         knoepfe.push(aktionsKnopf('Tür öffnen', 1, 1, () => openDoor(kachel)));
         if (einsatz.kit.halligan) knoepfe.push(aktionsKnopf('Aufbrechen mit Halligan', 2, 3, () => halligan(kachel)));
         else if (tuer.st === 'locked' && tuer.known) knoepfe.push(aktionsKnopf('Tür eintreten', 4, 3, () => halligan(kachel, true)));
-        if (einsatz.nozzle) knoepfe.push(aktionsKnopf('Raum durch Türspalt kühlen', 3, 2, () => spray(raum, true)))
+        // Durch eine abgeschlossene Tür kommt kein Strahlrohr
+        if (einsatz.nozzle && !(tuer.st === 'locked' && tuer.known)) knoepfe.push(aktionsKnopf('Raum durch Türspalt kühlen', 3, 2, () => tuerspaltKuehlen(kachel)))
       } else {
         if (tuer.st === 'open') knoepfe.push(aktionsKnopf('Tür schließen', 1, 1, () => {
           if (einsatz.tm === kachel) {
@@ -1553,7 +1706,7 @@ function kachelAktionen() {
         einsatz.vSet++;
         einsatz.smoke[kachel] = 0;
         neuZeichnen();
-        say('tf', 'Rauchvorhang sitzt. Hier kommt kein Rauch mehr durch.')
+        say('tf', 'Rauchvorhang sitzt. Der hält den Rauch auf, nur dichter sickert langsam durch.')
       }))
     }
   }
@@ -1591,12 +1744,12 @@ function kachelAktionen() {
   }
 
   // Feuerlöscher: nur ohne Strahlrohr in der Hand, bis 2 Felder in freier Sichtlinie
-  if (einsatz.fire[kachel] && sichtbar && einsatz.kit.loescher && !einsatz.nozzle) {
+  if ((einsatz.fire[kachel] || einsatz.glut[kachel]) && sichtbar && einsatz.kit.loescher && !einsatz.nozzle) {
     if (einsatz.loescherRest <= 0) knoepfe.push({
       l: 'Feuerlöscher',
       dis: 'Der Feuerlöscher ist leer'
     });
-    else if (reach(kachel, undefined, 2)) knoepfe.push(aktionsKnopf(`Feuerlöscher: Feld löschen (${einsatz.loescherRest} / 6)`, 2, 2, () => loescherBenutzen(kachel)));
+    else if (kachel === einsatz.tf || reach(kachel, undefined, 2)) knoepfe.push(aktionsKnopf(`Feuerlöscher: Feld löschen (${einsatz.loescherRest} / 6)`, 2, 2, () => loescherBenutzen(kachel)));
     else knoepfe.push({
       l: 'Feuerlöscher',
       dis: 'Höchstens 2 Felder in freier Sichtlinie'
@@ -1610,7 +1763,11 @@ function kachelAktionen() {
       dis: 'Strahlrohr liegt nicht in der Hand'
     });
     else if (reach(kachel)) {
-      knoepfe.push(aktionsKnopf('Sprühstrahl: Feld löschen', 2, 2, () => extinguish(kachel)))
+      const felder = strahlFelder(kachel);
+      hinzufuegen(abloeschenKnopf());
+      knoepfe.push(aktionsKnopf(felder.length > 1 ? `Sprühstrahl: ${felder.length} Felder löschen` : 'Sprühstrahl: Feld löschen', 2, 2, () => felder.forEach(feuerKachel => extinguish(feuerKachel))));
+      // Erst kühlen lohnt sich: Danach löscht der Strahl mehrere Felder auf einmal
+      if (feld.room && !einsatz.cool[feld.room] && strahlFelder(kachel, true).length > 1) knoepfe.push(aktionsKnopf('Sprühstoß: Raum kühlen', 1, 2, () => spray(feld.room, false, kachel)))
     } else {
       knoepfe.push({
         l: 'Sprühstrahl',
@@ -1618,6 +1775,20 @@ function kachelAktionen() {
       });
       hinzufuegen(hingehenNeben([kachel]))
     }
+  } else if (einsatz.glut[kachel] && sichtbar) {
+    // Glutnest: nachlöschen, solange es noch nicht wieder aufflammt
+    if (!einsatz.nozzle) knoepfe.push({
+      l: 'Nachlöschen',
+      dis: 'Strahlrohr liegt nicht in der Hand'
+    });
+    else if (inReichweite(kachel)) {
+      const felder = glutFelder(kachel);
+      hinzufuegen(abloeschenKnopf());
+      knoepfe.push(aktionsKnopf(felder.length > 1 ? `Nachlöschen: ${felder.length} Glutnester` : 'Nachlöschen: Glutnest', 2, 2, () => felder.forEach(glutKachel => extinguish(glutKachel))))
+    } else knoepfe.push({
+      l: 'Nachlöschen',
+      dis: 'Höchstens 3 Felder in freier Sichtlinie'
+    })
   } else if (einsatz.nozzle && feld.t === 'floor' && sichtbar && kachel !== einsatz.tf && reach(kachel)) knoepfe.push(aktionsKnopf('Sprühstoß: Raum kühlen', 1, 2, () => spray(feld.room, false, kachel)));
 
   hinzufuegen(loeschKnopf(kachel));
@@ -1649,17 +1820,19 @@ function dauerAktionen() {
 
   knoepfe.push(aktionsKnopf('Rufen', 1, 1, shout));
 
-  if (!einsatz.may && trapped()) knoepfe.push({
+  // Mayday: eingeschlossen, oder die Luft reicht nicht mehr für den Rückweg
+  const maydayGrund = einsatz.may || draussen ? '' : trapped() ? 'eingeschlossen' : !UEBUNG.aktiv && luftReichtNicht() ? MAYDAY_LUFT : '';
+  if (maydayGrund) knoepfe.push({
     l: 'Funk: Mayday',
     ap: 1,
-    fn: mayday,
+    fn: () => mayday(maydayGrund),
     dis: einsatz.ap < 1 ? 'Zu wenig AP' : '',
     cls: 'yel wide',
-    note: 'Sicherheitstrupp holt euch'
+    note: maydayGrund === MAYDAY_LUFT ? `Luft reicht nicht zurück · Einsatz endet, −${MAYDAY_LUFT_PUNKTE} Punkte` : 'Sicherheitstrupp holt euch · Einsatz endet'
   });
   else if (einsatz.may) knoepfe.push({
     l: 'Mayday: Sicherheitstrupp kommt',
-    dis: 'Bleibt, wo ihr seid'
+    dis: 'Hilfe ist unterwegs'
   });
 
   if (einsatz.kit.wbk) knoepfe.push({
@@ -1723,13 +1896,11 @@ function dauerAktionen() {
   });
 
   // Immer ganz unten: Einsatz beenden. Im Haus erst nach einer Rückfrage (zweites Antippen).
-  // Ebenso, wenn der Trupp zwar draußen ist, eine geführte Person aber noch im Haus.
-  const hundDrin = tiereFolgen(einsatz)[0],
-    begleitetDrin = draussen && (einsatz.fol.length > 0 || !!hundDrin),
-    // Der Schlauchtrupp ist noch im Haus oder hat noch jemanden dabei
-    schlauchtruppDrin = !!einsatz.rt && einsatz.rt.st !== 'ready' && (!isOut(einsatz.rt.a) || einsatz.rt.st === 'carry'),
-    sofortEnde = draussen && !begleitetDrin && !schlauchtruppDrin,
-    werDrin = begleitetDrin ? (einsatz.fol.length ? 'Geführte Person' : hundDrin.name) + ' ist noch im Haus' : draussen ? 'Schlauchtrupp ist noch im Haus' : 'Trupp ist noch im Haus';
+  // Ebenso, wenn der Trupp zwar draußen ist, der Schlauchtrupp aber noch nicht oder es drinnen noch brennt oder glimmt.
+  // schlauchtruppDrin: Er ist noch im Haus oder hat noch jemanden dabei
+  const schlauchtruppDrin = !!einsatz.rt && einsatz.rt.st !== 'ready' && (!isOut(einsatz.rt.a) || einsatz.rt.st === 'carry'),
+    sofortEnde = draussen && !schlauchtruppDrin && !brandAktiv(einsatz),
+    werDrin = !draussen ? 'Trupp ist noch im Haus' : schlauchtruppDrin ? 'Schlauchtrupp ist noch im Haus' : einsatz.fire.some(Boolean) ? 'Drinnen brennt es noch' : 'Drinnen glimmt es noch';
   const rueckfrageAktiv = !sofortEnde && einsatz.quitArm != null && einsatz.quitArm === einsatz.batch;
   knoepfe.push({
     l: rueckfrageAktiv ? 'Wirklich beenden?' : 'Einsatz beenden',

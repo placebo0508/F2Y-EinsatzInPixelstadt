@@ -8,7 +8,7 @@
      tf / tm          Kachel von Truppführer und Truppmann
      ap, air          Aktionspunkte der Runde, Luft in bar
      fire[], smoke[]  Feuer (0/1) und Rauchstufe (0–3) je Kachel
-     heat{}           Hitze je Raum (0–12; ab 6 droht die Rauchgasexplosion)
+     heat{}           Hitze je Raum (0–12; ab BRAND.bd droht die Rauchgasexplosion)
      hose[], leine[]  Schlauch- und Leinenweg; nozzle = Strahlrohr in der Hand
      seen[], vis[]    bereits gesehene und gerade sichtbare Kacheln
    ===================================================================== */
@@ -28,10 +28,10 @@ const TUER_ARTEN = {
 //   feuer  Runden mit Feuer an der geschlossenen Tür, bis sie durchbrennt
 const TUER_WERTE = {
   //              Leicht         Mittel         Schwer
-  holz:        { l: [3, 3, 10],  m: [0, 2, 7],   s: [0, 1, 5] },
-  massiv:      { l: [5, 4, 14],  m: [2, 3, 10],  s: [1, 2, 8] },
-  wohnung:     { l: [8, 5, 18],  m: [6, 4, 15],  s: [4, 3, 12] },
-  brandschutz: { l: [17, 7, 33], m: [15, 6, 30], s: [13, 5, 27] }
+  holz:        { l: [3, 3, 10],  m: [0, 2, 7],   s: [0, 2, 6] },
+  massiv:      { l: [5, 4, 14],  m: [2, 3, 10],  s: [1, 3, 9] },
+  wohnung:     { l: [8, 5, 18],  m: [6, 4, 15],  s: [5, 4, 13] },
+  brandschutz: { l: [17, 7, 33], m: [15, 6, 30], s: [14, 6, 28] }
 };
 
 // Fertige Türwerte je Grad und Art, z. B. TUER_JE_GRAD.s.holz = { name, schliesst, dicht, takt, feuer }
@@ -136,6 +136,38 @@ const closedRoom = raum => RAUM_ZONE[raum].every(teil => RAUM_TUEREN[teil].every
 
   return zustand === 'closed' || zustand === 'locked'
 }) && RAUM_FENSTER[teil].every(fenster => ZUSTAND.m.wins[fenster] === 'zu'));
+
+// Rauchgasexplosion: So viele Runden muss ein Brandraum geschlossen gewesen sein, bis seine Rauchgase zu wenig Sauerstoff
+// haben und beim Öffnen durchzünden (LUFTARM_AB). Der Zähler einsatz.luftarm steigt je Runde bis LUFTARM_MAX und
+// sinkt wieder, sobald durch eine Tür oder ein Fenster Luft hineinkommt.
+const LUFTARM_AB = 2,
+  LUFTARM_MAX = 4;
+
+// Zündet der Raum durch, wenn jetzt jemand die Tür aufmacht? Heiß, luftarm und nicht gekühlt.
+const explosionsGefahr = raum => {
+  const einsatz = ZUSTAND.m;
+  return !!raum && einsatz.heat[raum] >= BRAND.bd && !einsatz.cool[raum] && ((einsatz.luftarm || {})[raum] | 0) >= LUFTARM_AB
+};
+
+// Hat der Trupp schon in den Raum hineingesehen? Erst dann steht sein Name an der Tür.
+// Ausnahmen: Brandverlauf und Häuser mit Zimmernummern vor den Türen (LEVEL.tuerNummern).
+const raumBekannt = raum => !!raum && (!!ZUSTAND.sim || !!LEVEL.tuerNummern || RAUM_KACHELN[raum].some(kachel => ZUSTAND.m.seen[kachel]));
+
+// Name einer Tür, z. B. „Holztür“ oder, wenn der Raum dahinter bekannt ist, „Holztür zur Küche“.
+const tuerName = (tuerKachel, raum) => tuerArt(ZUSTAND.m.doors[tuerKachel]).name + (raumBekannt(raum) ? ' ' + RAUM_NAME_ZU[raum] : '');
+
+// Schaden je Runde durch Hitze und Strahlung (5 = 1 %), mit und ohne Fluchthaube gleich:
+// im Feuer oder direkt daneben 8 %, mit einem freien Feld dazwischen 3 %.
+const HITZE_NAH = 40,
+  HITZE_FERN = 15,
+  // Anteil des Rauchschadens, den die Fluchthaube in sehr dichtem Rauch durchlässt (sonst schützt sie ganz)
+  HAUBE_DURCHLASS = 1 / 3;
+const hitzeSchaden = ort => {
+  const { fire } = ZUSTAND.m,
+    nachbarn = nachbarKacheln(ort);
+  if (fire[ort] || nachbarn.some(nachbar => fire[nachbar])) return HITZE_NAH;
+  return nachbarn.some(nachbar => smokeSpace(nachbar) && nachbarKacheln(nachbar).some(weiter => fire[weiter])) ? HITZE_FERN : 0
+};
 
 /** Berechnet den Luftstrom des Überdrucklüfters von der Haustür zu den offenen Fenstern.
  *  Breitensuche ab der Haustür, dann Räume auf dem Weg zu offenen Fenstern markieren und
@@ -379,6 +411,43 @@ function say(art, text) {
 // Erhöht dazu die Zeichen-Version des Einsatzes.
 const neuZeichnen = () => ZUSTAND.m.ver++;
 
+/* ---------- Glutnester ----------
+   Brennt ein Feld schon länger als GLUT_AB Runden, schlägt der erste Löschstrahl nur die Flammen nieder: Es bleibt
+   ein Glutnest. Es breitet sich nicht aus und heizt nicht, flammt aber nach GLUT_RUNDEN Runden wieder auf, wenn es
+   niemand nachlöscht. Das Feuer ist erst aus, wenn auch alle Glutnester aus sind (brandAktiv). */
+const GLUT_AB = 3,
+  GLUT_RUNDEN = 4;
+
+// Brennt oder glimmt es noch irgendwo?
+const brandAktiv = einsatz => einsatz.fire.some(Boolean) || einsatz.glut.some(Boolean);
+
+// Steht oder liegt jemand auf dem Glutnest?
+function glutBesetzt(kachel) {
+  const { tf, tm, rt, persons } = ZUSTAND.m;
+  return kachel === tf || kachel === tm || (!!rt && rt.st !== 'ready' && (rt.a === kachel || rt.b === kachel)) || persons.some(person => person.i === kachel && !['out', 'hidden', 'carried'].includes(person.st))
+}
+
+// Einmal je Runde: Brenndauer zählen und Glutnester ohne Nachlöschen wieder aufflammen lassen.
+function glutRunde(silent) {
+  const einsatz = ZUSTAND.m;
+  let sichtbar = false;
+  for (let kachel = 0; kachel < KACHEL_ANZAHL; kachel++) {
+    if (einsatz.fire[kachel]) einsatz.brennt[kachel]++;
+    if (!einsatz.glut[kachel] || --einsatz.glut[kachel] > 0) continue;
+    // Unter dem Trupp, dem Schlauchtrupp und Personen flammt nichts auf, erst wenn das Feld frei ist
+    if (glutBesetzt(kachel)) {
+      einsatz.glut[kachel] = 1;
+      continue
+    }
+    einsatz.fire[kachel] = 1;
+    einsatz.burnt[kachel] = 0;
+    einsatz.brennt[kachel] = GLUT_AB + 1;
+    if (einsatz.vis[kachel]) sichtbar = true;
+    neuZeichnen()
+  }
+  if (sichtbar && !silent) say('warn', 'Achtung, ein Glutnest flammt wieder auf!')
+}
+
 /* ---------- Welt: Feuer, Hitze, Rauch ---------- */
 /** Rechnet eine Runde der Welt: Feuer breitet sich aus, Räume heizen auf oder kühlen ab,
  *  Rauch zieht durch offene Türen, über den Lüfter und aus Fenstern, Fenster platzen
@@ -407,6 +476,8 @@ function weltRunde(silent) {
     tuer.st = 'closed';
     neuZeichnen()
   }
+
+  glutRunde(silent);
 
   // Feuer: brennende Kacheln sammeln
   const brennendeKacheln = [];
@@ -486,6 +557,11 @@ function weltRunde(silent) {
     einsatz.heat[raum] = Math.max(0, Math.min(12, einsatz.heat[raum] + (feuerZahl ? BRAND.hf * (geschlossen ? 1 : .5) * Math.min(3, 1 + feuerZahl / 3) : -1)));
     if (einsatz.cool[raum] > 0) einsatz.cool[raum]--;
 
+    // Sauerstoff: Ein geschlossener Brandraum wird luftarm, mit frischer Luft erholt er sich
+    if (!einsatz.luftarm) einsatz.luftarm = {};
+    if (!geschlossen) einsatz.luftarm[raum] = Math.max(0, (einsatz.luftarm[raum] | 0) - 1);
+    else if (feuerZahl) einsatz.luftarm[raum] = Math.min(LUFTARM_MAX, (einsatz.luftarm[raum] | 0) + 1);
+
     // Flashover erst, wenn der Rollover schon mindestens zwei ganze Runden sichtbar war (Vorwarnung)
     if (rollover(raum)) {
       if (einsatz.rollAt[raum] == null) einsatz.rollAt[raum] = einsatz.tick
@@ -493,7 +569,7 @@ function weltRunde(silent) {
     if (einsatz.heat[raum] >= BRAND.fo && !VERKEHRSWEGE.has(raum) && !einsatz.fo[raum] && !geschlossen && feuerZahl && einsatz.rollAt[raum] != null && einsatz.tick - einsatz.rollAt[raum] >= 3) flashoverRoom(raum, silent);
 
     // Fenster halten eine Weile durch: Sie platzen erst nach einigen Runden mit Hitze ab FENSTER_HITZE im Raum
-    // (Leicht 5, Mittel 3, Schwer 2 Runden: DIFF.fenster; kühlt der Raum ab, erholt sich der Zähler langsam)
+    // (Leicht 9, Mittel 7, Schwer 6 Runden: DIFF.fenster; kühlt der Raum ab, erholt sich der Zähler langsam)
     if (!einsatz.fensterHitze) einsatz.fensterHitze = {};
     einsatz.fensterHitze[raum] = einsatz.heat[raum] >= FENSTER_HITZE ? (einsatz.fensterHitze[raum] | 0) + 1 : Math.max(0, (einsatz.fensterHitze[raum] | 0) - 1);
     if (einsatz.fensterHitze[raum] >= einsatzSchwellen().fenster) RAUM_FENSTER[raum].forEach(fenster => {
@@ -691,14 +767,16 @@ function weltRunde(silent) {
 
   // Personen verlieren im Rauch und am Feuer Gesundheit, Gehende brechen ggf. zusammen
   einsatz.persons.forEach(person => {
-    if (person.st === 'out' || person.hood) return;
+    if (person.st === 'out') return;
     const ort = person.st === 'carried' ? einsatz.tf : person.st === 'hidden' ? ersteMoebelKachel(person.furn) : person.i;
     if (ort == null) return;
 
     // Im Rauch verlieren Personen je nach Schwierigkeit schneller Gesundheit (hpf)
+    // Die Fluchthaube hält leichten und dichten Rauch ganz ab, sehr dichten nur zum Teil; gegen Hitze hilft sie nicht
     let schaden = ([0, 5, 20, 35][rauch[ort]] || 0) * einsatzSchwellen().hpf;
-    if (einsatz.fire[ort] || nachbarKacheln(ort).some(nachbar => einsatz.fire[nachbar])) schaden += 40;
-    personVerletzen(person, schaden);
+    if (person.hood) schaden = rauch[ort] >= 3 ? Math.round(schaden * HAUBE_DURCHLASS) : 0;
+    schaden += hitzeSchaden(ort);
+    if (schaden) personVerletzen(person, schaden);
 
     // Kinder halten sich immer am Trupp fest, sie brechen nicht zusammen
     if (!silent && person.k !== 'child' && (person.st === 'crouch' || person.st === 'follow') && person.hp < 250) {
@@ -892,7 +970,7 @@ function calcVis() {
       if (!blocksSight(nebenX) || !blocksSight(nebenY)) sicht[kachelNr(x + dx, y + dy)] = 1
     }
   } {
-    // Flammen sieht man auch durch Rauch, wenn sie höchstens 4 Schritte entfernt sind
+    // Flammen und Glutnester sieht man auch durch Rauch, wenn sie höchstens 4 Schritte entfernt sind
     const schritte = Array(KACHEL_ANZAHL).fill(99),
       warteschlange = [einsatz.tf];
     schritte[einsatz.tf] = 0;
@@ -906,7 +984,7 @@ function calcVis() {
         }
     }
     for (let i = 0; i < KACHEL_ANZAHL; i++)
-      if (einsatz.fire[i] && schritte[i] <= 4) sicht[i] = 1
+      if ((einsatz.fire[i] || einsatz.glut[i]) && schritte[i] <= 4) sicht[i] = 1
   }
 
   for (let i = 0; i < KACHEL_ANZAHL; i++) {
@@ -1141,17 +1219,16 @@ function schrittAusfuehren(ziel) {
   }
   einsatz.tf = ziel;
 
-  if (!isOut(tfAlt) && isOut(ziel)) einsatz.lastAir = Math.max(0, Math.round(einsatz.air));
   abzeichenSchritt(einsatz, tfAlt, ziel);
 
   // Verlässt der Trupp mit weniger als 50 bar das Haus, wird der Restdruck je Flasche notiert
-  if (!isOut(tfAlt) && isOut(ziel) && !einsatz.may && Math.round(einsatz.air) < 50) {
+  if (!isOut(tfAlt) && isOut(ziel) && Math.round(einsatz.air) < 50) {
     const flaschenNr = einsatz.t2 ? 1 : 0,
       restDruck = Math.max(0, Math.round(einsatz.air));
     einsatz.red = einsatz.red || [];
     if (einsatz.red[flaschenNr] == null || restDruck < einsatz.red[flaschenNr]) {
       einsatz.red[flaschenNr] = restDruck;
-      say('zf', `„Mit ${restDruck} bar raus? Der Restdruckwarner pfeift bei 50 bar!“ (−${zahlDeutsch(rotStrafe(restDruck))} ${rotStrafe(restDruck) === 1 ? 'Punkt' : 'Punkte'})`)
+      say('zf', `„Mit ${restDruck} bar raus? 50 bar sind das Minimum!“ (−${zahlDeutsch(rotStrafe(restDruck))} ${rotStrafe(restDruck) === 1 ? 'Punkt' : 'Punkte'})`)
     }
   }
 }

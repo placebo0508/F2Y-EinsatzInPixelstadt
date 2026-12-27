@@ -783,6 +783,17 @@ h3 {
   grid-column: 1/-1
 }
 
+/* Schmale Knöpfe: Passen Name und Kosten nicht nebeneinander, rutschen die Kosten in die nächste Zeile */
+#glob .b:not(.wide) {
+  flex-wrap: wrap;
+  gap: 2px 8px
+}
+
+#glob .b:not(.wide) small {
+  max-width: 100%;
+  margin-left: auto
+}
+
 .lbl {
   font-size: 13px;
   color: var(--mut);
@@ -1245,7 +1256,8 @@ h3 {
 
 .trank b {
   display: block;
-  font-size: 17px
+  font-size: 17px;
+  overflow-wrap: anywhere
 }
 
 .trank .who {
@@ -1345,6 +1357,7 @@ h3 {
 }
 
 #bonus,
+#absage,
 #lehrgang {
   position: fixed;
   inset: 0;
@@ -1357,15 +1370,19 @@ h3 {
 }
 
 #bonus.on,
+#absage.on,
 #lehrgang.on {
   display: flex
 }
 
 #bonus .card,
+#absage .card,
 #lehrgang .card {
   display: grid;
   gap: 10px;
-  max-width: 420px
+  max-width: 420px;
+  max-height: 100%;
+  overflow: auto
 }
 
 /* Brandverlauf: Gerät-Anzeigen des Trupps ausblenden */
@@ -1518,7 +1535,7 @@ h3 {
 .simpick {
   display: none;
   gap: 6px;
-  max-height: 46vh;
+  max-height: 34vh;
   overflow: auto;
   margin: -2px 0 8px 14px;
   padding-left: 10px;
@@ -1795,4 +1812,190 @@ canvas.spange {
 
 .uebPunkte .hinweis {
   color: var(--yel)
+}
+
+/* Gerätehaus auf dem Handy (Klasse .handy: renderPack, Bildschirm bis 620 px) */
+#pack.handy .wrap {
+  padding: 12px 12px 0;
+  gap: 10px
+}
+
+#pack.handy .wrap h2 {
+  font-size: 26px
+}
+
+#pack.handy h3 {
+  display: none
+}
+
+#pack.handy .kasse {
+  padding: 6px 12px
+}
+
+#pack.handy .kasse b {
+  font-size: 20px
+}
+
+#pack.handy .gr {
+  color: var(--yel);
+  font-size: 15px;
+  margin-top: 4px
+}
+
+#pack.handy .it {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 5px 8px
+}
+
+#pack.handy .it.fest {
+  grid-template-columns: 32px 32px minmax(0, 1fr)
+}
+
+#pack.handy .it b {
+  font-size: 15px;
+  line-height: 1.15
+}
+
+#pack.handy .it .u {
+  font-size: 13px
+}
+
+#pack.handy .it .info {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer
+}
+
+#pack.handy .it .info:focus-visible {
+  outline: 3px solid var(--yel);
+  outline-offset: 1px
+}
+
+#pack.handy .it .frage {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  border: 2px solid #6a55a0;
+  border-radius: 5px;
+  color: var(--ink);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 14px;
+  text-align: center
+}
+
+#pack.handy .it [aria-expanded="true"] .frage {
+  background: var(--yel);
+  border-color: var(--yel);
+  color: #1d1330
+}
+
+#pack.handy .it .txt {
+  grid-column: 1/-1;
+  padding: 7px 2px 4px;
+  border-top: 2px solid var(--k);
+  font-size: 14px;
+  line-height: 1.35
+}
+
+#pack.handy .q {
+  gap: 4px
+}
+
+#pack.handy .q span {
+  min-width: 34px;
+  font-size: 16px
+}
+
+#pack.handy .q button:last-child {
+  width: 58px
+}
+
+#pack.handy .q .plusk {
+  padding: 0;
+  background: var(--yel);
+  color: #1d1330;
+  font-size: 17px;
+  line-height: 1
+}
+
+#pack.handy .q .plusk small {
+  display: block;
+  color: inherit;
+  font-size: 12px
+}
+
+#pack.handy .q .plusk.poor {
+  background: #3e3650;
+  color: #8d86a0;
+  opacity: 1
+}
+
+#pack.handy .it .buy {
+  min-width: 92px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 15px
+}
+
+#pack.handy .trw {
+  position: sticky;
+  top: auto;
+  bottom: 0;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  margin: 0 -12px;
+  padding: 8px 12px 12px;
+  background: var(--bg);
+  border-top: 3px solid var(--k)
+}
+
+#pack.handy .wt {
+  height: 16px
+}
+
+#pack.handy .wl {
+  font-size: 13px
+}
+
+#pack.handy #packKnoepfe {
+  flex-wrap: nowrap;
+  margin-top: 8px
+}
+
+#pack.handy #bGo {
+  justify-content: center
+}
+
+#pack.handy #bGo small {
+  display: none
+}
+
+/* Hinweis an den Abzeichen für Leichtsinn */
+.abz .leichtsinn {
+  display: block;
+  margin-top: 3px;
+  color: var(--acc);
+  font-size: 13px;
+  font-style: normal
+}
+
+.paper .abz .leichtsinn {
+  color: #a3301a
+}
+
+/* Sehr schmale Handys: Einsatzwerte untereinander statt in zwei Spalten */
+@media (max-width:350px) {
+  .kv {
+    grid-template-columns: auto minmax(0, 1fr)
+  }
 }

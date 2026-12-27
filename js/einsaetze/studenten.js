@@ -11,6 +11,8 @@
 LEVELS.studenten = {
   key: 'studenten',
   name: 'Studentenwohnheim Pixel-Campus',
+  // Die Nummern stehen im Flur vor den Türen: Das Zimmer ist auch bei geschlossener Tür bekannt
+  tuerNummern: true,
   adresse: 'Campusallee 8',
   stich: 'F2Y – Brand Studentenwohnheim, Personen vermisst',
   info: ['Rauch aus Fenster', 'Rauchmelder ausgelöst', 'Mehrere Anrufe aus dem Wohnheim', 'Studierende sammeln sich auf der Straße', 'Rauch im Flur gemeldet'],
