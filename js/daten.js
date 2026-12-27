@@ -493,6 +493,18 @@ function makeMission(kit) {
       known: 0
     }
   });
+  // LEVEL.abgeschlossen: alle genannten Türen sind zu, eine feste Anzahl je Stufe zufällig abgeschlossen
+  if (LEVEL.abgeschlossen) {
+    const tueren = LEVEL.abgeschlossen.tueren.map(([x, y]) => einsatz.doors[kachelNr(x, y)]);
+    tueren.forEach(tuer => tuer.st = 'closed');
+    for (let anzahl = LEVEL.abgeschlossen[schwierigkeitsKey()]; anzahl > 0 && tueren.length; anzahl--) tueren.splice(Math.floor(zufallsZahl() * tueren.length), 1)[0].st = 'locked'
+  }
+  // LEVEL.keil: Ab Mittel hält ein Holzkeil eine dieser Brandschutztüren offen, bis jemand sie schließt
+  if (LEVEL.keil && schwierigkeitsKey() !== 'l') {
+    const tuer = einsatz.doors[kachelNr(...zufallsElement(LEVEL.keil))];
+    tuer.st = 'open';
+    tuer.keil = true
+  }
   // Fenster beginnen geschlossen, außer sie stehen in LEVEL.fensterOffen (z. B. offene Brüstungen im Parkhaus)
   const offeneFenster = kachelSet(LEVEL.fensterOffen);
   WINS.forEach(fensterKachel => einsatz.wins[fensterKachel] = offeneFenster.has(fensterKachel) ? 'offen' : 'zu');

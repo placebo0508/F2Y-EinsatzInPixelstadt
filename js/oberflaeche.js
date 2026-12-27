@@ -95,7 +95,7 @@ function infoZeileText() {
       burnt: 'durchgebrannt'
     } [tuer.st];
 
-    return `<b>${tuerArt(tuer).name} ${raum?RAUM_NAME_ZU[raum]:''}</b> · ${zustand}${tuerArt(tuer).schliesst?' · schließt selbst':''}${tuer.v?' · Rauchvorhang':''}${tuer.chk?' · geprüft: '+tuer.chk:''}${einsatz.hose.includes(kachel)?' · Schlauch liegt drin':''}${rauchText}`
+    return `<b>${tuerArt(tuer).name} ${raum?RAUM_NAME_ZU[raum]:''}</b> · ${zustand}${tuer.keil?' · mit Holzkeil offen gehalten':tuerArt(tuer).schliesst?' · schließt selbst':''}${tuer.v?' · Rauchvorhang':''}${tuer.chk?' · geprüft: '+tuer.chk:''}${einsatz.hose.includes(kachel)?' · Schlauch liegt drin':''}${rauchText}`
   }
 
   const person = personAt(kachel);
@@ -313,6 +313,13 @@ function buildBase(einsatz) {
     if (feld.t === 'floor') BOEDEN[feld.fl](kontext, x, y);
     else wandUntergrund(kontext, x, y)
   }
+  // Zimmernummern (LEVEL.nummern): kleines Schild auf dem Boden vor der Tür
+  for (const [x, y, text] of LEVEL.nummern || []) {
+    umriss(x * KACHEL_PX + 3, y * KACHEL_PX + 2, 10, 12, '#2a5ac0');
+    rechteck(x * KACHEL_PX + 4, y * KACHEL_PX + 3, 8, 1, '#5a8ae8');
+    kontext.fillStyle = '#ffffff';
+    pixeltextSchreiben(kontext, text, x * KACHEL_PX + 6, y * KACHEL_PX + 5)
+  }
 
   MOEBEL_LISTE.forEach(([moebelArt, x, y], nummer) => {
     if (!(einsatz.gas && einsatz.gas[nummer] && einsatz.gas[nummer].st === 'weg')) MOEBEL[moebelArt].d(kontext, x * KACHEL_PX, y * KACHEL_PX)
@@ -415,7 +422,7 @@ function buildWalls(einsatz) {
 
       const tuer = einsatz.doors[kachel];
       const zustand = tuer.v ? 'vorhang' : tuer.st === 'open' ? 'offen' : (tuer.st === 'closed' || tuer.st === 'locked') ? 'zu' : 'kaputt';
-      doorDraw(kontext, x, y, zustand, feld.vert, false, tuer.art)
+      doorDraw(kontext, x, y, zustand, feld.vert, false, tuer.art, tuer.keil && tuer.st === 'open' && !tuer.v)
     }
   }
 

@@ -1067,7 +1067,7 @@ function winDraw(kontext, kachelX, kachelY, zustand, senkrecht, verbunden) {
 
 // Zeichnet eine Tür im Zustand 'zu', 'offen', 'vorhang' (Rauchvorhang) oder 'kaputt'; haus = Haustür, art = Türart ('holz', 'wohnung', 'massiv', 'brandschutz').
 // Setzt die Türpfosten an beide Enden und malt dann je nach Zustand Türblatt, Rauchvorhang oder Trümmer; die Haustür ist nur eine rote Schwelle.
-function doorDraw(kontext, kachelX, kachelY, zustand, senkrecht, haus, art) {
+function doorDraw(kontext, kachelX, kachelY, zustand, senkrecht, haus, art, keil) {
   // Türblatt: helles Holz (Zimmertür), dunkles Holz (Wohnungstür), rotbraunes Holz (massive Tür) oder graues Stahlblech (Brandschutztür)
   const [blatt, blattHell, blattDunkel] = {
     wohnung: ['#7a4626', '#9a5e34', '#4a2a16'],
@@ -1121,7 +1121,12 @@ function doorDraw(kontext, kachelX, kachelY, zustand, senkrecht, haus, art) {
   if (zustand === 'offen') {
     zeichne(6, 2, 9, 3, UMRISS_FARBE);
     zeichne(7, 3, 7, 1, blatt);
-    zeichne(13, 3, 1, 1, '#ffd800')
+    zeichne(13, 3, 1, 1, '#ffd800');
+    // Holzkeil unter dem Türblatt
+    if (keil) {
+      zeichne(9, 5, 5, 4, UMRISS_FARBE);
+      zeichne(10, 5, 3, 3, '#ffc060')
+    }
   }
   if (zustand === 'vorhang') {
     zeichne(4, 1, 8, 14, UMRISS_FARBE);

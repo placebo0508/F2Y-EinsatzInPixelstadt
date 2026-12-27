@@ -212,6 +212,7 @@ function simOptions() {
       if (einsatz.fire[auswahl]) optionen.push(aktionsKnopf('Tür schließen', 0, 1, () => {}, 'In der Tür brennt es'));
       else knopf('Tür schließen', () => {
         tuer.st = 'closed';
+        tuer.keil = false;
         tuer.v = false;
         neuZeichnen();
         simAfter()

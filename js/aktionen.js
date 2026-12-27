@@ -1530,6 +1530,8 @@ function kachelAktionen() {
             if (platz != null) einsatz.tm = platz
           }
           tuer.st = 'closed';
+          if (tuer.keil) say('tf', 'Holzkeil weggetreten, die Brandschutztür ist zu.');
+          tuer.keil = false;
           einsatz.smoke[kachel] = 0;
           neuZeichnen()
         }, schliessenGrund(kachel)));

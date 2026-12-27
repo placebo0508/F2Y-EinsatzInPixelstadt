@@ -31,6 +31,9 @@
    wohnungstuer, massivtuer, brandschutz  (freiwillig) Innentüren [x, y] dieser Türart (TUER_ARTEN in
            regeln.js), alle übrigen Innentüren sind Holztüren. Brandschutztüren starten immer
            geschlossen; andere nur, wenn sie auch in zu stehen, sonst wird es ausgelost
+   abgeschlossen (freiwillig) {tueren: [[x, y]…], l, m, s}: alle zu, so viele je Stufe abgeschlossen
+   keil    (freiwillig) Brandschutztüren [x, y]; ab Mittel hält ein Holzkeil eine davon offen
+   nummern (freiwillig) [x, y, Text]: Zimmernummer auf dem Boden
    fensterOffen (freiwillig) Fenster [x, y], die von Anfang an offen stehen (z. B. Parkhaus)
    lage    (freiwillig) (einsatz, wach) => Text der Lagemeldung des Einsatzleiters
    zugang  (freiwillig) z. B. 'über das Rolltor' – Auftrag des Fahrzeugführers

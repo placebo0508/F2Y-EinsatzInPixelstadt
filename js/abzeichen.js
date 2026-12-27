@@ -342,41 +342,42 @@ const EMBLEME = {
 // stufen: Schwellen für Eisern, Bronze, Silber, Gold (Zähler siehe STUFEN_ZAEHLER). mal: im Bericht „3× …“ statt „3 …“.
 // anzahl, zaehler: Abzeichen ohne Stufen, das es erst ab dieser Zahl gibt (Zähler in abzeichenStand().z).
 // metall: feste Metallfarbe für Abzeichen ohne Stufen (sonst Silber).
-// Einsatzmedaillen: Bronze / Silber / Gold = geschafft auf Leicht / Mittel / Schwer.
+// Einsatzmedaillen: Bronze / Silber / Gold = jeder Einsatz der Kategorie geschafft auf Leicht / Mittel / Schwer.
+// Eine höhere Stufe zählt für die niedrigeren mit.
 const ABZEICHEN = [
   { id: 'obermufti', name: 'Obermufti', band: 'obermufti', emblem: 'krone', metall: 'gold', text: 'Stadtbrandinspektor geworden – sei der König der Feuerwehr' },
   { id: 'grundausbildung', name: 'Atemschutz-Grundausbildung', band: 'grundaus', emblem: 'maske', text: 'Alle 12 Stationen des Atemschutzlehrgangs geschafft' },
   { id: 'ersthelfer', name: 'Ersthelfer', band: 'retten', emblem: 'kreuz', text: 'Erste bewusstlose Person mit mehr als 0 % nach draußen gebracht' },
   { id: 'jugendflamme', name: 'Leistungsspange', band: 'jugend', emblem: 'jugendflamme', text: '10 Kinder gefunden und gerettet', anzahl: 10, zaehler: 'kinder' },
-  { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Eine Katze gerettet' },
-  { id: 'dosenoeffner', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: 'Beide Katzen gerettet, Gnöm und Stöpsel' },
+  { id: 'tiere', name: 'Dosenöffner', band: 'retten', emblem: 'katze', text: 'Gnöm und Stöpsel gerettet' },
+  { id: 'dosenoeffner', name: 'Ein Herz für Tiere', band: 'retten', emblem: 'herz', text: '15 Tiere gerettet', anzahl: 15, zaehler: 'tiere' },
   { id: 'gummifutt', name: 'Gummifutt', band: 'retten', emblem: 'haube', text: 'Alle Personen eines Einsatzes mit Fluchthaube gerettet' },
-  { id: 'nachwuchs', name: 'Nachwuchstalent', band: 'loeschen', emblem: 'flamme', text: 'Den ersten Brand gelöscht' },
+  { id: 'nachwuchs', name: 'Nachwuchstalent', band: 'loeschen', emblem: 'flamme', text: '3 Brände gelöscht', anzahl: 3, zaehler: 'braende' },
   { id: 'brandschutzhelfer', name: 'Brandschutzhelfer', band: 'loeschen', emblem: 'loescher', text: 'Einen Brand nur mit dem Feuerlöscher gelöscht' },
   { id: 'vorhang', name: 'Vorhang zu', band: 'loeschen', emblem: 'vorhang', text: 'Ein Rauchvorhang mit Rauch davor hält bis zum Einsatzende' },
-  { id: 'vb', name: 'VB-Sachverständiger', band: 'loeschen', emblem: 'tuer', text: 'Eine Brandschutztür bleibt den ganzen Einsatz zu, dahinter bleibt es rauchfrei' },
+  { id: 'vb', name: 'VB-Sachverständiger', band: 'loeschen', emblem: 'tuer', text: '3 Einsätze geschafft, bei denen eine Brandschutztür den Rauch bis zum Schluss aufgehalten hat. Durchgehen ist erlaubt, solange kein Rauch mitkommt.', anzahl: 3, zaehler: 'vb' },
   { id: 'lowperformer', name: 'Low Performer', band: 'luft', emblem: 'manoVoll', text: 'Truppwechsel, bei dem der erste Trupp noch mehr als 150 bar hat' },
   { id: 'nummersicher', name: 'Punktlandung', band: 'luft', emblem: 'manoSicher', text: 'Mit 50 bis 60 bar aus dem Haus gekommen' },
   { id: 'letztesloch', name: 'Aus dem letzten Loch', band: 'luft', emblem: 'manoLeer', text: 'Mit weniger als 5 bar draußen, ohne Sicherheitstrupp' },
   { id: 'nassgeschwitzt', name: 'Nassgeschwitzt', band: 'luft', emblem: 'tropfen', text: 'Mit weniger als 60 bar wieder ins Haus gegangen und danach noch jemanden gerettet oder den Brand gelöscht' },
-  { id: 'packesel', name: 'Rettungsrambo', band: 'dienst', emblem: 'mp5', text: 'Mehr als 6 Ausrüstungsteile zusätzlich zur Pflichtausrüstung mitgenommen' },
-  { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: 'Nur mit der Pflichtausrüstung (1 C-Schlauch, Hohlstrahlrohr, Funkgerät) alle gerettet und den Brand gelöscht – „mir ham ja nix“' },
+  { id: 'packesel', name: 'Rettungsrambo', band: 'dienst', emblem: 'mp5', text: 'Mehr als 6 Ausrüstungsteile zusätzlich zur Pflichtausrüstung mitgenommen, alle gerettet und den Brand gelöscht' },
+  { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: '3 Einsätze nur mit der Pflichtausrüstung (1 C-Schlauch, Hohlstrahlrohr, Funkgerät), alle Personen lebend gerettet und den Brand gelöscht – „mir ham ja nix“', anzahl: 3, zaehler: 'dorf' },
   { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'Alle Personen tot aus dem Haus gebracht (0 %)' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
   { id: 'mehrnicht', name: 'Mehr ist nicht drin', band: 'dienst', emblem: 'balken', text: 'Den höchsten Dienstgrad der Freiwilligen Feuerwehr erreicht' },
 
-  { id: 'leistung', name: 'Feuerwehr-Leistungsabzeichen', band: 'leistung', emblem: 'kranz', text: 'Einsätze gespielt', stufen: [10, 25, 50, 100] },
-  { id: 'rettung', name: 'Rettungsmedaille', band: 'rettung', emblem: 'medaille', text: 'Personen gerettet', stufen: [10, 30, 75, 150] },
-  { id: 'ehren', name: 'Brandschutzehrenzeichen', band: 'ehren', emblem: 'eiche', text: 'Brände gelöscht', stufen: [5, 10, 25, 50] },
-  { id: 'fitness', name: 'Feuerwehr-Fitnessabzeichen', band: 'retten', emblem: 'hantel', text: 'Felder mit einer Person getragen', stufen: [50, 150, 400, 800] },
-  { id: 'regelfest', name: 'Regelfest', band: 'luft', emblem: 'haken', text: 'Einsätze am Stück ohne Regelverstoß', stufen: [3, 5, 10, 20] },
-  { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'ritterschild', text: 'Einsätze am Stück ohne Atemschutznotfall', stufen: [3, 5, 10, 20] },
-  { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'blitz', text: 'Alles innerhalb der Rundengrenze erledigt, je nach Gebäude 18 bis 30 Runden', stufen: [1, 3, 5, 10], mal: true },
-  { id: 'em_efh', name: 'Einsatzmedaille Einfamilienhaus', band: 'einsatz', emblem: 'efh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
-  { id: 'em_mfh', name: 'Einsatzmedaille Mehrfamilienhaus', band: 'einsatz', emblem: 'mfh', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
-  { id: 'em_keller', name: 'Einsatzmedaille Keller und Tiefgarage', band: 'einsatz', emblem: 'keller', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
-  { id: 'em_gaststaette', name: 'Einsatzmedaille Gaststätte und Freizeit', band: 'einsatz', emblem: 'krug', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
-  { id: 'em_werkstatt', name: 'Einsatzmedaille Gewerbe', band: 'einsatz', emblem: 'schluessel', text: 'Alle gerettet, Brand gelöscht, mindestens 80 %', schwer: true },
+  { id: 'leistung', name: 'Feuerwehr-Leistungsabzeichen', band: 'leistung', emblem: 'kranz', text: 'Einsätze gespielt', stufen: [25, 50, 100, 200] },
+  { id: 'rettung', name: 'Rettungsmedaille', band: 'rettung', emblem: 'medaille', text: 'Personen gerettet', stufen: [25, 75, 150, 300] },
+  { id: 'ehren', name: 'Brandschutzehrenzeichen', band: 'ehren', emblem: 'eiche', text: 'Brände gelöscht', stufen: [10, 30, 75, 150] },
+  { id: 'fitness', name: 'Feuerwehr-Fitnessabzeichen', band: 'retten', emblem: 'hantel', text: 'Felder mit einer Person getragen', stufen: [100, 300, 800, 1600] },
+  { id: 'regelfest', name: 'Regelfest', band: 'luft', emblem: 'haken', text: 'Einsätze am Stück ohne Regelverstoß', stufen: [5, 10, 20, 40] },
+  { id: 'unverwundbar', name: 'Unverwundbar', band: 'luft', emblem: 'ritterschild', text: 'Einsätze am Stück ohne Atemschutznotfall', stufen: [5, 10, 20, 40] },
+  { id: 'quickie', name: 'Quickie', band: 'dienst', emblem: 'blitz', text: 'Alles innerhalb der Rundengrenze erledigt, je nach Gebäude 18 bis 30 Runden', stufen: [3, 8, 15, 30], mal: true },
+  { id: 'em_efh', name: 'Einsatzmedaille Einfamilienhaus', band: 'einsatz', emblem: 'efh', text: 'Jeden Einsatz dieser Art geschafft (alle gerettet, Brand gelöscht, mindestens 80 %)', schwer: true },
+  { id: 'em_mfh', name: 'Einsatzmedaille Mehrfamilienhaus', band: 'einsatz', emblem: 'mfh', text: 'Jeden Einsatz dieser Art geschafft (alle gerettet, Brand gelöscht, mindestens 80 %)', schwer: true },
+  { id: 'em_keller', name: 'Einsatzmedaille Keller und Tiefgarage', band: 'einsatz', emblem: 'keller', text: 'Jeden Einsatz dieser Art geschafft (alle gerettet, Brand gelöscht, mindestens 80 %)', schwer: true },
+  { id: 'em_gaststaette', name: 'Einsatzmedaille Gaststätte und Freizeit', band: 'einsatz', emblem: 'krug', text: 'Jeden Einsatz dieser Art geschafft (alle gerettet, Brand gelöscht, mindestens 80 %)', schwer: true },
+  { id: 'em_werkstatt', name: 'Einsatzmedaille Gewerbe', band: 'einsatz', emblem: 'schluessel', text: 'Jeden Einsatz dieser Art geschafft (alle gerettet, Brand gelöscht, mindestens 80 %)', schwer: true },
 ];
 
 // Zeichnet eine Bandschnalle. stufe: 'eisen' | 'bronze' | 'silber' | 'gold'
@@ -439,6 +440,7 @@ function uniformReihen(erreicht) {
 //   got   { id: { stufe, am } } erreichte Abzeichen (stufe null bei Abzeichen ohne Stufen)
 //   z     Zähler über alle Einsätze
 //   katzen  Namen der bisher geretteten Katzen
+//   em    { Kurzname des Einsatzes: höchste geschaffte Stufe 'l' | 'm' | 's' } für die Einsatzmedaillen
 
 const STUFEN = ['eisen', 'bronze', 'silber', 'gold'];
 const QUICKIE_RUNDEN = {
@@ -446,13 +448,13 @@ const QUICKIE_RUNDEN = {
   mfh: 28, mfh2: 30, mfh3: 28, mfh4: 30,
   keller: 18, keller2: 22, parkhaus: 24,
   gaststaette: 30, fitness: 28,
-  werkstatt: 24, supermarkt: 28, baumarkt: 28, boutique: 24, tierarzt: 30, seniorenheim: 30
+  werkstatt: 24, supermarkt: 28, baumarkt: 28, boutique: 24, tierarzt: 30, seniorenheim: 30, studenten: 30
 };
 // Kategorien der Einsätze: Jede gehört zu einer Einsatzmedaille (id aus ABZEICHEN) und nennt die Kurznamen (key) ihrer Einsätze.
 // Danach sind auch die Bestwerte im Profil und die Gebäudewahl im Brandverlauf sortiert.
 const EINSATZ_KATEGORIEN = [
   { id: 'em_efh', name: 'Einfamilienhäuser', einsaetze: ['efh', 'efh2', 'efh3', 'efhgarage'] },
-  { id: 'em_mfh', name: 'Mehrfamilienhäuser', einsaetze: ['mfh', 'mfh2', 'mfh3', 'mfh4', 'seniorenheim'] },
+  { id: 'em_mfh', name: 'Mehrfamilienhäuser', einsaetze: ['mfh', 'mfh2', 'mfh3', 'mfh4', 'seniorenheim', 'studenten'] },
   { id: 'em_keller', name: 'Keller und Tiefgarage', einsaetze: ['keller', 'keller2', 'parkhaus'] },
   { id: 'em_gaststaette', name: 'Gaststätte und Freizeit', einsaetze: ['gaststaette', 'fitness'] },
   { id: 'em_werkstatt', name: 'Gewerbe', einsaetze: ['werkstatt', 'supermarkt', 'baumarkt', 'boutique', 'tierarzt'] },
@@ -465,19 +467,29 @@ const einsaetzeNachKategorie = eintrag => EINSATZ_KATEGORIEN.map(({ name, einsae
   const levels = einsaetze.map(key => LEVELS[key]).filter(Boolean);
   return levels.length ? `<div class="kat">${name}</div>` + levels.map(eintrag).join('') : ''
 }).join('');
-const GRAD_STUFE = { l: 'bronze', m: 'silber', s: 'gold' };
+const GRAD_STUFE = { l: 'bronze', m: 'silber', s: 'gold' },
+  GRADE = ['l', 'm', 's'];
+
+// Zählt für eine Einsatzmedaille, wie viele Einsätze der Kategorie auf dieser Stufe (oder höher) geschafft sind.
+function medailleStand(id, grad) {
+  const { em } = abzeichenStand(),
+    einsaetze = EINSATZ_KATEGORIEN.find(kategorie => kategorie.id === id).einsaetze;
+  return { geschafft: einsaetze.filter(key => GRADE.indexOf(em[key]) >= GRADE.indexOf(grad)).length, alle: einsaetze.length }
+}
 
 // Liefert den Abzeichen-Spielstand und legt ihn bei Bedarf an.
 function abzeichenStand() {
   const stand = SPIELSTAND.abz = SPIELSTAND.abz || {};
   stand.got = stand.got || {};
-  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, kinder: 0, quickie: 0, ...(stand.z || {}) };
+  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, kinder: 0, quickie: 0, dorf: 0, vb: 0, ...(stand.z || {}) };
   // Der Quickie hatte früher keine Stufen: Wer ihn schon hat, beginnt bei Eisern mit einem gezählten Einsatz
   if (stand.got.quickie && !stand.got.quickie.stufe) {
     stand.got.quickie.stufe = 'eisen';
     stand.z.quickie = Math.max(1, stand.z.quickie)
   }
   stand.katzen = stand.katzen || [];
+  stand.z.tiere = stand.z.tiere ?? stand.katzen.length;
+  stand.em = stand.em || {};
   return stand
 }
 
@@ -519,18 +531,25 @@ function vorhangPruefen(einsatz) {
   }
 }
 
-// Jede Runde: merkt sich, ob eine Brandschutztür geöffnet war und ob Rauch auf die andere Seite kam.
+// So viele Runden muss dichter Rauch an der Brandschutztür stehen, damit sie für den VB-Sachverständigen zählt
+const VB_RAUCHRUNDEN = 5;
+
+// Merkt sich, ob an einer Brandschutztür Rauch auf beiden Seiten war. Öffnen und Durchgehen ist erlaubt.
+function brandschutzPruefen(einsatz) {
+  for (const kachel in einsatz.doors) {
+    const tuer = einsatz.doors[kachel];
+    if (tuer.art !== 'brandschutz') continue;
+    const seiten = MAP[kachel].sides || [];
+    if (seiten.length === 2 && seiten.every(seite => einsatz.smoke[seite] > 0)) tuer.rauchDurch = 1
+  }
+}
+
+// Jede Runde: Zwischenstände der Abzeichen, die vom Verlauf abhängen.
 function abzeichenRunde(einsatz) {
   if (!einsatz.doors) return;
   nassPruefen(einsatz);
   vorhangPruefen(einsatz);
-  for (const kachel in einsatz.doors) {
-    const tuer = einsatz.doors[kachel];
-    if (tuer.art !== 'brandschutz') continue;
-    if (tuer.st !== 'closed') tuer.warOffen = 1;
-    const seiten = (MAP[kachel].sides || []).map(seite => einsatz.smoke[seite] | 0);
-    if (seiten.length === 2 && Math.max(...seiten) >= 2 && Math.min(...seiten) > 0) tuer.rauchDurch = 1
-  }
+  brandschutzPruefen(einsatz)
 }
 
 // Wertet am Einsatzende alle Abzeichen aus. Liefert die neu erreichten (auch höhere Stufen) als [{ id, stufe }].
@@ -565,6 +584,7 @@ function abzeichenAuswerten(einsatz, bericht) {
 
   if (!bericht.notfall) nassPruefen(einsatz);
   vorhangPruefen(einsatz);
+  brandschutzPruefen(einsatz);
 
   // Zähler über alle Einsätze
   z.einsaetze++;
@@ -576,19 +596,22 @@ function abzeichenAuswerten(einsatz, bericht) {
   // serieLeben (Name aus der Zeit mit Leben): Einsätze am Stück ohne Atemschutznotfall
   z.serieLeben = bericht.notfall ? 0 : z.serieLeben + 1;
   const katzenDraussen = [einsatz.cat, ...tiereListe(einsatz).filter(tier => tier.art === 'katze')].filter(katze => katze && katze.st === 'out');
+  // Alle Tiere zählen, auch Hunde wie Winnie
+  z.tiere += alleTiere(einsatz).filter(tier => tier.st === 'out').length;
   for (const { name } of katzenDraussen)
     if (name && !stand.katzen.includes(name)) stand.katzen.push(name);
 
   // Abzeichen ohne Stufen
   if (gerettete.some(person => !person.awake && person.hp > 0)) geben('ersthelfer');
   if (z.kinder >= abzeichenDaten('jugendflamme').anzahl) geben('jugendflamme');
-  if (katzenDraussen.length) geben('tiere');
-  if (['Gnöm', 'Stöpsel'].every(name => stand.katzen.includes(name))) geben('dosenoeffner');
+  if (['Gnöm', 'Stöpsel'].every(name => stand.katzen.includes(name))) geben('tiere');
+  if (z.tiere >= abzeichenDaten('dosenoeffner').anzahl) geben('dosenoeffner');
   if (lebend.length && alleRaus && lebend.every(person => person.hood)) geben('gummifutt');
-  if (geloescht) geben('nachwuchs');
+  if (z.braende >= abzeichenDaten('nachwuchs').anzahl) geben('nachwuchs');
   if (geloescht && abz.mitLoescher === abz.geloescht) geben('brandschutzhelfer');
   if (Object.values(einsatz.doors).some(tuer => tuer.v && tuer.vRauch)) geben('vorhang');
-  if (Object.values(einsatz.doors).some(tuer => tuer.art === 'brandschutz' && !tuer.warOffen && tuer.rauchRunden > 0 && !tuer.rauchDurch)) geben('vb');
+  if (alleRaus && geloescht && Object.values(einsatz.doors).some(tuer => tuer.art === 'brandschutz' && tuer.rauchRunden >= VB_RAUCHRUNDEN && !tuer.rauchDurch)) z.vb++;
+  if (z.vb >= abzeichenDaten('vb').anzahl) geben('vb');
   if (abz.wechselLuft != null && abz.wechselLuft > 150) geben('lowperformer');
   if (abz.nummersicher) geben('nummersicher');
   if (abz.letztesLoch && !einsatz.pen.sich) geben('letztesloch');
@@ -599,8 +622,9 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (bericht.rank >= DIENSTGRADE.findIndex(grad => grad[0] === 'Hauptbrandmeister')) geben('mehrnicht');
   // Obermufti: beim Aufstieg zum Stadtbrandinspektor – bleibt für immer, auch nach einer Rückstufung
   if (bericht.rank >= HOECHSTER_DIENSTGRAD) geben('obermufti');
-  if (extraTeile > 6) geben('packesel');
-  if (extraTeile === 0 && alleRaus && geloescht) geben('dorf');
+  if (extraTeile > 6 && alleRaus && geloescht) geben('packesel');
+  if (extraTeile === 0 && alleRaus && geloescht) z.dorf++;
+  if (z.dorf >= abzeichenDaten('dorf').anzahl) geben('dorf');
 
   // Abzeichen mit Stufen
   stufeNachZahl('leistung', z.einsaetze);
@@ -610,7 +634,14 @@ function abzeichenAuswerten(einsatz, bericht) {
   stufeNachZahl('regelfest', z.serieRegel);
   stufeNachZahl('unverwundbar', z.serieLeben);
   stufeNachZahl('quickie', z.quickie);
-  if (alleRaus && feuerAus && bericht.pct >= 80 && EINSATZ_MEDAILLE[einsatz.lvl]) geben(EINSATZ_MEDAILLE[einsatz.lvl], GRAD_STUFE[einsatz.diff || 'm']);
+  const medaille = EINSATZ_MEDAILLE[einsatz.lvl];
+  if (alleRaus && feuerAus && bericht.pct >= 80 && medaille) {
+    const grad = einsatz.diff || 'm';
+    if (GRADE.indexOf(grad) > GRADE.indexOf(stand.em[einsatz.lvl])) stand.em[einsatz.lvl] = grad;
+    // Nur die höchste neu erreichte Stufe vergeben
+    const erreicht = GRADE.filter(stufe => { const { geschafft, alle } = medailleStand(medaille, stufe); return geschafft === alle }).pop();
+    if (erreicht) geben(medaille, GRAD_STUFE[erreicht])
+  }
 
   return neu
 }
@@ -643,7 +674,12 @@ const abzeichenTitel = (id, stufe) => abzeichenDaten(id).name + (stufe ? ' in ' 
 
 // Fortschritt eines offiziellen Abzeichens als kurzer Text.
 function abzeichenFortschritt(a, erreicht) {
-  if (a.schwer) return erreicht ? `${a.text} · nächste Stufe: ${erreicht.stufe === 'bronze' ? 'auf Mittel' : erreicht.stufe === 'silber' ? 'auf Schwer' : 'alle erreicht'}` : `${a.text} · Bronze auf Leicht, Silber auf Mittel, Gold auf Schwer`;
+  if (a.schwer) {
+    const grad = GRADE[erreicht ? GRADE.findIndex(stufe => GRAD_STUFE[stufe] === erreicht.stufe) + 1 : 0];
+    if (!grad) return `${a.text} · höchste Stufe erreicht`;
+    const { geschafft, alle } = medailleStand(a.id, grad);
+    return `${a.text}: ${geschafft} / ${alle} auf ${({ l: 'Leicht', m: 'Mittel', s: 'Schwer' })[grad]} bis ${METALLE[GRAD_STUFE[grad]].name}`
+  }
   const wert = abzeichenStand().z[STUFEN_ZAEHLER[a.id]] | 0,
     // Erreichte Stufen bleiben, auch wenn die Schwellen später angehoben wurden
     hat = erreicht ? STUFEN.indexOf(erreicht.stufe) : -1,
