@@ -165,7 +165,10 @@ function PRUEFE(key) {
       const merke = text => probleme[text] = (probleme[text] || 0) + 1;
       // Ein Kind ist in Wohnhäusern nur manchmal dabei (KIND_CHANCE)
       const ohneKind = (!daten.personen || daten.personen.some(person => person.k === 'child')) && !einsatz.persons.some(person => person.k === 'child');
-      if (einsatz.persons.length !== soll - ohneKind) merke(`${einsatz.persons.length} statt ${soll} Personen (Brand: ${einsatz.fireRoom})`);
+      // Die Personen nur für Schwer sind nicht immer dabei (DRITTE_CHANCE)
+      const nurSchwer = grad !== 's' ? 0 : daten.personen ? daten.personen.filter(person => person.schwer).length : 1,
+        fehlen = soll - ohneKind - einsatz.persons.length;
+      if (fehlen && fehlen !== nurSchwer) merke(`${einsatz.persons.length} statt ${soll} Personen (Brand: ${einsatz.fireRoom})`);
       const orte = new Set();
       einsatz.persons.forEach(person => {
         if (orte.has(person.i)) merke('zwei Personen auf ' + xy(person.i));

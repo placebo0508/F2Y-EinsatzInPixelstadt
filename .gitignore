@@ -3,3 +3,6 @@ t-main/
 .DS_Store
 Thumbs.db
 !app/app-bauen.py
+!werkzeuge/editor-server.py
+# Im Level-Editor gebaute Level, bis sie ins Spiel übernommen werden
+werkzeuge/eigene-level/

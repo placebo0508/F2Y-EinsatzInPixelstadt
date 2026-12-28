@@ -1,0 +1,84 @@
+/* F2Y – Level-Editor: Aussehen (nur Entwicklung, für PC und Maus) */
+:root {
+  --grund: #1d1330;
+  --feld: #2a1d44;
+  --feld2: #3a2a5e;
+  --schrift: #fbf6ff;
+  --leise: #c4b6de;
+  --rot: #ff6b4a;
+  --gelb: #ffd800;
+  --dunkel: #0e0a18;
+  color-scheme: dark
+}
+* { box-sizing: border-box; min-width: 0 }
+html, body { height: 100%; margin: 0 }
+body { display: flex; flex-direction: column; background: var(--grund); color: var(--schrift); font: 14px/1.4 system-ui, sans-serif; overflow: hidden }
+button, input, select, textarea { font: inherit; color: inherit }
+button { background: var(--feld2); border: 1px solid #5a4488; border-radius: 4px; padding: 5px 11px; cursor: pointer }
+button:hover { background: #4a3676 }
+button:disabled { opacity: .4; cursor: default }
+button.haupt { background: var(--gelb); border-color: var(--gelb); color: var(--dunkel); font-weight: 600 }
+button.haupt:hover { background: #ffe860 }
+button.an { background: var(--gelb); border-color: var(--gelb); color: var(--dunkel) }
+:focus-visible { outline: 2px solid var(--gelb); outline-offset: 1px }
+input, select, textarea { background: var(--dunkel); border: 1px solid #5a4488; border-radius: 4px; padding: 5px 7px; width: 100% }
+input[type=checkbox] { width: auto; margin: 0 }
+input[type=range] { padding: 0; accent-color: var(--gelb) }
+textarea { resize: vertical; min-height: 60px }
+header { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--dunkel) }
+header .marke { margin-right: 10px }
+.trenner { width: 1px; height: 22px; background: #5a4488; margin: 0 4px }
+.luecke { flex: 1 }
+#levelName { margin-left: 10px; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+main { flex: 1; display: flex; min-height: 0 }
+aside { background: var(--feld); overflow-y: auto; padding: 12px; flex: none }
+#links { width: 316px; display: flex; flex-direction: column; padding: 0 }
+#rechts { width: 256px }
+#reiter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px; background: var(--dunkel) }
+#werkzeug { padding: 12px; overflow-y: auto; flex: 1 }
+#mitte { flex: 1; display: grid; place-items: center; overflow: hidden; background: #2c6e38 }
+#plan { image-rendering: pixelated; touch-action: none; cursor: crosshair }
+h2 { font-size: 15px; margin: 0 0 8px }
+h3 { font-size: 13px; margin: 16px 0 6px; color: var(--leise) }
+p { margin: 0 0 8px }
+.klein { color: var(--leise); font-size: 13px }
+.reihe { display: flex; gap: 6px; align-items: center; margin-bottom: 6px }
+.reihe > button { flex: 1 }
+.gitter2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px }
+label.feld { display: block; margin-bottom: 9px }
+label.feld > span { display: block; color: var(--leise); font-size: 13px; margin-bottom: 2px }
+label.haken { display: flex; gap: 7px; align-items: center; margin-bottom: 7px }
+.moebel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px }
+.moebel button { height: 58px; padding: 3px; display: grid; place-items: center }
+.moebel canvas, .boeden canvas { image-rendering: pixelated; max-width: 100%; max-height: 100% }
+.boeden { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 8px }
+.boeden button { padding: 2px; height: 40px }
+.boeden canvas { width: 100%; height: 100% }
+.karte { border: 1px solid #5a4488; border-radius: 6px; padding: 8px; margin-bottom: 8px; cursor: pointer }
+.karte.an { border-color: var(--gelb); background: var(--feld2); cursor: default }
+.karte .kopf { display: flex; align-items: center; gap: 8px }
+.karte .kopf b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.karte .inhalt { margin-top: 8px }
+.karte canvas { image-rendering: pixelated; width: 24px; height: 24px; flex: none }
+.farbe { width: 14px; height: 14px; border-radius: 3px; flex: none }
+footer { background: var(--dunkel); padding: 6px 12px; height: 118px; overflow-y: auto; flex: none }
+#status { color: var(--leise); margin-bottom: 4px }
+.meldung { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 2px 4px }
+.meldung.fehler::before { content: 'Fehler: '; color: var(--rot); font-weight: 600 }
+.meldung.hinweis::before { content: 'Hinweis: '; color: var(--gelb); font-weight: 600 }
+.gut { color: #7ae08a }
+dialog { background: var(--feld); color: inherit; border: 1px solid #5a4488; border-radius: 8px; padding: 18px; width: 520px; max-width: 92vw; max-height: 84vh }
+dialog::backdrop { background: rgba(0, 0, 0, .6) }
+dialog .liste { max-height: 44vh; overflow-y: auto; margin-bottom: 10px }
+dialog .liste button { display: block; width: 100%; text-align: left; margin-bottom: 4px }
+dialog .fuss { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px }
+table { width: 100%; border-collapse: collapse }
+td, th { text-align: left; padding: 4px 6px; border-bottom: 1px solid #5a4488 }
+/* Das Spiel läuft immer mit, ist aber nur beim Probespielen zu sehen */
+#spielbox { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--dunkel); visibility: hidden; pointer-events: none }
+#spielbox.an { visibility: visible; pointer-events: auto }
+#spielbox .leiste { display: flex; gap: 8px; align-items: center; padding: 8px 12px }
+#spielbox .leiste b { flex: 1 }
+.buehne { flex: 1; display: grid; place-items: center; min-height: 0 }
+#spiel { border: 0; width: 100%; height: 100% }
+#spielbox.handy #spiel { width: 375px; height: 667px; max-height: 100% }

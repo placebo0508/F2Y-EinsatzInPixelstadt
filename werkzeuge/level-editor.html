@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>F2Y Level-Editor</title>
+<link rel="stylesheet" href="level-editor.css">
+</head>
+<body>
+<header>
+  <b class="marke">F2Y Level-Editor</b>
+  <button id="bNeu">Neu</button>
+  <button id="bOeffnen">Öffnen</button>
+  <button id="bSpeichern" class="haupt">Speichern</button>
+  <span class="trenner"></span>
+  <button id="bZurueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">↶</button>
+  <button id="bVor" title="Wiederholen (Strg+Y)" aria-label="Wiederholen">↷</button>
+  <span id="levelName"></span>
+  <span class="luecke"></span>
+  <button id="bPruefen">Prüfen</button>
+  <button id="bMessen">Messen</button>
+  <button id="bSpielen" class="haupt">Spielen</button>
+</header>
+<main>
+  <aside id="links">
+    <nav id="reiter"></nav>
+    <div id="werkzeug"></div>
+  </aside>
+  <section id="mitte"><canvas id="plan"></canvas></section>
+  <aside id="rechts"></aside>
+</main>
+<footer>
+  <div id="status"></div>
+  <div id="meldungen"></div>
+</footer>
+
+<dialog id="fenster"></dialog>
+<div id="spielbox">
+  <div class="leiste">
+    <b>Probespielen</b>
+    <button id="bGroesse">Handy-Größe</button>
+    <button id="bNochmal">Neu starten</button>
+    <button id="bSpielZu" class="haupt">Zurück zum Editor</button>
+  </div>
+  <div class="buehne"><iframe id="spiel" title="Spiel"></iframe></div>
+</div>
+<script src="level-editor.js"></script>
+</body>
+</html>

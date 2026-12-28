@@ -4,6 +4,19 @@ Ein Einsatz ist eine Datei `js/einsaetze/<key>.js` mit `LEVELS.<key> = {…}`: n
 Die Feldbeschreibung steht im Kopf von `js/einsaetze/efh.js`. Gute Vorbilder: `werkstatt.js` (Halle, Rolltor,
 Texte je Brandraum), `mfh2.js` (Wohnungen, Treppenraum), `keller.js` (verwinkelt), `gaststaette.js` (viele Möbel).
 
+## Level-Editor
+Doppelklick auf `level-editor-starten.bat` im Projektordner öffnet den Editor im Browser (http://127.0.0.1:8770, braucht Python).
+Das Fenster der Startdatei bleibt offen, solange gebaut wird.
+- **Dateien:** `level-editor.html/.css/.js` (Oberfläche), `editor-spiel.js` (Verbindung zum mitlaufenden Spiel), `editor-server.py` (Speichern).
+- **Speichern** schreibt nach `werkzeuge/eigene-level/<key>.js`. Der Ordner steht in `.gitignore`, die Level gibt es also nur auf diesem Rechner.
+- **Messen** vergleicht mit dem Schnitt aller Level (`VERGLEICH` in `level-editor.js`). Nach Änderungen an der Schwierigkeit neu messen und dort eintragen.
+- Vom Brandraum abhängige Texte und Plätze kann der Editor nicht bearbeiten. Beim Kopieren solcher Level vereinfacht er sie und sagt das.
+
+Ein fertiges Level ins Spiel übernehmen:
+1. Datei nach `js/einsaetze/` verschieben und in `index.html` als `<script>` eintragen.
+2. In `EINSATZPOOL` (`js/dienstgrade.js`) einem Dienstgrad und in `EINSATZ_KATEGORIEN` (`js/abzeichen.js`) einer Kategorie zuordnen.
+3. Bei Bedarf Texte oder Plätze von Hand vom Brandraum abhängig machen.
+
 ## Regeln
 - Größe 14 breit × 14–18 hoch ist ideal (Handy hochkant). Höchstens 16 × 20.
 - Kachel = 1 m. Trupp geht zu zweit hintereinander und zieht Schlauch: Gänge 1–2 Felder, keine Labyrinthe.
