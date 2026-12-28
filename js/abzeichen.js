@@ -622,7 +622,7 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (abz.letztesLoch && !einsatz.pen.sich) geben('letztesloch');
   if (abz.nassGeschafft) geben('nassgeschwitzt');
   if (einsatz.persons.length && einsatz.persons.every(person => person.st === 'out' && Math.round(person.hp / 5) === 0)) geben('bestatter');
-  if (einsatz.pen.may) geben('schutzengel');
+  if (einsatz.pen.may && !(einsatz.aufgegeben && !einsatz.may)) geben('schutzengel');
   if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) z.quickie++;
   if (bericht.rank >= DIENSTGRADE.findIndex(grad => grad[0] === 'Hauptbrandmeister')) geben('mehrnicht');
   // Obermufti: beim Aufstieg zum Stadtbrandinspektor

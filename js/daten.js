@@ -10,6 +10,7 @@
           Brandschutzbudget, Gerätehaus
    DIFF   Schwierigkeitsgrade: rate = Punkte je 1 € (z. B. 10 = 1 € je 10 Punkte), start = Startbudget,
           np = Anzahl Vermisste höchstens, absage = Kosten in €, wenn ein Alarm nicht angenommen wird, hpf = Faktor für den Gesundheitsverlust von Personen im Rauch,
+          ohnmacht = so viel verlieren Bewusstlose jede Runde auch ohne Rauch (500 = 100 %),
           fenster = Runden mit Hitze ab FENSTER_HITZE, bis ein Fenster platzt,
           warn = Hinweise des Truppmanns (Rollover, Gasflasche, Lüfter ohne Abluft) – nur auf Leicht.
           Die Bausubstanz (Türen) steht je Grad in TUER_WERTE (regeln.js).
@@ -61,6 +62,7 @@ const DIFF = {
     absage: 150,
     np: 2,
     hpf: 1,
+    ohnmacht: 0,
     fenster: 9,
     warn: true
   },
@@ -73,6 +75,7 @@ const DIFF = {
     absage: 150,
     np: 2,
     hpf: 1.5,
+    ohnmacht: 2.5,
     fenster: 7,
     warn: false
   },
@@ -85,6 +88,7 @@ const DIFF = {
     absage: 100,
     np: 3,
     hpf: 1.75,
+    ohnmacht: 3.75,
     fenster: 6,
     warn: false
   }
@@ -173,8 +177,8 @@ const startBestand = () => ({
   rtrupp: 0
 });
 
-// Prüft, ob Ausrüstung gekauft werden muss (auf allen Graden, aber nicht im Zuschauen-Modus und nicht im Lehrgang).
-const mussKaufen = () => !ZUSTAND.watch && !UEBUNG.aktiv;
+// Prüft, ob Ausrüstung gekauft werden muss (auf allen Graden, aber nicht im Zuschauen-Modus, im Lehrgang und im freien Einsatz: Dort gibt es Leihgeräte).
+const mussKaufen = () => !ZUSTAND.watch && !UEBUNG.aktiv && !(ZUSTAND.m && ZUSTAND.m.frei);
 
 // Laufender Atemschutzlehrgang (uebung.js): {aktiv, nr, schritt, halt, …}
 let UEBUNG = {
@@ -337,14 +341,14 @@ const ITEMS = [
   ['rohr', 'Hohlstrahlrohr', 2, 1, 1, 'Pflicht. Sprühstoß kühlt Rauchgase, Sprühstrahl löscht – bis 3 Felder weit in freier Sichtlinie.'],
   ['funk', 'Funkgerät', 0, 1, 1, 'Pflicht. Lagemeldungen und Drucklüfter anfordern.'],
   ['halligan', 'Halligan-Tool', 7, 0, 1, 'Bricht abgeschlossene Türen auf. Die Tür ist danach kaputt. Ist es dahinter heiß, hält der Trupp sie erst noch zu.'],
-  ['vorhang', 'Rauchvorhang', 6, 0, 2, 'In eine Tür gesetzt, hält er leichten Rauch auf. Dichter Rauch sickert langsam durch wie bei einer geschlossenen Tür. Steht 3 Runden Feuer davor, brennt er durch und muss ersetzt werden.'],
+  ['vorhang', 'Rauchvorhang', 6, 0, 2, 'In eine Tür gesetzt, hält er leichten Rauch auf. Dichter Rauch sickert langsam durch wie bei einer geschlossenen Tür. Direktem Feuer hält er nicht lange stand und muss dann ersetzt werden.'],
   ['wbk', 'Wärmebildkamera', 2, 0, 1, 'Sieht durch Rauch, zeigt Personen und Glut. Akku 12 Runden – sparsam einschalten.'],
   ['lampe', 'Taschenlampe', .5, 0, 1, 'Mehr Sicht in leichtem Rauch.'],
   ['haube', 'Fluchthaube', 1, 0, Infinity, 'Schützt Gerettete vor Rauch, in sehr dichtem Rauch nur zum Teil. Gegen Hitze hilft sie nicht.'],
-  ['tuch', 'Tragetuch', 3, 0, 1, 'Tragen kostet 2 statt 3 AP pro Feld.'],
+  ['tuch', 'Tragetuch', 3, 0, 1, 'Macht das Tragen leichter: Jedes Feld kostet weniger AP.'],
   ['leine', 'Feuerwehrleine 30 m', 3, 0, 1, 'Am abgelegten Strahlrohr oder an einer Tür angeschlagen, sichert sie den Weg im Rauch bis 30 m. Lässt sich am Anschlagpunkt wieder einholen.'],
   ['loescher', 'Feuerlöscher (Schaum, 9 l)', 12, 0, 1, 'Löscht ohne Schlauch bis 2 Felder weit, 6 Mal pro Einsatz. Kühlt keine Rauchgase. Ohne Strahlrohr gilt weiter: Leine anschlagen.'],
-  ['luefter', 'Drucklüfter', 0, 0, 1, 'Steht vor der Haustür. Per Funk starten: drückt Rauch durch offene Fenster hinaus, wenn der Weg frei ist. Ohne Abluft drückt er ihn in andere Räume.'],
+  ['luefter', 'Drucklüfter', 0, 0, 1, 'Steht vor der Haustür. Per Funk starten: drückt Rauch durch offene Fenster hinaus, wenn der Weg frei ist. Ohne Abluft drückt er ihn in andere Räume. Erst starten, wenn das Feuer unter Kontrolle ist – sonst facht er es an.'],
   ['rtrupp', 'Atemschutzgeräte für Schlauchtrupp', 0, 0, 1, 'Der Schlauchtrupp steht damit neben der Haustür in Bereitschaft. Per Funk nachfordern, so oft du willst: Er löscht mit einem 2. Rohr oder bringt eine Person hinaus. Neu einsetzbar, sobald er zurück ist.']
 ];
 
@@ -358,6 +362,29 @@ const MAX_GEWICHT = 32;
 // Formatiert eine Zahl im deutschen Format, z. B. 16.067.
 // Rundet sie und nutzt toLocaleString mit 'de-DE'.
 const zahlDeutsch = zahl => Math.round(zahl).toLocaleString('de-DE');
+
+// So viele Felder löscht ein voller Feuerlöscher
+const LOESCHER_FUELLUNG = 6;
+
+/* ---------- Offener Alarm ----------
+   Die ausgeloste Lage wird mitgespeichert (SPIELSTAND.alarmLage), bis der Einsatz gewertet oder abgelehnt ist:
+   Neu laden oder zur Wache zurückgehen bringt dieselbe Lage wieder. */
+// Passt eine gespeicherte Lage noch zu Einsatz, Grad und Grundriss (der sich mit einem Update ändern kann)?
+function lagePasst(lage) {
+  const gleich = (a, b) => a.length === b.length && a.every(eintrag => b.includes(eintrag));
+  return !!lage && !!lage.doors && !!lage.wins && !!lage.heat && !!lage.gas && lage.lvl === LEVEL.key && lage.diff === schwierigkeitsKey() && Array.isArray(lage.glut) && lage.glut.length === KACHEL_ANZAHL &&
+    gleich(Object.keys(lage.doors), DOORS.map(String)) && gleich(Object.keys(lage.wins), WINS.map(String)) && gleich(Object.keys(lage.heat), Object.keys(RAUM_NAME)) &&
+    gleich(Object.keys(lage.gas), GASFLASCHEN.map(String))
+}
+
+// Liefert die Lage des offenen Alarms; ist keine passende gespeichert, wird sie neu ausgelost und gespeichert.
+function alarmLage() {
+  if (!lagePasst(SPIELSTAND.alarmLage)) {
+    SPIELSTAND.alarmLage = JSON.parse(JSON.stringify(makeMission(ZUSTAND.kit)));
+    saveStore()
+  }
+  return JSON.parse(JSON.stringify(SPIELSTAND.alarmLage))
+}
 
 /* ---------- Einsatz erzeugen ---------- */
 // Noch nicht gewertete Einsätze kommen so viel häufiger vor als bekannte
@@ -445,7 +472,7 @@ function makeMission(kit) {
     vUsed: 0,
     vBurnt: 0,
     // Feuerlöscher: verbleibende Löschvorgänge in diesem Einsatz
-    loescherRest: kit.loescher ? 6 : 0,
+    loescherRest: kit.loescher ? LOESCHER_FUELLUNG : 0,
     vSet: 0,
     puddle: {},
     fanBad: {},

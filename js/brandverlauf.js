@@ -287,6 +287,6 @@ function simInfo() {
   }).join('');
 
   return `${auswahl}<table class="simt"><tr><th>Raum</th><th>Hitze</th><th>Rauch</th><th>Luft</th><th></th></tr>${zeilen}</table>` +
-    `<p class="simh">Vereinfachtes Modell – zeigt Zusammenhänge, keine echten Zeiten. Rauchgasexplosion beim Öffnen eines Raums, der mindestens ${LUFTARM_AB} Runden geschlossen war, ab Hitze ${BRAND.bd}, Rollover ab ${ROLLOVER_HITZE}, Flashover in belüfteten Brandräumen ab ${BRAND.fo}.</p>` +
+    `<p class="simh">Vereinfachtes Modell – zeigt Zusammenhänge, keine echten Zeiten. Öffnet jemand einen heißen Raum, der länger geschlossen war, droht eine Rauchgasexplosion. Bekommt das Feuer Luft, folgt auf den Rollover der Flashover.</p>` +
     `<details class="simlog"${einsatz.over?' open':''}><summary>Verlauf (${einsatz.log.length})</summary>${einsatz.log.map(eintrag=>`<p>${eintrag}</p>`).join('')}</details>`
 }

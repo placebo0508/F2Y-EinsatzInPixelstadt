@@ -338,6 +338,11 @@ h3 {
   font-size: 17px
 }
 
+.fazit {
+  margin: 6px 0 0;
+  padding-left: 18px
+}
+
 .radio>img.av {
   width: 44px;
   height: 44px;
@@ -971,15 +976,37 @@ h3 {
     font-size: 14px
   }
 
-  /* Lange Wörter der ersten Spalte nur im Notfall trennen; die Mittelspalte ist kleiner gesetzt */
-  .paper td:first-child {
-    hyphens: auto
+  /* Der Wert steht unter dem Titel statt in einer engen Mittelspalte: So bricht kein Wort mittendrin um */
+  .paper tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding: 6px 0;
+    border-bottom: 2px solid #e9dcbc
+  }
+
+  .paper td {
+    padding: 0;
+    border: 0
   }
 
   .paper td:nth-child(2) {
-    padding: 6px 6px;
-    font-size: 12px;
-    overflow-wrap: anywhere
+    grid-area: 2 / 1;
+    padding: 0;
+    font-size: 12px
+  }
+
+  .paper td:last-child {
+    grid-area: 1 / 2 / span 2
+  }
+
+  .paper tr.sum {
+    border-top: 3px solid #181018;
+    border-bottom: 0
+  }
+
+  .paper tr.sum td {
+    border: 0
   }
 
   .paper tr.sum td {
@@ -1872,6 +1899,23 @@ canvas.spange {
   border: 0;
   text-align: left;
   cursor: pointer
+}
+
+/* Sehr schmale Handys: lange Gerätenamen dürfen nicht unter den Minus-Knopf laufen */
+@media (max-width: 350px) {
+  #pack.handy .it b {
+    font-size: 13px
+  }
+
+  #pack.handy .it .info {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 5px
+  }
+
+  #pack.handy .it .info canvas {
+    width: 24px;
+    height: 24px
+  }
 }
 
 #pack.handy .it .info:focus-visible {

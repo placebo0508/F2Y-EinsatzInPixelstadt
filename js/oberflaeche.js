@@ -64,6 +64,10 @@ function fassadeZeichnen(kontext, kachel) {
   else if (feld.t === 'door') doorDraw(kontext, x, y, '', false, true)
 }
 
+// Unter diesem Zustand (in %) steht nur noch „kritisch“: Ob jemand gestorben ist, stellt erst der Arzt fest (Einsatzbericht).
+const ZUSTAND_KRITISCH = 10;
+const zustandText = person => person.hp / 5 < ZUSTAND_KRITISCH ? 'kritisch' : `${Math.round(person.hp / 5)} %`;
+
 // Prüft der Reihe nach Zuschaumodus, Auswahl, Erkundung, Außenbereich, Wand, Fenster, Tür, Person, Katze und Möbel.
 function infoZeileText() {
   const einsatz = ZUSTAND.m,
@@ -76,7 +80,7 @@ function infoZeileText() {
   if (!einsatz.seen[kachel] && !isOut(kachel) && !fassadeKachel(kachel)) return '<b>Unerkundet.</b> Hier warst du noch nicht.';
 
   const rauchText = !isOut(kachel) && smokeSpace(kachel) && einsatz.vis[kachel] ? ' · ' + RAUCH_STUFEN_TEXT[einsatz.smoke[kachel]] : '';
-  const feuerText = einsatz.fire[kachel] && einsatz.vis[kachel] ? ' · <b style="color:#ff7a4a">brennt</b>' : einsatz.glut[kachel] && einsatz.vis[kachel] ? ` · <b style="color:#ffb03a">Glutnest</b>, flammt in ${einsatz.glut[kachel] === 1 ? '1 Runde' : einsatz.glut[kachel] + ' Runden'} auf` : '';
+  const feuerText = einsatz.fire[kachel] && einsatz.vis[kachel] ? ' · <b style="color:#ff7a4a">brennt</b>' : einsatz.glut[kachel] && einsatz.vis[kachel] ? ` · <b style="color:#ffb03a">Glutnest</b>${einsatz.glut[kachel] === 1 ? ', glüht stark' : ''}` : '';
 
   if (isOut(kachel)) return feld.t === 'truck' ? '<b>Löschfahrzeug.</b> Die B-Leitung führt zum Verteiler vor dem Eingang.' : kachel === VERTEILER_KACHEL ? '<b>Verteiler.</b> Hier beginnt euer Schlauch – ab hier zählt die Länge.' : '<b>Straße.</b> Draußen ist die Luft frei.';
   if (feld.t === 'wall') return '<b>Wand.</b>';
@@ -99,7 +103,7 @@ function infoZeileText() {
   }
 
   const person = personAt(kachel);
-  if (person && (einsatz.vis[kachel] || person.st === 'follow')) return `<b>${person.k==='child'?'Kind'+(lebt(person)?'':', keine Lebenszeichen'):(person.n||'Person')+(!lebt(person)?', keine Lebenszeichen':person.st==='lying'?', bewusstlos':person.st==='crouch'?', ansprechbar':', folgt dem Trupp')}</b>${person.hood?' · mit Fluchthaube':''} · Zustand ${Math.round(person.hp/5)} %${rauchText}`;
+  if (person && (einsatz.vis[kachel] || person.st === 'follow')) return `<b>${person.k==='child'?'Kind':(person.n||'Person')+(!lebt(person)||person.st==='lying'?', bewusstlos':person.st==='crouch'?', ansprechbar':', folgt dem Trupp')}</b>${person.hood?' · mit Fluchthaube':''} · Zustand ${zustandText(person)}${rauchText}`;
   if (einsatz.cat && einsatz.cat.i === kachel && einsatz.cat.st === 'free' && einsatz.vis[kachel]) return einsatz.cat.erwaehnt ? `<b>${katzenName(einsatz.cat)}</b> · schwarze Katze, flink und verängstigt` : '<b>Katze</b> · schwarz, flink und verängstigt';
 
   const hund = tiereFolgen(einsatz).find(tier => tier.i === kachel);
@@ -136,9 +140,9 @@ function ui() {
   }
 
   const anzahlPersonen = einsatz.persons.length,
-    gerettet = einsatz.persons.filter(person => person.st === 'out' && lebt(person)).length,
-    tot = einsatz.persons.filter(person => person.st === 'out' && !lebt(person)).length;
-  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}${tot ? ` · ${tot} tot` : ''}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Schlauchtrupp</span><b>${einsatz.rt.st==='loeschen'&&einsatz.rt.gewartet?'wartet':({ready:'bereit',vor:'geht vor',loeschen:'löscht',in:'geht vor',carry:'rettet',home:'kommt zurück'})[einsatz.rt.st]}</b>`:''}`;
+    // Wie es den Übergebenen geht, stellt erst der Arzt fest: Das steht im Bericht
+    gerettet = einsatz.persons.filter(person => person.st === 'out').length;
+  $('kv').innerHTML = `<span>Runde</span><b>${einsatz.round}</b><span>Schlauch</span><b>${einsatz.nozzle?hoseLen()+' / '+einsatz.maxHose+' m':'abgelegt'}</b><span>Gerettet</span><b>${gerettet} / ${anzahlPersonen}</b>${einsatz.cat&&einsatz.cat.ran?`<span>Katze</span><b>${({free:'entdeckt',carried:'dabei',out:'gerettet'})[einsatz.cat.st]}</b>`:''}${einsatz.kit.loescher?`<span>Feuerlöscher</span><b>${einsatz.loescherRest} / 6</b>`:''}${einsatz.kit.wbk?`<span>Wärmebild</span><b>${einsatz.wbk?'an':'aus'} · ${einsatz.bat} R</b>`:''}${einsatz.rt?`<span>Schlauchtrupp</span><b>${einsatz.rt.st==='loeschen'&&einsatz.rt.gewartet?'wartet':({ready:'bereit',vor:'geht vor',loeschen:'löscht',in:'geht vor',carry:'rettet',home:'kommt zurück'})[einsatz.rt.st]}</b>`:''}`;
   $('pips').innerHTML = Array.from({
     length: 9
   }, (_, stelle) => `<i class="${stelle<einsatz.ap?'on':''}"></i>`).join('');
@@ -986,6 +990,43 @@ const TOT_GEBORGEN_PUNKTE = 300,
   // Abzug je Raum, den der Trupp kontaminiert hat
   KONT_PUNKTE = 300;
 
+// Höchstens so viele Punkte nennt der Einsatzleiter im Bericht
+const FAZIT_PUNKTE = 3;
+
+// Was der Einsatzleiter anspricht: das Beste zuerst, dann das Wichtigste, das schiefging, jeweils ein kurzer Satz.
+function fazitPunkte({ einsatz, gerettete, totGeborgen, imHaus, feuerAus, nurGlut, kontRaeume }) {
+  const alleDa = !imHaus.length && !totGeborgen && gerettete.length > 0,
+    zustand = gerettete.reduce((summe, person) => summe + person.hp, 0) / Math.max(1, gerettete.length) / 5,
+    zuSpaet = (einsatz.red || []).some(druck => druck != null),
+    notfall = einsatz.notfall || (einsatz.pen.sich ? 'Luft leer' : ''),
+    selbst = einsatzAbz(einsatz).geloescht | 0,
+    selbstGeloescht = selbst > 0 && selbst >= (einsatz.rtGeloescht | 0),
+    gut = [
+      [alleDa, zustand >= 80 ? 'Alle in gutem Zustand herausgeholt.' : 'Alle lebend herausgeholt.'],
+      [feuerAus && selbstGeloescht && !notfall && !einsatz.pen.durch && !Object.keys(einsatz.fo || {}).length, 'Feuer sauber gelöscht.'],
+      [feuerAus && isOut(einsatz.tf) && !zuSpaet && !notfall && !einsatz.pen.mayLuft, 'Luft gut eingeteilt.'],
+      [feuerAus && alleDa && !notfall && !kontRaeume.length, 'Rauch gut im Griff.']
+    ],
+    schlecht = [
+      [notfall, `Ursache des Notfalls: ${notfall}.`],
+      [imHaus.length, imHaus.length === 1 ? 'Eine Person ist noch im Haus.' : `${imHaus.length} Personen sind noch im Haus.`],
+      [totGeborgen, totGeborgen === 1 ? 'Für eine Person kam die Hilfe zu spät.' : `Für ${totGeborgen} Personen kam die Hilfe zu spät.`],
+      [gerettete.some(person => person.hp / 5 < ZUSTAND_KRITISCH), 'Rettung im allerletzten Moment.'],
+      [!feuerAus, nurGlut ? 'Glutnester nicht nachgelöscht.' : 'Das Feuer brennt noch.'],
+      [einsatz.pen.durch, 'Heiße Tür ohne Kühlen geöffnet.'],
+      [zuSpaet, 'Zu spät umgekehrt.'],
+      [einsatz.pen.feuer, 'Am Feuer vorbeigegangen.'],
+      [einsatz.pen.regel, 'Im Rauch zu weit weg vom Strahlrohr.'],
+      [kontRaeume.length, 'Rauch in saubere Räume gelassen.'],
+      [einsatz.pen.wasser, 'Wasser verschwendet.'],
+      [einsatz.pen.halligan, 'Offene Tür aufgebrochen.']
+    ],
+    texte = liste => liste.filter(([gilt]) => gilt).map(([, text]) => text),
+    lob = texte(gut),
+    kritik = texte(schlecht);
+  return [...lob.slice(0, 1), ...kritik, ...lob.slice(1)].slice(0, FAZIT_PUNKTE)
+}
+
 function score() {
   const einsatz = ZUSTAND.m,
     zeilen = [],
@@ -1036,8 +1077,8 @@ function score() {
   if (einsatz.pen.halligan) eintragen('Unnötig aufgebrochen', `${einsatz.pen.halligan}×`, -50 * einsatz.pen.halligan);
   if (einsatz.pen.durch) eintragen('Rauchgasexplosion ausgelöst', `${einsatz.pen.durch}×`, -300 * einsatz.pen.durch);
   if (einsatz.pen.sich) eintragen('Sicherheitstrupp musste retten', '', -1000);
-  if (einsatz.pen.mayLuft) eintragen('Grundsatz: Luft reichte nicht für den Rückweg', 'Mayday – der Sicherheitstrupp musste euch holen', -MAYDAY_LUFT_PUNKTE * einsatz.pen.mayLuft);
-  if ((einsatz.pen.may | 0) > (einsatz.pen.mayLuft | 0)) eintragen('Mayday: Sicherheitstrupp hat euch geholt', 'eingeschlossen, richtig gefunkt', 0);
+  if (einsatz.pen.mayLuft) eintragen('Grundsatz: Luft reichte nicht für den Rückweg', 'der Sicherheitstrupp musste euch holen', -MAYDAY_LUFT_PUNKTE * einsatz.pen.mayLuft);
+  if ((einsatz.pen.may | 0) > (einsatz.pen.mayLuft | 0)) eintragen('Sicherheitstrupp hat euch geholt', einsatz.may ? 'eingeschlossen, richtig gefunkt' : 'eingeschlossen', 0);
   if (einsatz.notfall && !einsatz.pen.sich) eintragen('Atemschutznotfall: Sicherheitstrupp hat euch geholt', einsatz.notfall, -1000);
   // Kontamination: Räume, in die durch den Trupp (offene Tür oder Lüfter) dichter Rauch gezogen ist
   const kontRaeume = Object.values(einsatz.kontRaum || {}),
@@ -1066,7 +1107,10 @@ function score() {
   const rechnung = [
     ['Wasserschaden', einsatz.pen.wasser, 'Sprühstöße', 30],
     ['Unnötig aufgebrochene Türen', einsatz.pen.halligan, 'Türen', 80]
-  ].filter(posten => posten[1] > 0).map(([titel, anzahl, einheit, preis]) => [titel, `${anzahl} ${einheit} × ${preis} €`, anzahl * preis]);
+  ].filter(posten => posten[1] > 0).map(([titel, anzahl, einheit, preis]) => ['Schaden: ' + titel, `${anzahl} ${einheit} × ${preis} €`, anzahl * preis]);
+  // Aufgegeben, ohne jemanden herauszubringen, obwohl es brennt und noch jemand drin ist: Die Nachbarwache muss anfahren
+  const imStich = !!einsatz.aufgegeben && !feuerAus && !draussen.length && imHaus.length > 0;
+  if (imStich) rechnung.push(['Einsatz aufgegeben', 'Nachbarwache übernimmt', schwierigkeit.absage]);
   // Freie Einsätze (selbst gewählt) bringen und kosten nichts
   const geld = schwierigkeit.rate && !einsatz.frei ? {
     earn: Math.floor(gesamt / schwierigkeit.rate),
@@ -1087,6 +1131,8 @@ function score() {
     imHaus: imHaus.length,
     lebend: gerettete.length,
     mayLuft: !!einsatz.pen.mayLuft,
+    imStich,
+    punkte: fazitPunkte({ einsatz, gerettete, totGeborgen, imHaus, feuerAus, nurGlut, kontRaeume }),
     notfall: einsatz.notfall || (einsatz.pen.sich ? 'Luft leer' : null),
     hoods: einsatz.hoodUsed,
     // Nur durchgebrannte Rauchvorhänge werden ersetzt
@@ -1128,7 +1174,7 @@ function endMission() {
   if (bericht.frei && !bericht.watch) bestwertEintragen(einsatz, bericht);
   else if (!bericht.watch) {
     // Der Alarm ist abgearbeitet, der nächste wird neu gezogen
-    SPIELSTAND.alarm = null;
+    SPIELSTAND.alarm = SPIELSTAND.alarmLage = null;
     // Laufbahn: höchstens eine Stufe befördern, nie zurückstufen
     const laufbahn = laufbahnWerten({
       rank: SPIELSTAND.rank,
@@ -1192,8 +1238,9 @@ function renderReport() {
   const bericht = ZUSTAND.rep;
   if (!bericht) return;
 
-  const fazit = bericht.watch ? 'So sieht ein Einsatz aus. Schaut genau hin, gleich seid ihr dran.' : bericht.notfall ? 'Atemschutznotfall! Gut, dass der Sicherheitstrupp bereitstand. Atemschutz ist kein Spiel – das arbeiten wir auf der Wache gründlich auf.' : bericht.mayLuft ? 'Eure Luft hat nicht für den Rückweg gereicht, der Sicherheitstrupp musste euch holen. Den Restdruck behältst du als Truppführer im Blick – das besprechen wir auf der Wache.' : bericht.pct >= 80 ? 'Saubere Arbeit, Trupp! So stelle ich mir einen Innenangriff vor.' : bericht.pct >= 55 ? 'Ordentlich gemacht. Ein paar Punkte besprechen wir noch auf der Wache.' : 'Das war knapp. Nachbesprechung auf der Wache – das üben wir noch.';
-  $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p></div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} Runden · ${bericht.hose} m Schlauch verlegt${bericht.notfall&&!bericht.watch?' · Atemschutznotfall':bericht.fail?' · Sicherheitstrupp':''}</p><table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${bericht.watch?'':laufbahnBerichtHtml(bericht)}${!bericht.watch&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>Schaden: ${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}${bericht.money.notfall?`<tr>${bericht.notfall===EXPLOSION?'<td>Rauchgasexplosion: Versicherungsselbstbeteiligung</td><td>80 % des Budgets</td>':`<td>Atemschutznotfall: Klinik und Ersatzausrüstung</td><td>25 % des Budgets, mind. ${NOTFALL_BUDGET_MIN} €</td>`}<td class="n">−${zahlDeutsch(bericht.money.notfall)}&nbsp;€</td></tr>`:''}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (durchgebrannt)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}${bericht.frei?'<p class="meta">Freier Einsatz: zählt nicht für Laufbahn, Budget und Abzeichen.</p>':''}${abzeichenBerichtHtml(bericht.abzeichenNeu)}`;
+  const fazit = bericht.watch ? 'So sieht ein Einsatz aus. Schaut genau hin, gleich seid ihr dran.' : bericht.notfall ? 'Atemschutznotfall! Gut, dass der Sicherheitstrupp bereitstand.' : bericht.mayLuft ? 'Eure Luft hat nicht für den Rückweg gereicht, der Sicherheitstrupp musste euch holen.' : bericht.imStich ? 'Ihr habt abgebrochen, die Nachbarwache musste übernehmen.' : bericht.pct >= 80 ? 'Saubere Arbeit, Trupp!' : bericht.pct >= 55 ? 'Ordentlich gemacht.' : 'Das üben wir noch.',
+    punkteHtml = bericht.watch || !(bericht.punkte || []).length ? '' : `<ul class="fazit">${bericht.punkte.map(punkt => `<li>${punkt}</li>`).join('')}</ul>`;
+  $('paper').innerHTML = `<h2>Einsatzbericht</h2><div class="lgm"><img src="img/el.webp" alt="Einsatzleiter"><div class="bub"><p><b>Einsatzleiter</b></p><p>${fazit}</p>${punkteHtml}</div></div><p class="meta">${bericht.watch?'Computer-Trupp':htmlSicher(truppfuehrerWort()+(SPIELSTAND.prof.name?' '+SPIELSTAND.prof.name:''))}${!bericht.watch&&SPIELSTAND.prof.ff?' · '+htmlSicher(SPIELSTAND.prof.ff):''}<br>${LEVEL.name} · ${bericht.rounds} ${bericht.rounds === 1 ? 'Runde' : 'Runden'} · ${bericht.hose} m Schlauch verlegt${bericht.notfall&&!bericht.watch?' · Atemschutznotfall':bericht.fail?' · Sicherheitstrupp':''}</p><table>${(bericht.watch?bericht.rows.filter(zeile=>zeile[1]!==""&&zeile[1]!=null&&!/^(Bonus|Luftwertung|Versto)/.test(zeile[0])).map(([titel,wert])=>[titel,wert,0]):bericht.rows).map(([titel,wert,punkte])=>`<tr><td>${titel}</td><td>${wert}</td><td class="${punkte>0?'p':punkte<0?'n':''}">${punkte?(punkte>0?'+':'−')+zahlDeutsch(Math.abs(punkte)):''}</td></tr>`).join('')}${bericht.watch?'':`<tr class="sum"><td>Punkte</td><td></td><td>${zahlDeutsch(bericht.total)} (${bericht.pct} %)</td></tr>`}</table>${bericht.watch?'':laufbahnBerichtHtml(bericht)}${!bericht.watch&&bericht.money?`<h3>Brandschutzbudget</h3><table><tr><td>Budget vorher</td><td></td><td>${zahlDeutsch(bericht.money.before)}&nbsp;€</td></tr><tr><td>Punkte umgetauscht</td><td>${zahlDeutsch(bericht.total)} Punkte, 1 € je ${bericht.money.rate}</td><td class="p">+${zahlDeutsch(bericht.money.earn)}&nbsp;€</td></tr>${bericht.money.bill.map(([titel,wert,betrag])=>`<tr><td>${titel}</td><td>${wert}</td><td class="n">−${zahlDeutsch(betrag)}&nbsp;€</td></tr>`).join('')}${bericht.money.notfall?`<tr>${bericht.notfall===EXPLOSION?'<td>Rauchgasexplosion: Versicherungsselbstbeteiligung</td><td>80 % des Budgets</td>':`<td>Atemschutznotfall: Klinik und Ersatzausrüstung</td><td>25 % des Budgets, mind. ${NOTFALL_BUDGET_MIN} €</td>`}<td class="n">−${zahlDeutsch(bericht.money.notfall)}&nbsp;€</td></tr>`:''}<tr class="sum"><td>Budget jetzt</td><td></td><td>${zahlDeutsch(bericht.money.after)}&nbsp;€</td></tr></table>${bericht.hoods||bericht.curtains?`<p class="meta">Ausgetauscht: ${[bericht.curtains?bericht.curtains+(bericht.curtains>1?' Rauchvorhänge':' Rauchvorhang')+' (durchgebrannt)':'',bericht.hoods?bericht.hoods+' Fluchthaube'+(bericht.hoods>1?'n':''):''].filter(Boolean).join(', ')}</p>`:''}`:''}${bericht.watch?'<p class="meta">Nur zugeschaut: keine Punkte, keine Boni, kein Dienstgrad.</p>':''}${bericht.frei?'<p class="meta">Freier Einsatz: zählt nicht für Laufbahn, Budget und Abzeichen.</p>':''}${abzeichenBerichtHtml(bericht.abzeichenNeu)}`;
   abzeichenBerichtMalen(bericht.abzeichenNeu);
   // Dienstgrad-Tafel (Abzeichen, Name, Übersicht) nur bei einer Beförderung; der Hinweis auf einen Bestwert (nb) bleibt immer
   const laufbahn = bericht.lauf || {},
@@ -1414,7 +1461,7 @@ function packListeHandy(ausruestung, vorhanden, gewicht, kaufenMoeglich) {
     const rechts = imBestand || !kaufenMoeglich ?
       `<div class="q"><button data-d="${geraet}" ${anzahl <= minimum ? 'disabled' : ''} aria-label="${titel}: weniger">−</button><span>${anzahl}${kaufenMoeglich ? '/' + imBestand : ''}</span>${plus}</div>` :
       `<button class="b c buy${zuTeuer ? ' poor' : ''}" data-buy="${geraet}"${zuTeuer ? ' disabled' : ''} aria-label="${titel} kaufen, ${preis}">${preis}</button>`;
-    return `<div class="it"><button class="info" data-info="${geraet}" aria-expanded="${offen}"><canvas class="ic" width="16" height="16" data-ic="${geraet}"></canvas><span><b>${titel}</b><span class="u">${einheit}<i class="frage">?</i></span></span></button>${rechts}${offen ? `<div class="txt">${beschreibung}${geraet === 'haube' && kaufenMoeglich ? ' Wird beim Einsatz verbraucht.' : ''}</div>` : ''}</div>`
+    return `<div class="it"><button class="info" data-info="${geraet}" aria-expanded="${offen}"><canvas class="ic" width="16" height="16" data-ic="${geraet}"></canvas><span><b>${titel.replace('Wärmebild', 'Wärmebild\u00AD')}</b><span class="u">${einheit}<i class="frage">?</i></span></span></button>${rechts}${offen ? `<div class="txt">${beschreibung}${geraet === 'haube' && kaufenMoeglich ? ' Wird beim Einsatz verbraucht.' : ''}</div>` : ''}</div>`
   };
   const teile = ITEMS.filter(([geraet]) => geraet !== 'rohr' && geraet !== 'funk'),
     kaufen = teile.filter(([geraet]) => !packVorhanden.includes(geraet)).sort((a, b) => PREISE[a[0]] - PREISE[b[0]]);
@@ -1433,8 +1480,9 @@ function renderPack() {
     schwierigkeit = schwierigkeitsDaten();
 
   packAnordnen(handy);
-  if (handy) $('kasse').innerHTML = kaufenMoeglich ? `<small style="color:var(--mut)">Brandschutzbudget</small><b>${zahlDeutsch(SPIELSTAND.cash)}&nbsp;€</b>` : '<div>Alle Geräte sind vorhanden.</div>';
-  else $('kasse').innerHTML = kaufenMoeglich ? `<div><small style="color:var(--mut)">Gerätehaus der ${schwierigkeit.w}</small><div>Geräte kaufen, dann packen</div></div><div style="text-align:right"><small style="color:var(--mut)">Brandschutzbudget</small><br><b>${zahlDeutsch(SPIELSTAND.cash)}&nbsp;€</b></div>` : `<div><small style="color:var(--mut)">Gerätehaus der ${schwierigkeit.w}</small><div>Alle Geräte sind vorhanden.</div></div>`;
+  const alleDa = einsatz.frei ? 'Leihgeräte: Alles steht bereit.' : 'Alle Geräte sind vorhanden.';
+  if (handy) $('kasse').innerHTML = kaufenMoeglich ? `<small style="color:var(--mut)">Brandschutzbudget</small><b>${zahlDeutsch(SPIELSTAND.cash)}&nbsp;€</b>` : `<div>${alleDa}</div>`;
+  else $('kasse').innerHTML = kaufenMoeglich ? `<div><small style="color:var(--mut)">Gerätehaus der ${schwierigkeit.w}</small><div>Geräte kaufen, dann packen</div></div><div style="text-align:right"><small style="color:var(--mut)">Brandschutzbudget</small><br><b>${zahlDeutsch(SPIELSTAND.cash)}&nbsp;€</b></div>` : `<div><small style="color:var(--mut)">Gerätehaus der ${schwierigkeit.w}</small><div>${alleDa}</div></div>`;
   // Nur die Alarmzeile: die Lagemeldung kommt erst beim Einsatzbeginn
   $('packH').textContent = einsatz.frei ? 'Freier Einsatz' : 'Gerätehaus';
   $('alz').innerHTML = `<small>Alarm ${einsatz.alarm.t} Uhr</small><b>${LEVEL.stich}</b><small>${einsatz.alarm.str} · ${einsatz.alarm.info}</small>`;

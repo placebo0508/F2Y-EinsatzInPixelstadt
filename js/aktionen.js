@@ -87,7 +87,7 @@ function search(moebel) {
     // Bewusstlose Erwachsene liegen danach neben dem Versteck und müssen getragen werden; Kinder gehen immer mit
     if (person.k !== 'child' && (!person.awake || person.hp < 250)) {
       person.st = 'lying';
-      say('tf', `${VERSTECK[moebelArt]} liegt eine Person, ${lebt(person) ? 'bewusstlos' : 'ohne Lebenszeichen'}! Der Trupp zieht sie heraus.`);
+      say('tf', `${VERSTECK[moebelArt]} liegt eine Person, bewusstlos! Der Trupp zieht sie heraus.`);
       GERAEUSCHE.ok();
       return
     }
@@ -321,7 +321,7 @@ function backdraft(raum, tuerKachel) {
   if (fluchtweg && vorDerTuer != null && fireSpace(vorDerTuer) && vorDerTuer !== einsatz.tf && vorDerTuer !== einsatz.tm) einsatz.fire[vorDerTuer] = 1;
   neuZeichnen();
 
-  say('warn', 'RAUCHGASEXPLOSION! Eine Feuerwalze schlägt aus der Tür und wirft den Trupp zurück (−15 bar).');
+  say('warn', 'RAUCHGASEXPLOSION! Eine Feuerwalze schlägt aus der Tür und wirft den Trupp zurück!');
   say('zf', 'Zugführer an alle: Rauchgasexplosion im Gebäude! Sicherheitstrupp bereithalten, Lage wird neu beurteilt.');
   GERAEUSCHE.boom();
   flashStage();
@@ -432,7 +432,7 @@ function openDoor(kachel) {
     tuer = einsatz.doors[kachel];
   if (tuer.st === 'locked') {
     tuer.known = 1;
-    say('tf', einsatz.kit.halligan ? 'Abgeschlossen! Das Halligan-Tool hilft.' : 'Abgeschlossen! Ohne Halligan-Tool bleibt nur Eintreten (4 AP).');
+    say('tf', einsatz.kit.halligan ? 'Abgeschlossen! Das Halligan-Tool hilft.' : 'Abgeschlossen! Ohne Halligan-Tool bleibt nur Eintreten.');
     return
   }
 
@@ -532,7 +532,7 @@ function extinguish(kachel, vomSchlauchtrupp) {
     einsatz.ext = einsatz.round;
     if (einsatz.fire[kachel] || einsatz.glut[kachel]) einsatzAbz(einsatz).geloescht++
   }
-  einsatz.glut[kachel] = einsatz.fire[kachel] && einsatz.brennt[kachel] > GLUT_AB ? GLUT_RUNDEN : 0;
+  einsatz.glut[kachel] = einsatz.fire[kachel] && einsatz.brennt[kachel] > GLUT_AB ? glutDauer() : 0;
   einsatz.fire[kachel] = 0;
   einsatz.brennt[kachel] = 0;
   einsatz.burnt[kachel] = 1;
@@ -828,7 +828,7 @@ function fanOff() {
 
 // Eine Person dem Rettungsdienst übergeben und melden; Lob gibt es nur, wenn sie noch lebt.
 function personGerettet(person) {
-  say('ff', !lebt(person) ? `${person.k === 'child' ? 'Das Kind' : 'Die Person'} ist beim Rettungsdienst, zeigt aber keine Lebenszeichen mehr. Ihr habt getan, was ihr konntet.` : person.k === 'child' && person.st === 'follow' ? 'Das Kind ist draußen und in Sicherheit!' : 'Person ist beim Rettungsdienst. Gut gemacht!');
+  say('ff', !lebt(person) ? `${person.k === 'child' ? 'Das Kind' : 'Die Person'} ist bewusstlos beim Rettungsdienst. Der Notarzt übernimmt.` : person.k === 'child' && person.st === 'follow' ? 'Das Kind ist draußen und in Sicherheit!' : 'Person ist beim Rettungsdienst. Gut gemacht!');
   if (lebt(person)) GERAEUSCHE.ok();
   person.st = 'out'
 }
@@ -853,10 +853,9 @@ function rescue() {
 
   if (!einsatz.allSaid && einsatz.persons.every(person => person.st === 'out') && !truppmannTraegtKatze(einsatz) && !tiereFolgen(einsatz).length && !brandAktiv(einsatz) && isOut(einsatz.tf)) {
     einsatz.allSaid = true;
-    const tote = einsatz.persons.filter(person => !lebt(person)).length,
-      tiereDrin = einsatz.tiere ? alleTiere(einsatz).filter(tier => tier.st !== 'out') : [];
-    if (tiereDrin.length && !tote) say('ff', `Feuer aus, alle Personen sind draußen. Drinnen ${tiereDrin.length > 1 ? 'sind' : 'ist'} noch ${namenListe(tiereDrin)}. Holt ihr ${tiereDrin.length > 1 ? 'sie' : 'das Tier'}, gibt es Bonuspunkte. Sonst: Einsatz beenden.`);
-    else say('ff', tote ? `Feuer aus, alle Personen sind draußen. Für ${tote === 1 ? 'eine' : tote} kam die Hilfe zu spät. Meldet euch ab: Einsatz beenden.` : 'Alle Ziele erreicht! Meldet euch ab: Einsatz beenden.')
+    const tiereDrin = einsatz.tiere ? alleTiere(einsatz).filter(tier => tier.st !== 'out') : [];
+    if (tiereDrin.length) say('ff', `Feuer aus, alle Personen sind draußen. Drinnen ${tiereDrin.length > 1 ? 'sind' : 'ist'} noch ${namenListe(tiereDrin)}. Holt ihr ${tiereDrin.length > 1 ? 'sie' : 'das Tier'}, gibt es Bonuspunkte. Sonst: Einsatz beenden.`);
+    else say('ff', 'Alle Ziele erreicht! Meldet euch ab: Einsatz beenden.')
   }
 }
 
@@ -881,8 +880,8 @@ function rueckwegLuftGenau(ohneRohr) {
     }
   } else {
     const rueckweg = dijkstra(einsatz.tf, kachel => isOut(kachel));
-    if (!rueckweg) return 0;
-    weg = rueckweg.path
+    // Versperrt nur eine geschlossene Tür den Weg, zählt der Weg durch sie hindurch
+    weg = rueckweg ? rueckweg.path : fluchtweg() || []
   }
   let apSumme = 0,
     luft = 0;
@@ -950,6 +949,7 @@ function luftProRunde() {
 /* Einsatzgrundsatz: Bei der Menschenrettung wird ein gefundenes Feuer bekämpft, man geht nicht daran vorbei.
    Verstoß: Am Rundenende ist ein Feuerfeld sichtbar und höchstens 3 Felder entfernt, und der Trupp hat in
    dieser Runde nicht gelöscht. Die erste solche Runde ist frei (Funkspruch „Feuer gefunden“), danach −100 je Runde.
+   Mit dem Strahlrohr in der Hand zählt nur Feuer, das der Strahl von hier aus auch erreicht.
    Ausnahmen: Person wird getragen oder geführt, Trupp eingeschlossen oder Mayday,
    und Feuer, das der nachgeforderte Schlauchtrupp übernommen hat (feuerUebernommen). */
 function fireRule() {
@@ -970,8 +970,11 @@ function fireRule() {
     return
   }
 
+  // Feuer in Sicht, aber der Strahl kommt noch nicht hin (z. B. erst den Schlauch nachziehen): kein Verstoß
+  if (einsatz.nozzle && !einsatz.fire.some((brennt, kachel) => zaehlt(brennt, kachel) && inReichweite(kachel))) return;
+
   einsatz.pen.feuer = (einsatz.pen.feuer | 0) + 1;
-  say('warn', 'Am Feuer vorbeigegangen – Verstoß gegen die Einsatzgrundsätze! (−100 Punkte je Runde)')
+  say('warn', 'Am Feuer vorbeigegangen – Verstoß gegen die Einsatzgrundsätze!')
 }
 
 // Die Runde beenden: Regelverstöße zählen, Luft verbrauchen, Welt weiterrechnen und die nächste Runde vorbereiten.
@@ -979,6 +982,8 @@ function fireRule() {
 function endRound() {
   const einsatz = ZUSTAND.m;
   if (bewegungLaeuft || einsatz.over) return;
+  // Eine offene Rückfrage „Wirklich abbrechen?“ gilt nur in ihrer Runde
+  einsatz.quitArm = null;
 
   if (offLine()) einsatz.pen.regel = (einsatz.pen.regel | 0) + 1;
   fireRule();
@@ -1058,17 +1063,18 @@ function breitensuche(von, istZiel, istFrei) {
      der Einsatz ist beendet und wird gewertet (truppGerettet).
      Eingeschlossen zu sein kostet nichts. Reichte die Luft nicht, war das ein Fehler des Truppführers:
      −MAYDAY_LUFT_PUNKTE, und der Einsatz zählt nicht für die Beförderung. Wer nicht funkt und ohne Luft liegen bleibt, hat einen Atemschutznotfall. */
-// Prüfen, ob der Trupp eingeschlossen ist.
-// Sucht per Breitensuche einen feuerfreien Weg nach draußen, bei dem Türen im Haus als passierbar gelten.
-function trapped() {
+// Der kürzeste feuerfreie Weg nach draußen (Breitensuche), bei dem Türen im Haus als passierbar gelten; null, wenn es keinen gibt.
+function fluchtweg() {
   const einsatz = ZUSTAND.m;
-  if (isOut(einsatz.tf)) return false;
 
   // Prüft, ob eine Kachel auf dem Weg nach draußen betreten werden darf.
   // Erlaubt draußen, sowie feuerfreie begehbare Kacheln und Türen im Haus.
   const passierbar = kachel => isOut(kachel) || (!einsatz.fire[kachel] && (walkable(kachel) || (MAP[kachel].t === 'door' && !MAP[kachel].haus)));
-  return !breitensuche(einsatz.tf, isOut, passierbar)
+  return breitensuche(einsatz.tf, isOut, passierbar)
 }
+
+// Prüfen, ob der Trupp eingeschlossen ist.
+const trapped = () => !isOut(ZUSTAND.m.tf) && !fluchtweg();
 
 // Durch die Flammen auf ein angrenzendes Feuerfeld gehen, wenn der Trupp eingeschlossen ist.
 // Macht den Schritt, berechnet den Luftverbrauch auf genau 10 bar und zieht getragenen und geführten Personen Gesundheit ab.
@@ -1194,6 +1200,27 @@ function truppGerettet() {
   einsatz.fol = [];
   alleTiere(einsatz).filter(tier => tier.st === 'follow' || tier.st === 'carried').forEach(tier => tier.st = 'out');
   say('zf', 'Sicherheitstrupp ist bei euch und bringt euch raus. Der Einsatz ist für euch beendet.');
+  endMission()
+}
+
+// Der Spieler beendet den Einsatz oder bricht ihn im Haus ab. Beim Abbruch zählt, wie der Trupp hinausgekommen wäre:
+//  - Luft reicht für den Rückweg nicht: wie ein Mayday wegen Luftmangel
+//  - gerade eingeschlossen: wie ein Mayday ohne Punktabzug
+//  - sonst zählt der Druck, mit dem er draußen angekommen wäre (unter 50 bar gibt es den üblichen Abzug)
+// Wer gerade getragen oder geführt wird, ist beim Abbruch nicht gerettet; deshalb zählt der Rückweg ohne Traglast.
+function einsatzAufgeben() {
+  const einsatz = ZUSTAND.m;
+  einsatz.aufgegeben = true;
+  if (UEBUNG.aktiv || isOut(einsatz.tf)) return endMission();
+
+  einsatz.carry = -1;
+  const durchLuft = !!einsatz.may && einsatz.may.grund === MAYDAY_LUFT,
+    eingeschlossen = !durchLuft && trapped(),
+    restDruck = Math.round(einsatz.air - rueckwegLuftGenau(true));
+  if (eingeschlossen || durchLuft || restDruck <= 0) {
+    einsatz.pen.may = (einsatz.pen.may | 0) + 1;
+    if (!eingeschlossen) einsatz.pen.mayLuft = (einsatz.pen.mayLuft | 0) + 1
+  } else if (restDruck < 50) restdruckMerken(restDruck);
   endMission()
 }
 
@@ -1370,7 +1397,9 @@ function autoLuftStopp(einsatz) {
 
 // Entscheidet, ob eine Meldung das automatische Laufen anhält.
 // Halten: Funde und Rufe (Truppführer), Gefahren (Warnungen). Luftwarnungen nur, wenn der Weg nicht nach draußen führt.
-// Nicht halten: Meldungen von Fahrzeugführer, Zugführer, Truppmann, Einsatzleiter und Nachbar.
+// Auch wenn Fahrzeugführer oder Truppmann melden, dass sich das Feuer den Weg freimacht (GEFAHR_FUNK), hält der Trupp an.
+// Nicht halten: ihre übrigen Meldungen und die von Zugführer, Einsatzleiter und Nachbar.
+const GEFAHR_FUNK = /durchgebrannt|geplatzt|Flashover/;
 function autoStopp(art, text) {
   const nachDraussen = !!AUTO_LAUF && isOut(AUTO_LAUF.path[AUTO_LAUF.path.length - 1]);
   // „Feuer gefunden im …“ hält das Ablöschen nicht an: Das Feuer ist ja gerade in Arbeit
@@ -1378,6 +1407,8 @@ function autoStopp(art, text) {
   if (art === 'tf') return /gefunden|Katze|Kind|ruft|weint|maunzt|nicht genug|reicht/i.test(text);
   if (art === 'warn') return !(nachDraussen && /55 bar/.test(text)) && !/Am Feuer vorbei/.test(text) && !(AUTO_LAUF && AUTO_LAUF.loeschen && /Glutnest/.test(text));
   if (art === 'asu') return !nachDraussen;
+  // Beim Ablöschen ist das Feuer schon in Arbeit: Dort unterbricht nur ein Flashover
+  if (art === 'ff' || art === 'tm') return AUTO_LAUF && AUTO_LAUF.loeschen ? /Flashover/.test(text) : GEFAHR_FUNK.test(text);
   return false
 }
 
@@ -1633,7 +1664,7 @@ function kachelAktionen() {
         gasflasche.h = 0;
         gasflasche.cool = 3;
         GERAEUSCHE.hiss();
-        say('tf', 'Gasflasche gekühlt. Sie bleibt ein paar Runden kalt.');
+        say('tf', 'Gasflasche gekühlt. Sie bleibt eine Weile kalt.');
         neuZeichnen()
       }, einsatz.nozzle ? '' : 'Erst das Strahlrohr nehmen'));
       knoepfe.push(aktionsKnopf('Gasflasche hinaustragen (schwer)', 4, 4, () => {
@@ -1671,7 +1702,8 @@ function kachelAktionen() {
 
       if (geschlossen) {
         knoepfe.push(aktionsKnopf('Tür prüfen', 1, 1, () => checkDoor(kachel)));
-        knoepfe.push(aktionsKnopf('Tür öffnen', 1, 1, () => openDoor(kachel)));
+        // Ist sie bekanntermaßen abgeschlossen, hilft nur noch Aufbrechen oder Eintreten
+        if (!(tuer.st === 'locked' && tuer.known)) knoepfe.push(aktionsKnopf('Tür öffnen', 1, 1, () => openDoor(kachel)));
         if (einsatz.kit.halligan) knoepfe.push(aktionsKnopf('Aufbrechen mit Halligan', 2, 3, () => halligan(kachel)));
         else if (tuer.st === 'locked' && tuer.known) knoepfe.push(aktionsKnopf('Tür eintreten', 4, 3, () => halligan(kachel, true)));
         // Durch eine abgeschlossene Tür kommt kein Strahlrohr
@@ -1827,8 +1859,8 @@ function dauerAktionen() {
     ap: 1,
     fn: () => mayday(maydayGrund),
     dis: einsatz.ap < 1 ? 'Zu wenig AP' : '',
-    cls: 'yel wide',
-    note: maydayGrund === MAYDAY_LUFT ? `Luft reicht nicht zurück · Einsatz endet, −${MAYDAY_LUFT_PUNKTE} Punkte` : 'Sicherheitstrupp holt euch · Einsatz endet'
+    note: 'Einsatz endet',
+    cls: 'yel wide'
   });
   else if (einsatz.may) knoepfe.push({
     l: 'Mayday: Sicherheitstrupp kommt',
@@ -1895,7 +1927,7 @@ function dauerAktionen() {
     raw: 1
   });
 
-  // Immer ganz unten: Einsatz beenden. Im Haus erst nach einer Rückfrage (zweites Antippen).
+  // Immer ganz unten: Einsatz beenden, im Haus „Einsatz abbrechen“ und erst nach einer Rückfrage (zweites Antippen).
   // Ebenso, wenn der Trupp zwar draußen ist, der Schlauchtrupp aber noch nicht oder es drinnen noch brennt oder glimmt.
   // schlauchtruppDrin: Er ist noch im Haus oder hat noch jemanden dabei
   const schlauchtruppDrin = !!einsatz.rt && einsatz.rt.st !== 'ready' && (!isOut(einsatz.rt.a) || einsatz.rt.st === 'carry'),
@@ -1903,16 +1935,16 @@ function dauerAktionen() {
     werDrin = !draussen ? 'Trupp ist noch im Haus' : schlauchtruppDrin ? 'Schlauchtrupp ist noch im Haus' : einsatz.fire.some(Boolean) ? 'Drinnen brennt es noch' : 'Drinnen glimmt es noch';
   const rueckfrageAktiv = !sofortEnde && einsatz.quitArm != null && einsatz.quitArm === einsatz.batch;
   knoepfe.push({
-    l: rueckfrageAktiv ? 'Wirklich beenden?' : 'Einsatz beenden',
+    l: draussen ? (rueckfrageAktiv ? 'Wirklich beenden?' : 'Einsatz beenden') : rueckfrageAktiv ? 'Wirklich abbrechen?' : 'Einsatz abbrechen',
     ap: 0,
     go: 1,
     fn: () => {
-      if (sofortEnde || rueckfrageAktiv) return endMission();
+      if (sofortEnde || rueckfrageAktiv) return einsatzAufgeben();
       einsatz.quitArm = einsatz.batch;
       ui()
     },
     cls: 'yel wide',
-    note: sofortEnde ? 'Bericht' : `${rueckfrageAktiv ? 'Nochmal tippen' : 'Abbruch'} · ${werDrin}`
+    note: sofortEnde ? 'Bericht' : rueckfrageAktiv ? 'Nochmal tippen' : werDrin
   });
 
   return knoepfe

@@ -287,17 +287,16 @@ GROESSEN_BEOBACHTER.observe($('stage'));
 
 /* ---------- Eingabe ---------- */
 // Titel → Einsatz: neuer Einsatz, Alarm auf dem Pager, danach Gerätehaus
-// Der offene Einsatz dieser Sitzung: Wer aus dem Gerätehaus zur Wache zurückgeht, findet dieselbe Lage wieder vor
-let offenerEinsatz = null;
-
 function alarmStarten() {
   ZUSTAND.watch = false;
   ZUSTAND.sim = false;
+  ZUSTAND.m = null;
+  // Nach einem freien Einsatz: Leihgeräte zurück, wieder die eigene Packung
+  if (ZUSTAND.leihgeraete) ZUSTAND.kit = letztePackung();
+  ZUSTAND.leihgeraete = false;
   clampKit();
   nextLevel();
-  if (!offenerEinsatz || offenerEinsatz.platz !== PLATZ || offenerEinsatz.m.lvl !== LEVEL.key || offenerEinsatz.m.diff !== schwierigkeitsKey())
-    offenerEinsatz = { platz: PLATZ, m: makeMission(ZUSTAND.kit) };
-  ZUSTAND.m = offenerEinsatz.m;
+  ZUSTAND.m = alarmLage();
   openPager('alarm', () => show('pack'))
 }
 $('bStart').onclick = () => {
@@ -306,14 +305,16 @@ $('bStart').onclick = () => {
 };
 
 // Freier Einsatz: ein selbst gewählter, schon freigeschalteter Einsatz. Er zählt nicht für Laufbahn, Budget und Abzeichen.
+// Alle Geräte stehen als Leihgeräte bereit, Gerätehaus und gespeicherte Packung bleiben unberührt.
 function freierEinsatz(key) {
   audioKontext();
   ZUSTAND.watch = false;
   ZUSTAND.sim = false;
-  clampKit();
   useLevel(key);
   ZUSTAND.m = makeMission(ZUSTAND.kit);
   ZUSTAND.m.frei = true;
+  ZUSTAND.leihgeraete = true;
+  clampKit();
   openPager('alarm', () => show('pack'))
 }
 
@@ -509,8 +510,7 @@ $('bAblehnen').onclick = () => {
   const kosten = schwierigkeitsDaten().absage;
   if (SPIELSTAND.cash < kosten) return;
   SPIELSTAND.cash -= kosten;
-  SPIELSTAND.alarm = null;
-  offenerEinsatz = null;
+  SPIELSTAND.alarm = SPIELSTAND.alarmLage = null;
   ZUSTAND.m = null;
   saveStore();
   absageOn(false);
@@ -567,10 +567,11 @@ $('items').onclick = ereignis => {
 $('bGo').onclick = () => {
   if (UEBUNG.aktiv) return uebungAusruecken();
   if (weight(ZUSTAND.kit) > MAX_GEWICHT) return;
-  if (!ZUSTAND.m.frei) offenerEinsatz = null;
   GERAEUSCHE.tatuetata();
-  SPIELSTAND.kit = { ...ZUSTAND.kit };
-  saveStore();
+  if (!ZUSTAND.m.frei) {
+    SPIELSTAND.kit = { ...ZUSTAND.kit };
+    saveStore()
+  }
 
   const lage = ZUSTAND.m.lage;
   ZUSTAND.m.kit = {
@@ -578,6 +579,7 @@ $('bGo').onclick = () => {
   };
   ZUSTAND.m.rt = schlauchtruppNeu(ZUSTAND.kit);
   ZUSTAND.m.maxHose = ZUSTAND.kit.schlauch * 15;
+  ZUSTAND.m.loescherRest = ZUSTAND.kit.loescher ? LOESCHER_FUELLUNG : 0;
   ZUSTAND.m.msgs = [];
   lage.forEach(([sprecher, text]) => say(sprecher, text));
   show('game');

@@ -148,7 +148,7 @@ const STATIONEN = [{
     },
     merk: 'Pack, was die Lage verlangt – jedes Kilo kostet Luft. Vor dem Einsatz: Kurzprüfung, dann bei der Atemschutzüberwachung anmelden.',
     schritte: [{
-      text: 'Gude, ich bin <b>Fabian Meißner</b>, dein Ausbilder. Bevor es reingeht, wird gepackt. Alles, was du mitnimmst, wiegt – und je 12,5 kg brauchst du jede Runde 1 bar mehr Luft.<br><b>Aufgabe:</b> Pack <b>2 C-Schläuche</b> und die <b>Wärmebildkamera</b> ein und rück aus.',
+      text: 'Gude, ich bin <b>Fabian Meißner</b>, dein Ausbilder. Bevor es reingeht, wird gepackt. Alles, was du mitnimmst, wiegt – und je schwerer du bist, desto mehr Luft brauchst du.<br><b>Aufgabe:</b> Pack <b>2 C-Schläuche</b> und die <b>Wärmebildkamera</b> ein und rück aus.',
       ausruecken: kit => {
         const fehlt = [];
         if (kit.schlauch < 2) fehlt.push('2 C-Schläuche');
@@ -275,7 +275,7 @@ const STATIONEN = [{
       erlaubt: ['gehen', 'Runde beenden', 'Tür öffnen', 'öffnen'],
       fertig: einsatz => uebTuer(einsatz, 3, 8).st === 'open'
     }, {
-      text: 'Siehst du was? Kaum. Hier hilft die <b>Wärmebildkamera</b>: Sie sieht durch Rauch, zeigt Personen und Glut. Einschalten kostet 1 AP.<br><b>Aufgabe:</b> Schalte das Wärmebild an.',
+      text: 'Siehst du was? Kaum. Hier hilft die <b>Wärmebildkamera</b>: Sie sieht durch Rauch, zeigt Personen und Glut.<br><b>Aufgabe:</b> Schalte das Wärmebild an.',
       erlaubt: ['Wärmebild an', 'Runde beenden'],
       fertig: einsatz => einsatz.wbk
     }, {
@@ -319,7 +319,7 @@ const STATIONEN = [{
       erlaubt: ['gehen', 'Runde beenden', 'Tür prüfen'],
       fertig: einsatz => !!uebTuer(einsatz, 9, 5).chk
     }, {
-      text: '<b>Heiß!</b> Dahinter stehen heiße Rauchgase, denen nur der Sauerstoff fehlt. Reißt du die Tür auf, zünden sie schlagartig durch: eine <b>Rauchgasexplosion</b>. Ist drinnen schon länger ein Fenster offen, droht sie nicht – das siehst du von hier aber nicht. Also erst kühlen – das Strahlrohr durch den Türspalt, 3 AP.<br><b>Aufgabe:</b> Kühl den Raum durch den Türspalt.',
+      text: '<b>Heiß!</b> Dahinter stehen heiße Rauchgase, denen nur der Sauerstoff fehlt. Reißt du die Tür auf, zünden sie schlagartig durch: eine <b>Rauchgasexplosion</b>. Ist drinnen schon länger ein Fenster offen, droht sie nicht – das siehst du von hier aber nicht. Also erst kühlen – das Strahlrohr durch den Türspalt.<br><b>Aufgabe:</b> Kühl den Raum durch den Türspalt.',
       ziel: () => [[9, 5]],
       erlaubt: ['Türspalt', 'Tür öffnen', 'Runde beenden'],
       fertig: einsatz => einsatz.cool.brand > 0,
@@ -337,7 +337,7 @@ const STATIONEN = [{
     kit: {
       schlauch: 3
     },
-    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, 3 Felder weit in freier Sicht): Im gekühlten Raum löscht er bis zu 3 Feuerfelder auf einmal. Glutnester nachlöschen, sonst flammt es wieder auf! Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist, ansonsten verursachst du einen Wasserschaden. Und an einem Feuer gehst du nie vorbei. Sonst fällt es dir noch in den Rücken!',
+    merk: 'Erst die Rauchgase kühlen (Sprühstoß), dann das Feuer löschen (Sprühstrahl, 3 Felder weit in freier Sicht): Im gekühlten Raum löscht er mehrere Feuerfelder auf einmal. Glutnester nachlöschen, sonst flammt es wieder auf! Flammen in der Rauchschicht heißt: sofort kühlen! Wasser nur, wo es brennt oder heiß ist, ansonsten verursachst du einen Wasserschaden. Und an einem Feuer gehst du nie vorbei. Sonst fällt es dir noch in den Rücken!',
     aufbau: einsatz => {
       uebRauch(einsatz, 'brand', 2);
       for (const [x, y] of [[11, 3], [12, 3], [12, 4]]) {
@@ -353,16 +353,16 @@ const STATIONEN = [{
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => einsatz.tf === uebFeld(9, 6)
     }, {
-      text: 'Unter der Decke sammeln sich heiße Rauchgase. Werden sie zu heiß, züngeln Flammen durch den Rauch (<b>Rollover</b>) – kurz danach zündet der ganze Raum durch (<b>Flashover</b>). Ein <b>Sprühstoß</b> kühlt sie, 1 AP.<br><b>Aufgabe:</b> Gib einen Sprühstoß in den Raum.',
+      text: 'Unter der Decke sammeln sich heiße Rauchgase. Werden sie zu heiß, züngeln Flammen durch den Rauch (<b>Rollover</b>) – kurz danach zündet der ganze Raum durch (<b>Flashover</b>). Ein <b>Sprühstoß</b> kühlt sie.<br><b>Aufgabe:</b> Gib einen Sprühstoß in den Raum.',
       erlaubt: ['Sprühstoß', 'Runde beenden'],
       fertig: einsatz => einsatz.cool.brand > 0
     }, {
-      text: 'Jetzt das Feuer selbst: Der <b>Sprühstrahl</b> reicht 3 Felder weit in freier Sicht, 2 AP. Weil du gerade gekühlt hast, löscht er <b>bis zu 3 zusammenhängende Feuerfelder</b> auf einmal, sonst nur eins. Die Kühlung hält 2 Runden.<br><b>Aufgabe:</b> Lösch alle Flammen.',
+      text: 'Jetzt das Feuer selbst: Der <b>Sprühstrahl</b> reicht 3 Felder weit in freier Sicht. Weil du gerade gekühlt hast, löscht er <b>mehrere Feuerfelder</b> auf einmal, sonst nur eins. Die Kühlung hält nur kurz.<br><b>Aufgabe:</b> Lösch alle Flammen.',
       erlaubt: ['gehen', 'Runde beenden', 'Sprühstrahl', 'Sprühstoß'],
       fertig: einsatz => !einsatz.fire.some(Boolean),
       fehler: einsatz => einsatz.fo.brand ? 'Halt! <b>Flashover</b> – der Raum ist durchgezündet. Im Einsatz wäre das lebensgefährlich. Zwischendurch mit Sprühstößen kühlen!' : ''
     }, {
-      text: 'Die Flammen sind unten, aber es glimmt noch. Was länger gebrannt hat, hinterlässt <b>Glutnester</b>: Nach 4 Runden flammen sie wieder auf. Beim <b>Nachlöschen</b> schafft ein Strahl bis zu 3 Glutnester.<br><b>Aufgabe:</b> Tipp ein Glutnest an und lösch nach. Im Einsatz erledigt <b>Brand ablöschen</b> alles nacheinander, auch über mehrere Runden.',
+      text: 'Die Flammen sind unten, aber es glimmt noch. Was länger gebrannt hat, hinterlässt <b>Glutnester</b>: Nach einer Weile flammen sie wieder auf. Beim <b>Nachlöschen</b> schafft ein Strahl mehrere auf einmal.<br><b>Aufgabe:</b> Tipp ein Glutnest an und lösch nach. Im Einsatz erledigt <b>Brand ablöschen</b> alles nacheinander, auch über mehrere Runden.',
       erlaubt: ['gehen', 'Runde beenden', 'Nachlöschen', 'ablöschen', 'Sprühstrahl', 'Sprühstoß'],
       fertig: einsatz => !brandAktiv(einsatz)
     }]
@@ -440,7 +440,7 @@ const STATIONEN = [{
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => [einsatz.tf, ...nachbarKacheln(einsatz.tf)].includes(einsatz.persons[0].i)
     }, {
-      text: 'Zuerst die <b>Fluchthaube</b>: Sie schützt vor Rauch, in sehr dichtem Rauch nur zum Teil. Gegen Hitze hilft sie nicht, also weg vom Feuer. 2 AP.<br><b>Aufgabe:</b> Zieh ihr die Fluchthaube über.',
+      text: 'Zuerst die <b>Fluchthaube</b>: Sie schützt vor Rauch, in sehr dichtem Rauch nur zum Teil. Gegen Hitze hilft sie nicht, also weg vom Feuer.<br><b>Aufgabe:</b> Zieh ihr die Fluchthaube über.',
       erlaubt: ['Fluchthaube', 'Runde beenden'],
       fertig: einsatz => einsatz.persons[0].hood
     }, {
@@ -466,7 +466,7 @@ const STATIONEN = [{
       uebTuer(einsatz, 3, 8).st = 'closed'
     },
     schritte: [{
-      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b>. Jeder Raum, der sauber bleibt, erspart den Bewohnern Schaden. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor du die Tür öffnest: <b>Rauchvorhang</b> setzen, 2 AP.<br><b>Aufgabe:</b> Setz den Rauchvorhang in die Tür zum Rauchraum.',
+      text: 'Rauch zieht durch jede offene Tür weiter. Wo dichter Rauch hinkommt, bleibt Ruß zurück: <b>Kontamination</b>. Jeder Raum, der sauber bleibt, erspart den Bewohnern Schaden. Im Rauchraum steht dichter Rauch, der Gang ist sauber. Bevor du die Tür öffnest: <b>Rauchvorhang</b> setzen.<br><b>Aufgabe:</b> Setz den Rauchvorhang in die Tür zum Rauchraum.',
       ziel: () => [[3, 8]],
       erlaubt: ['gehen', 'Runde beenden', 'Rauchvorhang setzen'],
       fertig: einsatz => uebTuer(einsatz, 3, 8).v
@@ -488,7 +488,7 @@ const STATIONEN = [{
       schlauch: 3,
       luefter: 1
     },
-    merk: 'Erst die Abluftöffnung im verrauchten Raum, dann den Lüfter – nie umgekehrt. Ohne Abluft drückt der Lüfter den Rauch in saubere Räume und richtet dort Schaden an.',
+    merk: 'Erst die Abluftöffnung im verrauchten Raum, dann den Lüfter – nie umgekehrt. Ohne Abluft drückt der Lüfter den Rauch in saubere Räume. Und erst, wenn das Feuer unter Kontrolle ist – sonst facht er es an.',
     aufbau: einsatz => {
       uebRauch(einsatz, 'raum1', 3)
     },
@@ -498,11 +498,11 @@ const STATIONEN = [{
       erlaubt: ['gehen', 'Runde beenden', 'Fenster öffnen'],
       fertig: einsatz => einsatz.wins[uebFeld(2, 0)] === 'offen'
     }, {
-      text: 'Die Abluft ist offen. Den Lüfter forderst du per Funk an, 1 AP.<br><b>Aufgabe:</b> Starte den Lüfter.',
+      text: 'Die Abluft ist offen. Den Lüfter forderst du per Funk an.<br><b>Aufgabe:</b> Starte den Lüfter.',
       erlaubt: ['Lüfter starten', 'Runde beenden'],
       fertig: einsatz => einsatz.fan
     }, {
-      text: 'Der Rauch zieht durch das Fenster ab. Das dauert ein paar Runden.<br><b>Aufgabe:</b> Beende Runden, bis im Übungsraum nur noch leichter Rauch ist.',
+      text: 'Der Rauch zieht durch das Fenster ab. Das dauert etwas.<br><b>Aufgabe:</b> Beende Runden, bis im Übungsraum nur noch leichter Rauch ist.',
       erlaubt: ['gehen', 'Runde beenden'],
       fertig: einsatz => RAUM_KACHELN.raum1.every(kachel => einsatz.smoke[kachel] <= 1)
     }]
@@ -893,8 +893,8 @@ function uebungKnoepfe() {
   document.querySelectorAll('#acts button, #glob button').forEach(knopf => {
     const aktion = AKTUELLE_AKTIONEN[+knopf.dataset.k];
     if (!aktion) return;
-    if (aktion.l === 'Einsatz beenden' || aktion.l === 'Wirklich beenden?') {
-      knopf.querySelector('span').textContent = aktion.l === 'Einsatz beenden' ? 'Übung abbrechen' : 'Wirklich abbrechen?';
+    if (/^(Einsatz|Wirklich) (beenden|abbrechen)/.test(aktion.l)) {
+      knopf.querySelector('span').textContent = aktion.l.startsWith('Einsatz') ? 'Übung abbrechen' : 'Wirklich abbrechen?';
       knopf.querySelector('small').textContent = 'zur Übersicht';
       return
     }

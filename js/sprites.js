@@ -840,7 +840,7 @@ function glutZeichnen(kontext, kachel, takt) {
   } = zeichenHelfer(kontext),
     x = kachelSpalte(kachel) * KACHEL_PX,
     y = kachelZeile(kachel) * KACHEL_PX,
-    punkte = [[4, 6], [10, 9], [7, 12], [11, 4], [3, 11], [8, 5], [13, 12]].slice(0, 8 - ZUSTAND.m.glut[kachel]);
+    punkte = [[4, 6], [10, 9], [7, 12], [11, 4], [3, 11], [8, 5], [13, 12]].slice(0, Math.max(2, 8 - ZUSTAND.m.glut[kachel]));
   punkte.forEach(([px, py], nummer) => {
     const hell = (takt + nummer) % 4 < 2;
     rechteck(x + px - 1, y + py, 4, 2, '#8a1c08');

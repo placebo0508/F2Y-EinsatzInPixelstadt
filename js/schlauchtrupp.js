@@ -233,7 +233,7 @@ function schlauchtruppRunde() {
     let zusatz = '';
     if (vomTrupp && !einsatz.nozzle && !isOut(einsatz.tf) && lineDist(einsatz.tf, [...einsatz.hose, einsatz.noz], einsatz.leine) > 1) {
       einsatz.schonfrist = einsatz.round + ABGABE_SCHONFRIST;
-      zusatz = ` Kommt in den nächsten ${ABGABE_SCHONFRIST} Runden zurück an Schlauch oder Leine.`
+      zusatz = ` Kommt jetzt zügig zurück an Schlauch oder Leine.`
     }
     say('ff', `Der Schlauchtrupp hat ${person.k === 'child' ? 'das Kind' : 'die Person'} übernommen und bringt ${person.k === 'child' ? 'es' : 'sie'} raus.${zusatz}`);
     if (vomTrupp && AUTO_LAUF) AUTO_LAUF.stop = true;
@@ -279,7 +279,7 @@ function schlauchtruppRunde() {
         person.st = 'out';
         person.rt = true;
         trupp.st = 'home';
-        say('ff', lebt(person) ? 'Der Schlauchtrupp hat die Person dem Rettungsdienst übergeben.' : 'Der Schlauchtrupp hat die Person hinausgebracht. Sie zeigt keine Lebenszeichen mehr.');
+        say('ff', lebt(person) ? 'Der Schlauchtrupp hat die Person dem Rettungsdienst übergeben.' : 'Der Schlauchtrupp hat die Person bewusstlos dem Rettungsdienst übergeben.');
         if (lebt(person)) GERAEUSCHE.ok();
         rescue()
       } else {
