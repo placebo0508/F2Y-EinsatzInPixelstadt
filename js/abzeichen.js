@@ -362,7 +362,7 @@ const ABZEICHEN = [
   { id: 'nassgeschwitzt', name: 'Nassgeschwitzt', band: 'luft', emblem: 'tropfen', text: 'Mit weniger als 60 bar wieder ins Haus gegangen und danach noch jemanden gerettet oder den Brand gelöscht' },
   { id: 'packesel', name: 'Rettungsrambo', band: 'dienst', emblem: 'mp5', text: 'Mehr als 6 Ausrüstungsteile zusätzlich zur Pflichtausrüstung mitgenommen, alle gerettet und den Brand gelöscht' },
   { id: 'dorf', name: 'Dorffeuerwehrmann', band: 'dienst', emblem: 'eimer', text: '3 Einsätze nur mit der Pflichtausrüstung (1 C-Schlauch, Hohlstrahlrohr, Funkgerät), alle Personen lebend gerettet und den Brand gelöscht – „mir ham ja nix“', anzahl: 3, zaehler: 'dorf' },
-  { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'Alle Personen tot aus dem Haus gebracht (0 %)' },
+  { id: 'bestatter', name: 'Bestatter', band: 'bestatter', emblem: 'totenkopf', text: 'In 5 Einsätzen nur Tote aus dem Haus geholt. Der Tod nennt dich schon ‚Bro‘.', anzahl: 5, zaehler: 'bestatter' },
   { id: 'schutzengel', name: 'Schutzengel', band: 'luft', emblem: 'fluegel', text: 'Nach einem Mayday vom Sicherheitstrupp gerettet worden' },
   { id: 'mehrnicht', name: 'Mehr ist nicht drin', band: 'dienst', emblem: 'balken', text: 'Den höchsten Dienstgrad der Freiwilligen Feuerwehr erreicht' },
 
@@ -486,7 +486,7 @@ function medailleStand(id, grad) {
 function abzeichenStand() {
   const stand = SPIELSTAND.abz = SPIELSTAND.abz || {};
   stand.got = stand.got || {};
-  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, kinder: 0, quickie: 0, dorf: 0, vb: 0, ...(stand.z || {}) };
+  stand.z = { einsaetze: 0, gerettet: 0, braende: 0, getragen: 0, serieRegel: 0, serieLeben: 0, kinder: 0, quickie: 0, dorf: 0, vb: 0, bestatter: 0, ...(stand.z || {}) };
   // Der Quickie hatte früher keine Stufen: Wer ihn schon hat, beginnt bei Eisern mit einem gezählten Einsatz
   if (stand.got.quickie && !stand.got.quickie.stufe) {
     stand.got.quickie.stufe = 'eisen';
@@ -621,7 +621,10 @@ function abzeichenAuswerten(einsatz, bericht) {
   if (abz.nummersicher) geben('nummersicher');
   if (abz.letztesLoch && !einsatz.pen.sich) geben('letztesloch');
   if (abz.nassGeschafft) geben('nassgeschwitzt');
-  if (einsatz.persons.length && einsatz.persons.every(person => person.st === 'out' && Math.round(person.hp / 5) === 0)) geben('bestatter');
+  // Bestatter: Es zählen nur Einsätze mit mindestens zwei Erwachsenen, die alle tot geborgen wurden; Kinder bleiben außen vor
+  const erwachsene = einsatz.persons.filter(person => person.k !== 'child');
+  if (erwachsene.length >= 2 && erwachsene.every(person => person.st === 'out' && Math.round(person.hp / 5) === 0)) z.bestatter++;
+  if (z.bestatter >= abzeichenDaten('bestatter').anzahl) geben('bestatter');
   if (einsatz.pen.may && !(einsatz.aufgegeben && !einsatz.may)) geben('schutzengel');
   if (alleRaus && feuerAus && einsatz.round <= (QUICKIE_RUNDEN[einsatz.lvl] || 0)) z.quickie++;
   if (bericht.rank >= DIENSTGRADE.findIndex(grad => grad[0] === 'Hauptbrandmeister')) geben('mehrnicht');
