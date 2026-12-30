@@ -467,7 +467,7 @@ const EINSATZ_KATEGORIEN = [
 // Kurzname des Einsatzes → Einsatzmedaille
 const EINSATZ_MEDAILLE = Object.fromEntries(EINSATZ_KATEGORIEN.flatMap(({ id, einsaetze }) => einsaetze.map(key => [key, id])));
 
-// Baut eine nach Kategorien gegliederte HTML-Liste aller vorhandenen Einsätze; eintrag(level) liefert das HTML je Einsatz.
+// Baut eine nach Kategorien gegliederte HTML-Liste der Einsätze; eintrag(level) liefert das HTML je Einsatz, nur (Kurznamen) begrenzt die Auswahl.
 const einsaetzeNachKategorie = (eintrag, nur) => EINSATZ_KATEGORIEN.map(({ name, einsaetze }) => {
   const levels = einsaetze.filter(key => !nur || nur.includes(key)).map(key => LEVELS[key]).filter(Boolean);
   return levels.length ? `<div class="kat">${name}</div>` + levels.map(eintrag).join('') : ''

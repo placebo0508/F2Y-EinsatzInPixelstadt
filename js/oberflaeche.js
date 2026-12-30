@@ -1180,7 +1180,7 @@ function endMission() {
       rank: SPIELSTAND.rank,
       lauf: SPIELSTAND.lauf
     }, bericht);
-    // Mit der Beförderung freigespielte Einsätze für den Bericht
+    // Mit der Beförderung freigespielte Einsätze (der Bericht nennt keine Namen, das bleibt eine Überraschung)
     const vorher = freieEinsaetze(SPIELSTAND.rank | 0);
     laufbahn.neueEinsaetze = freieEinsaetze(laufbahn.rank).filter(key => !vorher.includes(key));
     SPIELSTAND.rank = laufbahn.rank;
@@ -1225,7 +1225,7 @@ function laufbahnBerichtHtml(bericht) {
   if (!laufbahn) return '';
   let text;
   if (laufbahn.notfall) text = `<p class="dead"><b>Atemschutznotfall</b></p><p class="meta">${htmlSicher(bericht.notfall)}: Der Sicherheitstrupp musste euch herausholen. Dieser Einsatz zählt nicht für die Beförderung.</p>`;
-  else if (laufbahn.befoerdert) text = `<p class="nb">Befördert ${zumZur()} ${rankName(laufbahn.rank)}!</p>${laufbahn.neueEinsaetze.length ? `<p><b>Neue Einsätze freigeschaltet:</b> ${laufbahn.neueEinsaetze.map(key => LEVELS[key].name).join(', ')}</p>` : ''}`;
+  else if (laufbahn.befoerdert) text = `<p class="nb">Befördert ${zumZur()} ${rankName(laufbahn.rank)}!</p>${laufbahn.neueEinsaetze.length ? '<p><b>Neue Einsätze freigeschaltet!</b></p>' : ''}`;
   else if (laufbahn.ziel == null) text = '<p>Höchster Dienstgrad – mehr geht nicht.</p>';
   else if (laufbahn.zaehlt) text = `<p>Zählt für die Beförderung ✓ (${laufbahn.gezaehlt} / ${LAUFBAHN[laufbahn.ziel].einsaetze})</p>`;
   else text = `<p>Zählt nicht für die Beförderung: ${laufbahn.grund}.</p>`;
@@ -1378,10 +1378,12 @@ function renderProf() {
   $('bestFeld').style.display = gesperrt ? '' : 'none';
   if (gesperrt) $('dEx').textContent += ' Der Grad ist fest. Für einen anderen Grad: im Hauptmenü „Spielstand wechseln“ und ein neues Spiel beginnen.';
 
-  // Bestwerte je Einsatz im Profil: beste Wertung in Prozent (ältere Spielstände: früherer Dienstgrad)
+  // Bestwerte je freigeschaltetem Einsatz im Profil: beste Wertung in Prozent (ältere Spielstände: früherer Dienstgrad).
+  // Noch gesperrte Einsätze stehen nur dabei, wenn ein älterer Spielstand dort schon einen Bestwert hat.
   const bestProzent = SPIELSTAND.bestPct || {},
-    bestDienstgrad = SPIELSTAND.bestBy || {};
-  $('bestList').innerHTML = einsaetzeNachKategorie(einsatzDaten => `<span>${einsatzDaten.name}</span><b>${bestProzent[einsatzDaten.key]!=null?bestProzent[einsatzDaten.key]+' %':bestDienstgrad[einsatzDaten.key]!=null?rankName(bestDienstgrad[einsatzDaten.key]):'–'}</b>`)
+    bestDienstgrad = SPIELSTAND.bestBy || {},
+    sichtbar = [...freieEinsaetze(SPIELSTAND.rank | 0), ...Object.keys({ ...bestProzent, ...bestDienstgrad })];
+  $('bestList').innerHTML = einsaetzeNachKategorie(einsatzDaten => `<span>${einsatzDaten.name}</span><b>${bestProzent[einsatzDaten.key]!=null?bestProzent[einsatzDaten.key]+' %':bestDienstgrad[einsatzDaten.key]!=null?rankName(bestDienstgrad[einsatzDaten.key]):'–'}</b>`, sichtbar)
 }
 
 // Wählt im Profil einen Schwierigkeitsgrad aus (l, m oder s).

@@ -350,9 +350,9 @@ function gebaeudeWaehlen(feldId, frage, keys, gewaehlt) {
   })
 }
 
-// Freier Einsatz: nur freigeschaltete Gebäude; Brandverlauf: alle
+// Freier Einsatz und Brandverlauf: nur freigeschaltete Gebäude
 $('bFrei').onclick = () => gebaeudeWaehlen('freiPick', 'Welcher Einsatz?', freieEinsaetze(SPIELSTAND.rank | 0), freierEinsatz);
-$('bSim').onclick = () => gebaeudeWaehlen('simPick', 'Welches Gebäude?', null, key => {
+$('bSim').onclick = () => gebaeudeWaehlen('simPick', 'Welches Gebäude?', freieEinsaetze(SPIELSTAND.rank | 0), key => {
   SIM.lvl = key;
   startSim()
 });
